@@ -9,14 +9,49 @@ export const isStandaloneBuild = () => !!process.env['NEXT_PUBLIC_STANDALONE'];
 /** Store build without All Files Access: books come in through the system file picker. */
 export const isScopedStorageBuild = () => !!process.env['NEXT_PUBLIC_SCOPED_STORAGE'];
 
+/**
+ * Whether a book's download or upload has anywhere to go. Other builds always
+ * do (Readest Cloud); a standalone one only with a server switched on.
+ */
+export const canTransferBooks = (fileBackendCount: number) =>
+  !isStandaloneBuild() || fileBackendCount > 0;
+
 /** Store listing name. The personal build keeps upstream's. */
 export const getAppDisplayName = () => process.env['NEXT_PUBLIC_APP_NAME'] || 'Readest';
 
 /** Where this build's source is published (AGPL). Empty until it is published. */
 export const getForkSourceUrl = () => process.env['NEXT_PUBLIC_SOURCE_URL'] || '';
 
+/** The policy that belongs to this build's own source. Override with its hosted URL. */
+export const getPrivacyPolicyUrl = () => {
+  const hosted = process.env['NEXT_PUBLIC_PRIVACY_URL'];
+  const source = getForkSourceUrl().replace(/\/+$/, '');
+  if (hosted || !source) return hosted || '';
+  const base = source.includes('/tree/')
+    ? source.replace('/tree/', '/blob/')
+    : `${source}/blob/HEAD`;
+  return `${base}/selfhosted/store/PRIVACY.md`;
+};
+
 /** Put this build's name into translated UI text that says "Readest". */
 export const applyAppName = (text: string) => {
   const name = getAppDisplayName();
   return name === 'Readest' ? text : text.replace(/Readest/g, () => name);
 };
+
+/**
+ * A title made from a file name, for books that carry none. Rewritten only when
+ * the name plainly uses _ or - as its spacing (any underscore, or two or more
+ * hyphens) and has letters, so "Moby-Dick" and ISBN file names stay as they are.
+ */
+export const prettifyFileTitle = (name: string) => {
+  const dashedSpacing = name.includes('_') || name.split('-').length > 2;
+  if (!isStandaloneBuild() || /\s/.test(name) || !dashedSpacing || !/\p{L}/u.test(name)) {
+    return name;
+  }
+  const words = name.replace(/[-_]+/g, ' ').trim();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : name;
+};
+
+/** Plain http sends the login and the books unencrypted unless a VPN wraps it. */
+export const isUnencryptedServerUrl = (url: string) => /^\s*http:\/\//i.test(url);

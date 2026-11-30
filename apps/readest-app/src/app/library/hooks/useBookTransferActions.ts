@@ -1,3 +1,4 @@
+import { isStandaloneBuild } from '@/utils/forkBuild';
 import { useCallback, type Dispatch, type SetStateAction } from 'react';
 import type { Book } from '@/types/book';
 import type { EnvConfigType } from '@/services/environment';
@@ -189,6 +190,18 @@ export const useBookTransferActions = (
           }
           return false;
         }
+      }
+
+      // Past this point lies Readest Cloud, which a standalone build lacks.
+      if (isStandaloneBuild()) {
+        if (!silent) {
+          eventDispatcher.dispatch('toast', {
+            type: 'error',
+            timeout: 3000,
+            message: _('Failed to download book: {{title}}', { title: book.title }),
+          });
+        }
+        return false;
       }
 
       if (redownload || !queued) {

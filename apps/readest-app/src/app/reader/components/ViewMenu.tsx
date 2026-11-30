@@ -1,3 +1,4 @@
+import { isStandaloneBuild } from '@/utils/forkBuild';
 import clsx from 'clsx';
 import React, { useEffect } from 'react';
 import { useState } from 'react';
@@ -156,6 +157,19 @@ const ViewMenu: React.FC<ViewMenuProps> = ({
   const syncStatus = useCloudSyncStatus(nativeLastSyncTime, bookKey);
 
   const handleSync = () => {
+    if (isStandaloneBuild() && syncStatus.providers.length === 0) {
+      const store = useSettingsStore.getState();
+      // Some sync targets are not in `providers`; the tap must still reach them.
+      const { kosync, bookorbit, notion, obsidian } = store.settings;
+      if (![kosync, bookorbit, notion, obsidian].some((target) => target?.enabled)) {
+        store.setRequestedPanel('Integrations');
+        store.setRequestedSubPage('webdav');
+        store.setSettingsDialogBookKey(bookKey);
+        store.setSettingsDialogOpen(true);
+        setIsDropdownOpen?.(false);
+        return;
+      }
+    }
     // Only Readest Cloud needs an account. With a third-party backend
     // configured the row must sync, not bounce the user to a login they do not
     // need (#5910).
@@ -624,7 +638,9 @@ const ViewMenu: React.FC<ViewMenuProps> = ({
       <MenuItem label={_('Settings')} Icon={PiGear} onClick={openSettingsDialog} />
       <hr aria-hidden='true' className='border-base-300 my-1' />
 
-      <MenuItem label={_('Share Book')} Icon={IoShareOutline} onClick={handleShare} />
+      {!isStandaloneBuild() && (
+        <MenuItem label={_('Share Book')} Icon={IoShareOutline} onClick={handleShare} />
+      )}
     </Menu>
   );
 };

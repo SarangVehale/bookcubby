@@ -1,3 +1,4 @@
+import { isStandaloneBuild } from '@/utils/forkBuild';
 import {
   AnnotatorConfig,
   BookFont,
@@ -272,7 +273,7 @@ export const DEFAULT_SYSTEM_SETTINGS: Partial<SystemSettings> = {
   librarySortByAuto: true,
   libraryThenSortBy: 'none',
   libraryThenSortAscending: true,
-  libraryGroupBy: LibraryGroupByType.Group,
+  libraryGroupBy: isStandaloneBuild() ? LibraryGroupByType.None : LibraryGroupByType.Group,
   libraryCoverFit: 'crop',
   libraryAutoColumns: true,
   libraryColumns: 6,
@@ -358,7 +359,7 @@ export const DEFAULT_READSETTINGS: ReadSettings = {
   notebookWidth: '25%',
   isNotebookPinned: false,
   notebookActiveTab: 'notes',
-  translationProvider: 'deepl',
+  translationProvider: isStandaloneBuild() ? 'azure' : 'deepl',
   translateTargetLang: 'EN',
   wordLensAutoDownload: true,
 
@@ -575,7 +576,7 @@ export const DEFAULT_TTS_CONFIG: TTSConfig = {
 
 export const DEFAULT_TRANSLATOR_CONFIG: TranslatorConfig = {
   translationEnabled: false,
-  translationProvider: 'deepl',
+  translationProvider: isStandaloneBuild() ? 'azure' : 'deepl',
   translationPromptId: 'default',
   translateTargetLang: '',
   showTranslateSource: true,

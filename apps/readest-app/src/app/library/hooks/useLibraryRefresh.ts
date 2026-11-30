@@ -1,3 +1,4 @@
+import { isStandaloneBuild } from '@/utils/forkBuild';
 import type { RefObject } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { useAppRouter } from '@/hooks/useAppRouter';
@@ -25,7 +26,7 @@ export function useLibraryRefresh(
       settings.absServers?.some((s) => !s.disabled && !s.deletedAt) ||
       settings.kosync?.enabled ||
       settings.bookorbit?.enabled;
-    if (!user && !hasExternalSources) {
+    if (!user && !hasExternalSources && !isStandaloneBuild()) {
       navigateToLogin(router);
       return;
     }

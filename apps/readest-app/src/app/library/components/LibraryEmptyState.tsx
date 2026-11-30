@@ -1,3 +1,4 @@
+import { getActiveFileSyncBackends } from '@/services/sync/cloudSyncProvider';
 import * as React from 'react';
 import { useSettingsStore } from '@/store/settingsStore';
 import { isStandaloneBuild } from '@/utils/forkBuild';
@@ -22,6 +23,7 @@ const LibraryEmptyState: React.FC<LibraryEmptyStateProps> = ({ onImport }) => {
   const router = useAppRouter();
   const isMobile = appService?.isMobile ?? false;
   const {
+    settings,
     setSettingsDialogBookKey,
     setSettingsDialogOpen,
     setRequestedPanel,
@@ -51,7 +53,7 @@ const LibraryEmptyState: React.FC<LibraryEmptyStateProps> = ({ onImport }) => {
           <LibraryImportButton onImport={onImport} primary />
           {/* TODO: add a 'Browse free catalogs' secondary action that opens the
               OPDS dialog (handleShowOPDSDialog) once we settle on placement. */}
-          {isStandaloneBuild() && (
+          {isStandaloneBuild() && getActiveFileSyncBackends(settings).length === 0 && (
             <button
               type='button'
               className={clsx(

@@ -1,3 +1,5 @@
+import { getActiveFileSyncBackends } from '@/services/sync/cloudSyncProvider';
+import { canTransferBooks, isStandaloneBuild } from '@/utils/forkBuild';
 import LibraryEmptyState from './LibraryEmptyState';
 import LibraryImportButton from './LibraryImportButton';
 import clsx from 'clsx';
@@ -1109,8 +1111,13 @@ const Bookshelf: React.FC<BookshelfProps> = ({
           sendNearbyEnabled={isTauriAppPlatform() && isLocalSendEnabled()}
           onSendNearby={sendSelectedNearby}
           canDownload={downloadableBooks.length + absOfflineBooks.length > 0}
+          showDownload={canTransferBooks(getActiveFileSyncBackends(settings).length)}
           onOpen={openSelectedBooks}
-          onGroup={groupSelectedBooks}
+          onGroup={
+            isStandaloneBuild() && settings.libraryGroupBy === 'none'
+              ? undefined
+              : groupSelectedBooks
+          }
           onTag={tagSelectedBooks}
           onDetails={openBookDetails}
           onStatus={showStatusSelection}

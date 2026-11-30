@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { isStandaloneBuild } from '@/utils/forkBuild';
+import { isScopedStorageBuild, isStandaloneBuild } from '@/utils/forkBuild';
 import React, { useEffect, useState } from 'react';
 import { MdChevronRight } from 'react-icons/md';
 import {
@@ -753,12 +753,14 @@ const IntegrationsPanel: React.FC = () => {
               status={readwiseStatus}
               onClick={() => setSubPage('readwise')}
             />
-            <IntegrationRow
-              icon={RiBook3Line}
-              title={_('Hardcover')}
-              status={hardcoverStatus}
-              onClick={() => setSubPage('hardcover')}
-            />
+            {!isStandaloneBuild() && (
+              <IntegrationRow
+                icon={RiBook3Line}
+                title={_('Hardcover')}
+                status={hardcoverStatus}
+                onClick={() => setSubPage('hardcover')}
+              />
+            )}
             {/* Pagebound's API sends no CORS headers, so only native HTTP reaches it. */}
             {isTauriAppPlatform() && (
               <IntegrationRow
@@ -775,7 +777,8 @@ const IntegrationsPanel: React.FC = () => {
               onClick={() => setSubPage('notion')}
             />
             {/* Writes into a local vault folder: desktop and Android only for now. */}
-            {(appService?.isDesktopApp || appService?.isAndroidApp) && (
+            {(appService?.isDesktopApp ||
+              (appService?.isAndroidApp && !isScopedStorageBuild())) && (
               <IntegrationRow
                 icon={RiMarkdownLine}
                 title={_('Obsidian')}

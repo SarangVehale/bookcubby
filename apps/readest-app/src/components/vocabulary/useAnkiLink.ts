@@ -1,3 +1,4 @@
+import { isScopedStorageBuild } from '@/utils/forkBuild';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
@@ -87,7 +88,7 @@ export const useAnkiLink = () => {
   const [importState, setImportState] = useState<AnkiImportState | null>(null);
   const [syncing, setSyncing] = useState(false);
   const pulledOnOpen = useRef(false);
-  const isAndroid = !!appService?.isAndroidApp;
+  const isAndroid = !!appService?.isAndroidApp && !isScopedStorageBuild();
 
   useEffect(() => {
     if (!isAndroid) return;

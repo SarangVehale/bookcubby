@@ -1,3 +1,4 @@
+import { isStandaloneBuild } from '@/utils/forkBuild';
 import { mergeBookshelfStates, migrateBookshelfSettings } from '@/services/bookshelves/state';
 import { readPendingBookshelves } from '@/services/bookshelves/journal';
 import { FileSystem } from '@/types/system';
@@ -121,6 +122,17 @@ export function migrateLibraryThenSort(settings: SystemSettings): void {
   delete legacy.librarySortBy2;
 }
 
+/**
+ * Standalone builds show every book on its own. Installs that still carry the
+ * old default are switched once; choosing folders afterwards is respected.
+ * Books keep their folder names, so switching back restores the folders.
+ */
+export function migrateToFlatLibrary(settings: SystemSettings): void {
+  if (!isStandaloneBuild() || settings.flatLibraryDefaultApplied) return;
+  if (settings.libraryGroupBy === 'group') settings.libraryGroupBy = 'none';
+  settings.flatLibraryDefaultApplied = true;
+}
+
 export async function loadSettings(ctx: Context): Promise<SystemSettings> {
   const defaultSettings: SystemSettings = {
     ...DEFAULT_SYSTEM_SETTINGS,
@@ -177,6 +189,7 @@ export async function loadSettings(ctx: Context): Promise<SystemSettings> {
   }
 
   migrateLibraryThenSort(settings);
+  migrateToFlatLibrary(settings);
   // Recover this account's durable edits offline without refreshing its token.
   // Other accounts' edits stay in the journal until their owner signs in.
   const user = JSON.parse(localStorage.getItem('user') || '{}') as { id?: string };

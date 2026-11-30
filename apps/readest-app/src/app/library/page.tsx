@@ -1,5 +1,6 @@
 'use client';
 
+import { isStandaloneBuild } from '@/utils/forkBuild';
 import BookshelvesDialog from './components/BookshelvesDialog';
 
 import clsx from 'clsx';
@@ -758,7 +759,7 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
           setSettings(settings);
           saveSettings(envConfig, settings);
         }
-      } else if (settings.keepLogin) {
+      } else if (settings.keepLogin && !isStandaloneBuild()) {
         router.push('/auth');
       }
     };

@@ -1,3 +1,4 @@
+import { isStandaloneBuild } from '@/utils/forkBuild';
 import { getAppDisplayName } from '@/utils/forkBuild';
 import { redirect, useRouter } from 'next/navigation';
 import { getCurrentWindow, ScrollBarStyle } from '@tauri-apps/api/window';
@@ -127,6 +128,8 @@ export const navigateToReader = (
 };
 
 export const navigateToLogin = (router: ReturnType<typeof useRouter>) => {
+  // There is no account in a standalone build, so there is nowhere to go.
+  if (isStandaloneBuild()) return;
   const pathname = window.location.pathname;
   const search = window.location.search;
   const currentPath = pathname !== '/auth' ? pathname + search : '/';
@@ -142,6 +145,7 @@ export const navigateToHardcoverConnect = (router: ReturnType<typeof useRouter>)
 // being read when Plans was opened from the reader settings (#6607). The
 // direction picks the slide of the route view transition (useAppRouter).
 export const navigateToProfile = (router: ReturnType<typeof useRouter>) => {
+  if (isStandaloneBuild()) return;
   const { pathname, search } = window.location;
   document.documentElement.setAttribute('data-nav-direction', 'forward');
   router.push(`/user?redirect=${encodeURIComponent(pathname + search)}`);

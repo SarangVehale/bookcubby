@@ -1,3 +1,4 @@
+import { isUnencryptedServerUrl } from '@/utils/forkBuild';
 import clsx from 'clsx';
 import React, { useState } from 'react';
 import { MdVisibility, MdVisibilityOff } from 'react-icons/md';
@@ -153,6 +154,19 @@ const WebDAVForm: React.FC = () => {
           value={url}
           onChange={(e) => setUrl(e.target.value)}
         />
+        {isUnencryptedServerUrl(url) ? (
+          <p role='alert' className='text-warning text-xs leading-relaxed'>
+            {_(
+              'This address is not encrypted. Your password and books can be read on the way, unless a VPN protects the connection. Use https:// if you can.',
+            )}
+          </p>
+        ) : (
+          <p className='text-base-content/60 break-all text-xs leading-relaxed'>
+            {_('Nextcloud: {{example}}', {
+              example: 'https://cloud.example.com/remote.php/dav/files/USERNAME/',
+            })}
+          </p>
+        )}
       </div>
 
       <div className='space-y-1.5'>

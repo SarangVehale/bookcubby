@@ -30,8 +30,9 @@ What differs from upstream:
 
 ## Set up sync
 
-Open **Settings > Integrations > WebDAV** and enter your server's HTTPS address,
-user name and password. On a new install, the first screen links there.
+You need your own server: see [setting up a server](selfhosted/SERVER.md). Then
+open **Settings > Integrations > WebDAV** and enter its HTTPS address, user name
+and password. On a new install, the first screen links there.
 
 ## Build
 

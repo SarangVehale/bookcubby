@@ -15,9 +15,10 @@ reason has not been established here; read it before starting.
 ## To do
 
 - [ ] Choose the final name and application id.
-- [ ] Remove the Sentry SDKs (`sentry-android` in Gradle, `sentry` and
-      `tauri-plugin-sentry` in Cargo, and the web SDK). No key is configured,
-      so they send nothing, but a reviewer will question them.
+- [ ] Finish removing Sentry. The store build now leaves out the Android SDK
+      (`-PnoSentry`). The Rust `sentry` crate and `tauri-plugin-sentry`, which
+      injects the web SDK, are still compiled in. No key is configured, so they
+      send nothing, but a reviewer will question them.
 - [ ] Remove the BOOX Maven repository declaration used only by the optional
       `booxPen` flavor.
 - [ ] Audit the submodules and npm/Cargo dependencies for prebuilt binaries.

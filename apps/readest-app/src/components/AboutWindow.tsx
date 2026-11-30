@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react';
-import { getAppDisplayName, getForkSourceUrl, isStandaloneBuild } from '@/utils/forkBuild';
+import {
+  getAppDisplayName,
+  getForkSourceUrl,
+  getPrivacyPolicyUrl,
+  isStandaloneBuild,
+} from '@/utils/forkBuild';
 import Image from 'next/image';
 import { invoke } from '@tauri-apps/api/core';
 import { useEnv } from '@/context/EnvContext';
@@ -124,7 +129,7 @@ export const AboutWindow = () => {
     <Dialog
       id='about_window'
       isOpen={isOpen}
-      title={isStandaloneBuild() ? getAppDisplayName() : _('About Readest')}
+      title={_('About Readest')}
       onClose={handleClose}
       boxClassName='sm:w-[480px]! sm:max-w-(--breakpoint-sm)! sm:h-auto'
     >
@@ -175,8 +180,8 @@ export const AboutWindow = () => {
             dir='ltr'
           >
             <p className='text-neutral-content text-sm'>
-              {isStandaloneBuild() ? 'Based on Readest. ' : ''}© {new Date().getFullYear()}{' '}
-              Bilingify LLC. All rights reserved.
+              {isStandaloneBuild() ? 'Modified version of Readest. ' : ''}©{' '}
+              {new Date().getFullYear()} Bilingify LLC. All rights reserved.
             </p>
 
             <p className='text-neutral-content text-xs'>
@@ -203,6 +208,14 @@ export const AboutWindow = () => {
                 {/* The URL has no break points; unwrapped it widens the whole dialog. */}
                 <Link href={getForkSourceUrl()} className='break-all text-blue-500 underline'>
                   {getForkSourceUrl()}
+                </Link>
+              </p>
+            )}
+
+            {isStandaloneBuild() && getPrivacyPolicyUrl() && (
+              <p className='text-neutral-content text-xs'>
+                <Link href={getPrivacyPolicyUrl()} className='text-blue-500 underline'>
+                  {_('Privacy Policy')}
                 </Link>
               </p>
             )}

@@ -28,7 +28,7 @@ import { canToggleFullScreen, tauriHandleSetAlwaysOnTop, toggleFullScreen } from
 import { setAboutDialogVisible } from '@/components/AboutWindow';
 import { setMigrateDataDirDialogVisible } from '@/app/library/components/MigrateDataWindow';
 import { requestStoragePermission } from '@/utils/permission';
-import { isStandaloneBuild } from '@/utils/forkBuild';
+import { isScopedStorageBuild, isStandaloneBuild } from '@/utils/forkBuild';
 import { saveSysSettings } from '@/helpers/settings';
 import {
   getBiometricStatus,
@@ -354,7 +354,17 @@ const SettingsMenu: React.FC<SettingsMenuProps> = ({ onPullLibrary, setIsDropdow
             <MenuItem label={_('Account')} onClick={handleUserProfile} />
           </ul>
         </MenuItem>
-      ) : isStandaloneBuild() ? null : (
+      ) : isStandaloneBuild() ? (
+        syncStatus.providers.length > 0 ? (
+          <MenuItem
+            label={syncStatus.label}
+            Icon={syncStatus.failed ? MdSyncProblem : MdSync}
+            iconClassName={syncStatus.syncing ? 'animate-reverse-spin' : ''}
+            onClick={handleSyncLibrary}
+            description={_('Library sync via {{provider}}', { provider: firstProviderName })}
+          />
+        ) : null
+      ) : (
         <MenuItem label={_('Sign In')} Icon={PiUserCircle} onClick={handleUserLogin}></MenuItem>
       )}
 
@@ -460,7 +470,7 @@ const SettingsMenu: React.FC<SettingsMenuProps> = ({ onPullLibrary, setIsDropdow
               onClick={toggleBiometricUnlock}
             />
           )}
-          {appService?.isAndroidApp && (
+          {appService?.isAndroidApp && !isScopedStorageBuild() && (
             <MenuItem
               label={_('Save Book Cover')}
               tooltip={_('Auto-save last book cover')}

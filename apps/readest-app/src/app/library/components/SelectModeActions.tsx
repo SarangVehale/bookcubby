@@ -29,8 +29,11 @@ interface SelectModeActionsProps {
   // False when nothing in the selection can be pulled from the cloud — every
   // selected book is either already on this device or was never uploaded.
   canDownload?: boolean;
+  /** Keeps the button in place (greyed when unusable) whatever is selected. */
+  showDownload?: boolean;
   onOpen: () => void;
-  onGroup: () => void;
+  /** Omitted where the library does not show folders. */
+  onGroup?: () => void;
   onTag: () => void;
   onDetails: () => void;
   onStatus: () => void;
@@ -60,6 +63,7 @@ const SelectModeActions: React.FC<SelectModeActionsProps> = ({
   safeAreaBottom,
   sendEnabled = true,
   canDownload = false,
+  showDownload = true,
   onOpen,
   onGroup,
   onTag,
@@ -126,16 +130,18 @@ const SelectModeActions: React.FC<SelectModeActionsProps> = ({
           <MdOpenInNew />
           <div>{_('Open')}</div>
         </button>
-        <button
-          onClick={onGroup}
-          className={clsx(
-            'flex flex-col items-center justify-center gap-1',
-            !hasSelection && 'btn-disabled opacity-50',
-          )}
-        >
-          <LuFolderPlus />
-          <div>{_('Group')}</div>
-        </button>
+        {onGroup && (
+          <button
+            onClick={onGroup}
+            className={clsx(
+              'flex flex-col items-center justify-center gap-1',
+              !hasSelection && 'btn-disabled opacity-50',
+            )}
+          >
+            <LuFolderPlus />
+            <div>{_('Group')}</div>
+          </button>
+        )}
         <button
           onClick={onTag}
           disabled={!hasSelection}
@@ -167,16 +173,18 @@ const SelectModeActions: React.FC<SelectModeActionsProps> = ({
           <MdInfoOutline />
           <div>{_('Details')}</div>
         </button>
-        <button
-          onClick={onDownload}
-          className={clsx(
-            'flex flex-col items-center justify-center gap-1',
-            !canDownload && 'btn-disabled opacity-50',
-          )}
-        >
-          <MdOutlineCloudDownload />
-          <div>{_('Download')}</div>
-        </button>
+        {(showDownload || canDownload) && (
+          <button
+            onClick={onDownload}
+            className={clsx(
+              'flex flex-col items-center justify-center gap-1',
+              !canDownload && 'btn-disabled opacity-50',
+            )}
+          >
+            <MdOutlineCloudDownload />
+            <div>{_('Download')}</div>
+          </button>
+        )}
         {sendEnabled && (
           <button
             onClick={onSend}

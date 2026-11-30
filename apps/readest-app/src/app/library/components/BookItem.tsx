@@ -1,3 +1,4 @@
+import { canTransferBooks, isStandaloneBuild } from '@/utils/forkBuild';
 import clsx from 'clsx';
 import { useState } from 'react';
 import { MdCheckCircle, MdCheckCircleOutline, MdOutlineOfflinePin } from 'react-icons/md';
@@ -17,7 +18,10 @@ import { useSettingsStore } from '@/store/settingsStore';
 import { useResponsiveSize } from '@/hooks/useResponsiveSize';
 import { LibraryCoverFitType, LibraryViewModeType } from '@/types/settings';
 import { navigateToLogin } from '@/utils/nav';
-import { isReadestCloudStorageActive } from '@/services/sync/cloudSyncProvider';
+import {
+  getActiveFileSyncBackends,
+  isReadestCloudStorageActive,
+} from '@/services/sync/cloudSyncProvider';
 import { isFeedBook } from '@/services/rss/feedBookUrl';
 import { isAudiobook } from '@/utils/audiobook';
 import { formatAuthors, formatDescription, formatSeries } from '@/utils/book';
@@ -178,7 +182,7 @@ const BookItem: React.FC<BookItemProps> = ({
             )}
           </div>
         )}
-        {seriesIndex !== undefined && (
+        {seriesIndex !== undefined && !isSelectMode && (
           <span className='eink-bordered bg-base-100/90 text-base-content absolute end-1 top-1 rounded-sm px-1 text-[10px] font-semibold leading-4 shadow-sm'>
             #{seriesIndex}
           </span>
@@ -187,7 +191,7 @@ const BookItem: React.FC<BookItemProps> = ({
           <div className='absolute inset-0 bg-black opacity-30 transition-opacity duration-300'></div>
         )}
         {isSelectMode && (
-          <div className='absolute bottom-1 right-1'>
+          <div className='absolute end-1 top-1'>
             {bookSelected ? (
               <MdCheckCircle className='fill-blue-500' />
             ) : (
@@ -329,13 +333,16 @@ const BookItem: React.FC<BookItemProps> = ({
                 // would render forever and Upload would always fail.
                 !isFeedBook(book) &&
                 !isAudiobook(book) &&
-                (!book.uploadedAt || (book.uploadedAt && !book.downloadedAt)) && (
+                (book.uploadedAt
+                  ? !book.downloadedAt &&
+                    canTransferBooks(getActiveFileSyncBackends(settings).length)
+                  : isReadestCloudStorageActive(settings)) && (
                   <button
                     aria-label={!book.uploadedAt ? _('Upload Book') : _('Download Book')}
                     className='show-cloud-button -m-2 p-2'
                     onPointerDown={(e) => e.stopPropagation()}
                     onClick={() => {
-                      if (!user) {
+                      if (!user && !isStandaloneBuild()) {
                         navigateToLogin(router);
                         return;
                       }

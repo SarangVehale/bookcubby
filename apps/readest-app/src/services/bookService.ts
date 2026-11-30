@@ -1,3 +1,4 @@
+import { prettifyFileTitle } from '@/utils/forkBuild';
 import { SystemSettings } from '@/types/settings';
 import { FileSystem, AppPlatform, BaseDir, OsPlatform } from '@/types/system';
 import {
@@ -733,7 +734,7 @@ export async function importBook(
       normalizeMetadataIsbn(loadedBook.metadata);
       const metadataTitle = formatTitle(loadedBook.metadata.title);
       if (!metadataTitle || !metadataTitle.trim() || metadataTitle === filename) {
-        loadedBook.metadata.title = getBaseFilename(filename);
+        loadedBook.metadata.title = prettifyFileTitle(getBaseFilename(filename));
       }
     } catch (error) {
       throw new Error(`Failed to open the book file: ${(error as Error).message || error}`);

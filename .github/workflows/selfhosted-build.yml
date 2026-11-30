@@ -44,6 +44,8 @@ jobs:
       # set the repository variables before the first upload.
       STORE_APP_ID: ${{ vars.STORE_APP_ID || 'org.example.bookcubby' }}
       STORE_APP_NAME: ${{ vars.STORE_APP_NAME || 'BookCubby' }}
+      # The completed, hosted privacy policy. Required for a tagged release.
+      STORE_PRIVACY_URL: ${{ vars.STORE_PRIVACY_URL }}
       # AGPL: point at the source of exactly this build.
       STORE_SOURCE_URL: ${{ vars.STORE_SOURCE_URL || format('{0}/{1}/tree/{2}', github.server_url, github.repository, github.sha) }}
     steps:
@@ -116,7 +118,8 @@ jobs:
         run: |
           printf '%s\n' NEXT_PUBLIC_APP_PLATFORM=tauri NEXT_PUBLIC_SELF_HOSTED=true \
             NEXT_PUBLIC_DISABLE_UPDATER=1 NEXT_PUBLIC_STANDALONE=1 NEXT_PUBLIC_SCOPED_STORAGE=1 \
-            "NEXT_PUBLIC_APP_NAME=$STORE_APP_NAME" "NEXT_PUBLIC_SOURCE_URL=$STORE_SOURCE_URL" > .env.local
+            "NEXT_PUBLIC_APP_NAME=$STORE_APP_NAME" "NEXT_PUBLIC_SOURCE_URL=$STORE_SOURCE_URL" \
+            "NEXT_PUBLIC_PRIVACY_URL=$STORE_PRIVACY_URL" > .env.local
           cp .env.local apps/readest-app/.env.local
 
       - name: create .env.local (self-hosted + preconfigured WebDAV)
@@ -278,7 +281,7 @@ jobs:
             -storepass "$ANDROID_KEY_PASSWORD" -alias "$ANDROID_KEY_ALIAS" > /dev/null \
             || { echo "::error::keystore does not open with the given alias/password"; exit 1; }
 
-          ORG_GRADLE_PROJECT_appId="$STORE_APP_ID" \
+          ORG_GRADLE_PROJECT_appId="$STORE_APP_ID" ORG_GRADLE_PROJECT_noSentry=1 \
             pnpm tauri android build --apk --aab -t aarch64 -t armv7 --config "$CONFIG"
           OUT=src-tauri/gen/android/app/build/outputs
           mkdir -p "$GITHUB_WORKSPACE/store-out"
@@ -313,6 +316,9 @@ jobs:
           for abi in arm64-v8a armeabi-v7a; do
             [ -f "unpacked/apk/lib/$abi/libreadestlib.so" ] || fail "missing $abi library"
           done
+          if find unpacked/apk/lib -name 'libsentry*.so' | grep -q .; then
+            fail "the Android crash-reporting SDK is back"
+          fi
           grep -E "^package:|targetSdkVersion|^application-label:" badging.txt
           cp permissions.txt store-out/
 
@@ -340,8 +346,14 @@ jobs:
           path: store-out
       - name: create a draft release
         env:
+          PRIVACY_URL: ${{ vars.STORE_PRIVACY_URL }}
           GH_TOKEN: ${{ github.token }}
         run: |
+          if grep -q "^package: org\.example\." store-out/permissions.txt; then
+            echo "::error::placeholder application id; set the STORE_APP_ID variable first"; exit 1
+          fi
+          grep -q "^package: " store-out/permissions.txt || { echo "::error::cannot read the application id"; exit 1; }
+          [ -n "$PRIVACY_URL" ] || { echo "::error::host the completed privacy policy and set STORE_PRIVACY_URL first"; exit 1; }
           [ ! -e store-out/TEST-SIGNED ] || { echo "::error::throwaway signature; set the ANDROID_KEY_* secrets first"; exit 1; }
           mv store-out/store.apk "BookCubby-$GITHUB_REF_NAME.apk"
           mv store-out/store.aab "BookCubby-$GITHUB_REF_NAME.aab"

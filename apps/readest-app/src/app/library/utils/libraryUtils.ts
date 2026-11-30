@@ -1,3 +1,4 @@
+import { isStandaloneBuild } from '@/utils/forkBuild';
 import { Book, BooksGroup, ReadingStatus } from '@/types/book';
 import {
   LibraryGroupByType,
@@ -1178,9 +1179,11 @@ export const pickFresherMetadata = (
  */
 export const getBookContextMenuItemIds = (
   book: Book,
-  opts?: { localSend?: boolean; absOffline?: boolean },
+  opts?: { localSend?: boolean; absOffline?: boolean; transfers?: boolean; groups?: boolean },
 ): BookContextMenuItemId[] => {
-  const ids: BookContextMenuItemId[] = ['select', 'group'];
+  // `groups: false`: a flat standalone library, where filing into a folder would
+  // appear to do nothing.
+  const ids: BookContextMenuItemId[] = opts?.groups === false ? ['select'] : ['select', 'group'];
   ids.push(book.readingStatus === 'finished' ? 'markUnread' : 'markFinished');
   if (book.readingStatus !== 'abandoned') ids.push('markAbandoned');
   // "Clear Status" is offered only when the book has an explicit status set.
@@ -1195,11 +1198,13 @@ export const getBookContextMenuItemIds = (
   // A feed book has no file to move: every transfer action would fail, and the
   // share dialog uploads before it can hand out a link (issue #5307).
   if (!isFeedBook(book)) {
-    if (book.uploadedAt && !book.downloadedAt) ids.push('download');
-    if (!book.uploadedAt && book.downloadedAt) ids.push('upload');
+    if (opts?.transfers !== false) {
+      if (book.uploadedAt && !book.downloadedAt) ids.push('download');
+      if (!book.uploadedAt && book.downloadedAt) ids.push('upload');
+    }
     // Share is offered for any local-or-uploaded book; the dialog uploads first
     // if the book hasn't been pushed yet.
-    if (book.downloadedAt || book.uploadedAt) ids.push('share');
+    if (!isStandaloneBuild() && (book.downloadedAt || book.uploadedAt)) ids.push('share');
     // LocalSend needs the file on this device; cloud-only books are excluded.
     if (opts?.localSend && (book.downloadedAt || book.filePath)) ids.push('sendNearby');
   }

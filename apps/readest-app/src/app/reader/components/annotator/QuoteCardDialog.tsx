@@ -1,4 +1,4 @@
-import { getAppDisplayName } from '@/utils/forkBuild';
+import { getAppDisplayName, isStandaloneBuild } from '@/utils/forkBuild';
 import clsx from 'clsx';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useEnv } from '@/context/EnvContext';
@@ -53,7 +53,8 @@ const QuoteCardDialog: React.FC<QuoteCardDialogProps> = ({
   const [font, setFont] = useState<QuoteCardFont>(defaultFont);
   const [shape, setShape] = useState<QuoteCardShape>('fit');
   const [showBookInfo, setShowBookInfo] = useState(true);
-  const [showQr, setShowQr] = useState(true);
+  // The code links to upstream's website, so a standalone build leaves it off.
+  const [showQr, setShowQr] = useState(() => !isStandaloneBuild());
   const [truncated, setTruncated] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -269,7 +270,7 @@ const QuoteCardDialog: React.FC<QuoteCardDialogProps> = ({
               checked={showBookInfo}
               onChange={() => setShowBookInfo((value) => !value)}
             />
-            {content.qrUrl && (
+            {content.qrUrl && !isStandaloneBuild() && (
               <SettingsSwitchRow
                 label={_('QR Code')}
                 description={_('Links to this passage in Readest')}

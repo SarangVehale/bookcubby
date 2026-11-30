@@ -1,3 +1,4 @@
+import { isStandaloneBuild } from '@/utils/forkBuild';
 import { z } from 'zod';
 import type {
   BookshelfDefinition,
@@ -65,7 +66,7 @@ export const BOOKSHELF_SORT_LABELS: Record<LibrarySortByType, string> = {
 };
 export const BOOKSHELF_GROUP_LABELS: Record<LibraryGroupByType, string> = {
   author: _('Authors'),
-  none: _('Books'),
+  none: isStandaloneBuild() ? _('All Books') : _('Books'),
   group: _('Groups'),
   series: _('Series'),
   tag: _('Tags'),

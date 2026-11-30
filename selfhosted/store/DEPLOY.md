@@ -21,6 +21,7 @@ key: updates must be signed with the same one.
 | App name | repo variable `STORE_APP_NAME` and `fastlane/metadata/android/en-US/` | Check it is free and not a trademark. Must not look like "Readest" |
 | Source URL | automatic; override with `STORE_SOURCE_URL` | AGPL: users must be able to get the source of the version they have. Defaults to the built commit |
 | Icon | `icon.svg` / `icon.png` | Replace if you want your own design |
+| Privacy policy URL | repo variable `STORE_PRIVACY_URL` | The completed, hosted policy. A tagged release refuses without it |
 
 ## Only the account owner can do these
 
@@ -47,6 +48,12 @@ reject near-copies of an existing app, so the listing should say what differs.
 
 ## Known gaps
 
+- Sync decides between a deletion and a later re-add by comparing the clocks of
+  the devices involved (as upstream does). With a badly wrong clock, a deletion
+  can win over a book added back on another device; that device keeps its local
+  copy, but the server copy can be removed.
+- Copied annotation links and some exports still point at upstream's `readest://`
+  scheme or website.
 - The unlocked features include ones upstream sells. The AGPL permits that;
   decide whether you are comfortable distributing it.
 - UI text is renamed at run time. Text drawn by native code, exported files and

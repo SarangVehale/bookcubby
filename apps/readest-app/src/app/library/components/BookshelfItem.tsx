@@ -1,3 +1,5 @@
+import { getActiveFileSyncBackends } from '@/services/sync/cloudSyncProvider';
+import { canTransferBooks, isStandaloneBuild } from '@/utils/forkBuild';
 import clsx from 'clsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useEnv } from '@/context/EnvContext';
@@ -282,6 +284,8 @@ const BookshelfItem: React.FC<BookshelfItemProps> = ({
     return getBookContextMenuItemIds(book, {
       localSend: isTauriAppPlatform() && isLocalSendEnabled(),
       absOffline: isTauriAppPlatform(),
+      transfers: canTransferBooks(getActiveFileSyncBackends(settings).length),
+      groups: !(isStandaloneBuild() && settings.libraryGroupBy === 'none'),
     }).map((id) => itemOptions[id]);
   };
 
