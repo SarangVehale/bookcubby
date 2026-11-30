@@ -251,6 +251,9 @@ jobs:
           git checkout .
           # After the checkout, so tracked upstream icons cannot come back.
           pnpm tauri icon ../../selfhosted/store/icon.png
+          # Upstream's artwork that `tauri icon` does not generate: splash,
+          # themed-icon layer and the in-app logo.
+          cp -r ../../selfhosted/store/overlay/. .
           python3 -I ../../selfhosted/prepare_store_android.py
 
           if [ -z "$ANDROID_KEY_BASE64" ]; then

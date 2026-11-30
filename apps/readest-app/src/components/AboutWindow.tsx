@@ -200,7 +200,8 @@ export const AboutWindow = () => {
             {getForkSourceUrl() && (
               <p className='text-neutral-content text-xs'>
                 Source code of this version:{' '}
-                <Link href={getForkSourceUrl()} className='text-blue-500 underline'>
+                {/* The URL has no break points; unwrapped it widens the whole dialog. */}
+                <Link href={getForkSourceUrl()} className='break-all text-blue-500 underline'>
                   {getForkSourceUrl()}
                 </Link>
               </p>
