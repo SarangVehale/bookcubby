@@ -1,3 +1,4 @@
+import { getAppDisplayName } from '@/utils/forkBuild';
 import * as React from 'react';
 import type { Metadata, Viewport } from 'next';
 import Script from 'next/script';
@@ -38,7 +39,7 @@ export const metadata: Metadata = {
   },
   appleWebApp: {
     capable: true,
-    title: 'Readest',
+    title: getAppDisplayName(),
     statusBarStyle: 'default',
   },
   openGraph: {

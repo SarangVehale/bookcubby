@@ -1,3 +1,4 @@
+import { getAppDisplayName } from '@/utils/forkBuild';
 import { getAllWindows, getCurrentWindow } from '@tauri-apps/api/window';
 import { invoke } from '@tauri-apps/api/core';
 import { emitTo, TauriEvent } from '@tauri-apps/api/event';
@@ -7,7 +8,7 @@ import { AppService } from '@/types/system';
 import { useTrafficLightStore } from '@/store/trafficLightStore';
 import { eventDispatcher } from './event';
 
-const APP_NAME = 'Readest';
+const APP_NAME = getAppDisplayName();
 
 /**
  * The OS window title, e.g. `Readest - The Hobbit`. It is never drawn in the

@@ -52,7 +52,7 @@ jobs:
       - name: standalone settings
         run: |
           printf '%s\n' NEXT_PUBLIC_APP_PLATFORM=tauri NEXT_PUBLIC_SELF_HOSTED=true \
-            NEXT_PUBLIC_DISABLE_UPDATER=1 NEXT_PUBLIC_STANDALONE=1 NEXT_PUBLIC_APP_NAME=Homeshelf > .env.local
+            NEXT_PUBLIC_DISABLE_UPDATER=1 NEXT_PUBLIC_STANDALONE=1 NEXT_PUBLIC_APP_NAME=BookCubby > .env.local
           cp .env.local apps/readest-app/.env.local
 
       - name: compile for macOS (no bundle, no signing)

@@ -6,12 +6,19 @@ the build uses a throwaway key and must not be published.
 The `store-bundle` artifact has `store.aab` (Google Play), `store.apk`
 (direct install) and the final permission list.
 
+## Direct downloads from GitHub
+
+Create a tag, set the `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` and
+`ANDROID_KEY_BASE64` secrets, then run the workflow on that tag. It leaves a
+**draft** release with the APK, AAB and checksums for you to publish. Keep the
+key: updates must be signed with the same one.
+
 ## Decide before the first upload
 
 | Item | Where | Note |
 |---|---|---|
 | Application id | repo variable `STORE_APP_ID` | **Can never change once published** |
-| App name | repo variable `STORE_APP_NAME` and `listing/` | Check it is free and not a trademark. Must not look like "Readest" |
+| App name | repo variable `STORE_APP_NAME` and `fastlane/metadata/android/en-US/` | Check it is free and not a trademark. Must not look like "Readest" |
 | Source URL | automatic; override with `STORE_SOURCE_URL` | AGPL: users must be able to get the source of the version they have. Defaults to the built commit |
 | Icon | `icon.svg` / `icon.png` | Replace if you want your own design |
 

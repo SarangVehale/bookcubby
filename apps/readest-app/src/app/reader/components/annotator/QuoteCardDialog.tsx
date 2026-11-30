@@ -1,3 +1,4 @@
+import { getAppDisplayName } from '@/utils/forkBuild';
 import clsx from 'clsx';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useEnv } from '@/context/EnvContext';
@@ -78,7 +79,7 @@ const QuoteCardDialog: React.FC<QuoteCardDialogProps> = ({
   );
 
   // The brand stays untranslated inside the localized signature.
-  const signature = _('via {{app}}', { app: 'Readest' });
+  const signature = _('via {{app}}', { app: getAppDisplayName() });
   const card = useMemo(() => ({ ...content, brand: signature }), [content, signature]);
 
   useEffect(() => {
@@ -95,7 +96,7 @@ const QuoteCardDialog: React.FC<QuoteCardDialogProps> = ({
     };
   }, [isOpen, card, style]);
 
-  const filename = `${makeSafeFilename(content.title || 'Readest')}-quote.png`;
+  const filename = `${makeSafeFilename(content.title || getAppDisplayName())}-quote.png`;
   const mimeType = 'image/png';
   const getBytes = async () => (await quoteCardToPng(canvasRef.current!)).arrayBuffer();
   const toast = (type: 'info' | 'error', message: string) =>

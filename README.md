@@ -1,8 +1,8 @@
-# Homeshelf (working name): a self-hosted build of Readest
+# BookCubby: an e-book reader and library that syncs through your own server
 
 This is an **independent fork** of [Readest](https://github.com/readest/readest),
 under the same [AGPL-3.0 licence](LICENSE). It is not affiliated with or
-endorsed by the Readest project, and "Homeshelf" is a placeholder name.
+endorsed by the Readest project, and "BookCubby" has not been checked against trademark registers.
 
 It is for people who want to sync their library through **their own server**.
 
