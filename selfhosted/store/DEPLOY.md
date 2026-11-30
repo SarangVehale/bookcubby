@@ -36,8 +36,9 @@ key: updates must be signed with the same one.
   Answer from what the app does, including the third-party features in
   `PRIVACY.md`.
 - Host `PRIVACY.md` at a public URL after completing it.
-- Upload screenshots taken from your own devices **using books you may show**
-  (public-domain books are safe), plus a 512px icon and a 1024x500 graphic.
+- Review the two phone screenshots in `fastlane/metadata/android/en-US/images/`
+  (sample public-domain titles with generated covers) and add more if you like,
+  showing only books you may show. The 512px icon and 1024x500 graphic are there.
 
 ## Name
 
