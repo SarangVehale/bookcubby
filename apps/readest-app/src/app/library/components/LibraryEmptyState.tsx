@@ -1,4 +1,6 @@
 import * as React from 'react';
+import { useSettingsStore } from '@/store/settingsStore';
+import { isStandaloneBuild } from '@/utils/forkBuild';
 import clsx from 'clsx';
 import { PiBooks } from 'react-icons/pi';
 
@@ -19,6 +21,19 @@ const LibraryEmptyState: React.FC<LibraryEmptyStateProps> = ({ onImport }) => {
   const { user } = useAuth();
   const router = useAppRouter();
   const isMobile = appService?.isMobile ?? false;
+  const {
+    setSettingsDialogBookKey,
+    setSettingsDialogOpen,
+    setRequestedPanel,
+    setRequestedSubPage,
+  } = useSettingsStore();
+
+  const openSyncSettings = () => {
+    setRequestedPanel('Integrations');
+    setRequestedSubPage('webdav');
+    setSettingsDialogBookKey('');
+    setSettingsDialogOpen(true);
+  };
 
   return (
     <div className='hero-content text-neutral-content text-center'>
@@ -36,7 +51,20 @@ const LibraryEmptyState: React.FC<LibraryEmptyStateProps> = ({ onImport }) => {
           <LibraryImportButton onImport={onImport} primary />
           {/* TODO: add a 'Browse free catalogs' secondary action that opens the
               OPDS dialog (handleShowOPDSDialog) once we settle on placement. */}
-          {!user && (
+          {isStandaloneBuild() && (
+            <button
+              type='button'
+              className={clsx(
+                'text-base-content/70 hover:text-base-content mt-1 py-2 text-sm font-medium',
+                'underline underline-offset-4',
+                'focus-visible:text-base-content focus-visible:outline-hidden',
+              )}
+              onClick={openSyncSettings}
+            >
+              {_('Set up sync with your own server')}
+            </button>
+          )}
+          {!user && !isStandaloneBuild() && (
             <button
               type='button'
               className={clsx(

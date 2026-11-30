@@ -24,7 +24,7 @@ interface BookDetailEditProps {
   searchLoading: boolean;
   onFieldChange: (field: string, value: string | undefined) => void;
   onToggleFieldLock: (field: string) => void;
-  onAutoRetrieve: () => void;
+  onAutoRetrieve?: () => void;
   onLockAll: () => void;
   onUnlockAll: () => void;
   onCancel: () => void;
@@ -375,20 +375,22 @@ const BookDetailEdit: React.FC<BookDetailEditProps> = ({
       {/* Action Buttons */}
       <div className='flex flex-col items-center justify-between gap-4'>
         <div className='flex w-full items-center gap-2'>
-          <button
-            onClick={onAutoRetrieve}
-            disabled={searchLoading}
-            className='flex items-center gap-2 rounded-md bg-blue-500 px-4 py-2 text-sm text-white hover:bg-blue-600 disabled:opacity-50'
-            title={_('Auto-Retrieve Metadata')}
-          >
-            {searchLoading ? (
-              <span className='loading loading-spinner h-4 w-4'></span>
-            ) : (
-              <MdOutlineSearch className='mt-[1px] h-4 w-4' />
-            )}
-            <span className='sm:hidden'>{_('Auto')}</span>
-            <span className='hidden sm:inline'>{_('Auto-Retrieve')}</span>
-          </button>
+          {onAutoRetrieve && (
+            <button
+              onClick={onAutoRetrieve}
+              disabled={searchLoading}
+              className='flex items-center gap-2 rounded-md bg-blue-500 px-4 py-2 text-sm text-white hover:bg-blue-600 disabled:opacity-50'
+              title={_('Auto-Retrieve Metadata')}
+            >
+              {searchLoading ? (
+                <span className='loading loading-spinner h-4 w-4'></span>
+              ) : (
+                <MdOutlineSearch className='mt-[1px] h-4 w-4' />
+              )}
+              <span className='sm:hidden'>{_('Auto')}</span>
+              <span className='hidden sm:inline'>{_('Auto-Retrieve')}</span>
+            </button>
+          )}
 
           {/* Lock/Unlock All Buttons */}
           <div className='flex items-center gap-1 border-l border-gray-300 pl-2'>

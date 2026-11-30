@@ -29,6 +29,7 @@ import {
   rollIntoTelemetryPromptBucket,
   setTelemetryDecision,
 } from '@/utils/telemetry';
+import { isStandaloneBuild } from '@/utils/forkBuild';
 import { getLibraryViewSettings } from '@/helpers/settings';
 import { SETTINGS_FILENAME } from '@/services/constants';
 import type { AppService } from '@/types/system';
@@ -66,6 +67,16 @@ const finalizeTelemetryDecision = ({
   isNewUser: boolean;
   onShowPrompt: () => void;
 }) => {
+  if (isStandaloneBuild()) {
+    // PostHog never starts here; record "off" so no prompt or switch says otherwise.
+    optOutTelemetry();
+    if (settings.telemetryEnabled) {
+      settings.telemetryEnabled = false;
+      void appService.saveSettings(settings);
+    }
+    return;
+  }
+
   const existing = getTelemetryDecision();
   if (existing === 'pending') {
     onShowPrompt();

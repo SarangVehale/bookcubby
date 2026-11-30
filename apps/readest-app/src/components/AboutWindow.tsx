@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { getAppDisplayName, getForkSourceUrl, isStandaloneBuild } from '@/utils/forkBuild';
 import Image from 'next/image';
 import { invoke } from '@tauri-apps/api/core';
 import { useEnv } from '@/context/EnvContext';
@@ -123,7 +124,7 @@ export const AboutWindow = () => {
     <Dialog
       id='about_window'
       isOpen={isOpen}
-      title={_('About Readest')}
+      title={isStandaloneBuild() ? getAppDisplayName() : _('About Readest')}
       onClose={handleClose}
       boxClassName='sm:w-[480px]! sm:max-w-(--breakpoint-sm)! sm:h-auto'
     >
@@ -134,7 +135,7 @@ export const AboutWindow = () => {
               <Image src='/icon.png' alt='App Logo' className='h-20 w-20' width={64} height={64} />
             </div>
             <div className='flex select-text flex-col items-center'>
-              <h2 className='mb-2 text-2xl font-bold'>Readest</h2>
+              <h2 className='mb-2 text-2xl font-bold'>{getAppDisplayName()}</h2>
               <button
                 type='button'
                 title={_('Copy')}
@@ -145,7 +146,7 @@ export const AboutWindow = () => {
               </button>
             </div>
             <div className='my-1 h-5'>
-              {!updateStatus && (
+              {!updateStatus && !isStandaloneBuild() && (
                 <button
                   className='btn btn-sm btn-primary cursor-pointer p-1 text-xs'
                   onClick={appService?.hasUpdater ? handleCheckUpdate : handleShowRecentUpdates}
@@ -174,7 +175,8 @@ export const AboutWindow = () => {
             dir='ltr'
           >
             <p className='text-neutral-content text-sm'>
-              © {new Date().getFullYear()} Bilingify LLC. All rights reserved.
+              {isStandaloneBuild() ? 'Based on Readest. ' : ''}© {new Date().getFullYear()}{' '}
+              Bilingify LLC. All rights reserved.
             </p>
 
             <p className='text-neutral-content text-xs'>
@@ -189,16 +191,24 @@ export const AboutWindow = () => {
               AGPL v3 license. Please see the license for more details.
             </p>
             <p className='text-neutral-content text-xs'>
-              Source code is available at{' '}
+              {isStandaloneBuild() ? 'Original project: ' : 'Source code is available at '}
               <Link href='https://github.com/readest/readest' className='text-blue-500 underline'>
                 GitHub
               </Link>
               .
             </p>
+            {getForkSourceUrl() && (
+              <p className='text-neutral-content text-xs'>
+                Source code of this version:{' '}
+                <Link href={getForkSourceUrl()} className='text-blue-500 underline'>
+                  {getForkSourceUrl()}
+                </Link>
+              </p>
+            )}
 
-            <LegalLinks />
+            {!isStandaloneBuild() && <LegalLinks />}
           </div>
-          <SupportLinks />
+          {!isStandaloneBuild() && <SupportLinks />}
         </div>
       )}
     </Dialog>

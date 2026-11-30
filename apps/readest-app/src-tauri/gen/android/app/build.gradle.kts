@@ -47,7 +47,10 @@ android {
                         ?.substringAfter("=")?.trim()?.trim('"', '\'')?.takeIf { it.isNotEmpty() }
                 }
             ?: ""
-        applicationId = "com.bilingify.readest"
+        // A store build ships under its own id (-PappId=...); the Kotlin package
+        // and namespace stay as upstream's.
+        val appIdOverride = project.findProperty("appId")?.toString()?.takeIf { it.isNotBlank() }
+        applicationId = appIdOverride ?: "com.bilingify.readest"
         minSdk = 26
         targetSdk = 36
         versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()
@@ -63,7 +66,7 @@ android {
         // blocked the entire release (#5038, #5235), so the Play build resolves
         // the car meta-data to an inert name: Auto ignores it and Play does not
         // put the submission through Auto review. Nothing else reads it.
-        manifestPlaceholders["carAppMetaName"] = if (storeFlavor == "googleplay") {
+        manifestPlaceholders["carAppMetaName"] = if (storeFlavor == "googleplay" || appIdOverride != null) {
             "com.bilingify.readest.androidauto.withheld"
         } else {
             "com.google.android.gms.car.application"

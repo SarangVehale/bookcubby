@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import { isStandaloneBuild } from '@/utils/forkBuild';
 import React, { useEffect, useRef, useState } from 'react';
 
 import { Book } from '@/types/book';
@@ -302,7 +303,7 @@ const BookDetailModal: React.FC<BookDetailModalProps> = ({
                 searchLoading={searchLoading}
                 onFieldChange={handleFieldChange}
                 onToggleFieldLock={handleToggleFieldLock}
-                onAutoRetrieve={handleAutoRetrieve}
+                onAutoRetrieve={isStandaloneBuild() ? undefined : handleAutoRetrieve}
                 onLockAll={handleLockAll}
                 onUnlockAll={handleUnlockAll}
                 onCancel={handleCancelEdit}
@@ -328,7 +329,7 @@ const BookDetailModal: React.FC<BookDetailModalProps> = ({
                 onDeleteLocalCopy={handleBookDeleteLocalCopy ? handleDeleteLocalCopy : undefined}
                 onDownload={handleBookDownload ? handleRedownload : undefined}
                 onUpload={handleBookUpload ? handleReupload : undefined}
-                onShare={handleShare}
+                onShare={isStandaloneBuild() ? undefined : handleShare}
                 onExport={handleBookExport}
                 onDownloadOffline={
                   handleBookOfflineDownload && isAbsOfflineCapable(book)

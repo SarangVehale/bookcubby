@@ -13,6 +13,7 @@ import {
   WriteFileOptions,
   DirEntry,
 } from '@tauri-apps/plugin-fs';
+import { isScopedStorageBuild } from '@/utils/forkBuild';
 import { invoke, convertFileSrc } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { open as openDialog, save as saveDialog, ask } from '@tauri-apps/plugin-dialog';
@@ -614,11 +615,11 @@ export class NativeAppService extends BaseAppService {
   override hasIAP = OS_TYPE === 'ios' || (OS_TYPE === 'android' && DIST_CHANNEL === 'playstore');
   // CustomizeRootDir has a blocker on macOS App Store builds due to Security Scoped Resource restrictions.
   // See: https://github.com/tauri-apps/tauri/issues/3716
-  override canCustomizeRootDir = DIST_CHANNEL !== 'appstore';
+  override canCustomizeRootDir = DIST_CHANNEL !== 'appstore' && !isScopedStorageBuild();
   // Android builds — Play Store included — declare MANAGE_EXTERNAL_STORAGE, so
   // absolute-path reads outside the app sandbox work once the user grants All
   // Files Access. Apple offers no equivalent, so App Store builds stay gated.
-  override canReadExternalDir = DIST_CHANNEL !== 'appstore';
+  override canReadExternalDir = DIST_CHANNEL !== 'appstore' && !isScopedStorageBuild();
   override supportsCoverThumbnailOptimization = true;
   // WKWebView ignores `CanvasRenderingContext2D.filter`, so the Apple
   // platforms stay gated; Windows, Android and Linux are all Chromium.

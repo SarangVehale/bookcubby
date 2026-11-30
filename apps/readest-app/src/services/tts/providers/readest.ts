@@ -1,4 +1,5 @@
 import type { TTSWordBoundary } from '@/libs/edgeTTS';
+import { isStandaloneBuild } from '@/utils/forkBuild';
 import { getReadestVoiceAPIBaseUrl } from '@/services/environment';
 import { getAccessToken, getSubscriptionPlan, isVoiceTierInPlan } from '@/utils/access';
 import { fetchWithAuth } from '@/utils/fetch';
@@ -200,6 +201,7 @@ export class ReadestVoiceProvider implements SpeechProvider {
 
   // BufferedTTSClient calls getAllVoices before init: both share one request.
   getAllVoices(): Promise<TTSVoice[]> {
+    if (isStandaloneBuild()) return Promise.resolve([]);
     this.#voices ??= this.#fetchVoices();
     return this.#voices;
   }
@@ -221,7 +223,7 @@ export class ReadestVoiceProvider implements SpeechProvider {
 
   // Boots a worker when the voice picker opens; once per provider.
   warmup(): void {
-    if (this.#warmupFired) return;
+    if (this.#warmupFired || isStandaloneBuild()) return;
     this.#warmupFired = true;
     fetchWithAuth(`${getReadestVoiceAPIBaseUrl()}/tts/readest`, {
       method: 'POST',

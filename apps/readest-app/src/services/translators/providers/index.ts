@@ -1,4 +1,5 @@
 import { useCustomTranslatorStore } from '@/store/customTranslatorStore';
+import { isStandaloneBuild } from '@/utils/forkBuild';
 import { TranslationProvider } from '../types';
 import { createCustomTranslator } from '../custom';
 import { deeplProvider } from './deepl';
@@ -24,7 +25,8 @@ const googleTranslator = createTranslator('google', googleProvider);
 const yandexTranslator = createTranslator('yandex', yandexProvider);
 
 const availableTranslators = [
-  deeplTranslator,
+  // DeepL is relayed by Readest's API and needs a Readest account.
+  ...(isStandaloneBuild() ? [] : [deeplTranslator]),
   azureTranslator,
   googleTranslator,
   yandexTranslator,

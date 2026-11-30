@@ -1,3 +1,60 @@
+# Homeshelf (working name): a self-hosted build of Readest
+
+This is an **independent fork** of [Readest](https://github.com/readest/readest),
+under the same [AGPL-3.0 licence](LICENSE). It is not affiliated with or
+endorsed by the Readest project, and "Homeshelf" is a placeholder name.
+
+It is for people who want to sync their library through **their own server**.
+
+What differs from upstream:
+
+- Sync through your own **WebDAV** server (Nextcloud, a NAS, or any WebDAV
+  host) or **S3-compatible** storage, with no account or subscription
+- A fix for deleted books coming back over file sync
+  (`apps/readest-app/src/services/sync/file/engine.ts`, with tests)
+- No usage analytics, and no Readest Cloud sign-in
+- Features that depend on Readest's servers or sign-in registrations are hidden:
+  Readest Cloud, Google Drive, OneDrive, Send to Readest, Readest Voice, DeepL
+  relay, book share links and online metadata lookup
+- An Android store build with its own application id and no All Files Access,
+  package-install or billing permissions
+
+## Status
+
+| Platform | State |
+|---|---|
+| Android | Builds a signed AAB and APK. Not published anywhere yet |
+| F-Droid | Not submitted. [What is left](selfhosted/fdroid/README.md) |
+| iOS, macOS | Not shipped, see below |
+| Windows, Linux | Not attempted |
+
+## Set up sync
+
+Open **Settings > Integrations > WebDAV** and enter your server's HTTPS address,
+user name and password. On a new install, the first screen links there.
+
+## Build
+
+Fork the repository, enable Actions, and run **Self-hosted build (Android)**
+with the `store` profile. No secrets are needed for a test build. See
+[releasing](selfhosted/store/DEPLOY.md) and the
+[privacy policy draft](selfhosted/store/PRIVACY.md).
+
+## Apple platforms
+
+Shipping through Apple's stores needs a paid developer account and signing on
+macOS. There is also a licensing obstacle: this fork does not hold the
+copyright to Readest's AGPL code, so it cannot grant the extra permission that
+distribution under Apple's store terms is generally considered to require.
+Resolve that with the upstream authors before attempting it.
+
+---
+
+# Upstream README
+
+The rest of this file is the Readest project's own README. Its download links,
+store badges and support links are **upstream's**, not this fork's.
+
 <div align="center">
   <a href="https://readest.com?utm_source=github&utm_medium=referral&utm_campaign=readme" target="_blank">
     <img src="https://github.com/readest/readest/blob/main/apps/readest-app/src-tauri/icons/icon.png?raw=true" alt="Readest Logo" width="20%" />

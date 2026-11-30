@@ -168,15 +168,24 @@ export const DEFAULT_OBSIDIAN_SETTINGS: ObsidianSettings = {
   folder: '',
 };
 
+// Personal-fork preconfiguration: a build made with NEXT_PUBLIC_WEBDAV_URL set
+// (see .github/workflows/selfhosted-build.yml) starts a fresh install already
+// connected to the owner's own WebDAV server, with library + book files
+// syncing, so there is no per-device setup. Without those variables the
+// defaults behave exactly like upstream's. Bracket form is required by this
+// project's tsconfig (noPropertyAccessFromIndexSignature); the smoke build in
+// that workflow checks the value really is inlined into the bundle.
+const PRECONFIGURED_WEBDAV_URL = process.env['NEXT_PUBLIC_WEBDAV_URL'] || '';
+
 export const DEFAULT_WEBDAV_SETTINGS = {
-  enabled: false,
-  serverUrl: '',
-  username: '',
-  password: '',
+  enabled: !!PRECONFIGURED_WEBDAV_URL,
+  serverUrl: PRECONFIGURED_WEBDAV_URL,
+  username: process.env['NEXT_PUBLIC_WEBDAV_USERNAME'] || '',
+  password: process.env['NEXT_PUBLIC_WEBDAV_PASSWORD'] || '',
   rootPath: '/',
   syncProgress: true,
   syncNotes: true,
-  syncBooks: false,
+  syncBooks: !!PRECONFIGURED_WEBDAV_URL,
   strategy: 'silent',
   deviceId: '',
   lastSyncedAt: 0,
