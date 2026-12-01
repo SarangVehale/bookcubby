@@ -4,8 +4,15 @@ The app has no account system, and this build starts no usage analytics and is
 built without a crash-reporting key.
 
 **Your library.** Books, reading positions, highlights and notes stay on your
-device. If you set up sync, they are sent to the WebDAV or S3 server you
-enter. The publisher of this app does not receive them. The server password is
+device. If you set up sync, they are sent to the place you choose: your own
+WebDAV or S3 server, another of your devices running this app, or (where the
+build offers it) your own Google Drive, in files only this app can see. The
+publisher of this app does not receive them.
+
+**Hosting on your device.** If you start hosting, this device accepts
+connections from devices that have the setup code, over Tailscale or, only if
+you allow it, your Wi-Fi network. Wi-Fi connections without Tailscale are not
+encrypted. The server password is
 stored in the app's settings on your device. Use an HTTPS address: a plain
 http:// address sends your login and books unprotected.
 

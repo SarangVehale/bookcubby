@@ -2,7 +2,6 @@ import React from 'react';
 import { RiComputerLine, RiDatabase2Line, RiGoogleLine, RiServerLine } from 'react-icons/ri';
 
 import { useTranslation } from '@/hooks/useTranslation';
-import { getAppDisplayName } from '@/utils/forkBuild';
 import { BoxedList, NavigationRow } from '../primitives';
 
 export type SyncChoice = 'gdrive' | 'devices' | 'webdav' | 's3';
@@ -23,14 +22,14 @@ const SyncSetup: React.FC<SyncSetupProps> = ({ googleAvailable, onChoose }) => {
           <NavigationRow
             icon={RiGoogleLine}
             title={_('Google Drive')}
-            status={_('Sign in with Google. Books are kept in your own Drive.')}
+            status={_('Kept in your own Drive')}
             onClick={() => onChoose('gdrive')}
           />
         )}
         <NavigationRow
           icon={RiComputerLine}
           title={_('Your own devices')}
-          status={_('One device is the server and the others join it.')}
+          status={_('One serves, the others join')}
           onClick={() => onChoose('devices')}
         />
         <NavigationRow
@@ -48,8 +47,7 @@ const SyncSetup: React.FC<SyncSetupProps> = ({ googleAvailable, onChoose }) => {
       </BoxedList>
       <p className='text-base-content/65 ps-4 text-[0.85em] leading-relaxed'>
         {_(
-          '{{app}} runs no servers. Your books and reading progress go only to the place you choose.',
-          { app: getAppDisplayName() },
+          'This app has no sync server of its own. Your books and reading progress go only to the place you choose.',
         )}
       </p>
     </div>

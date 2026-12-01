@@ -6,6 +6,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useLibraryStore } from '@/store/libraryStore';
 import { countServerOnlyBooks } from '@/services/sync/webdavSwitch';
+import { runFileLibrarySyncPass } from '@/services/sync/file/runLibrarySync';
 import { eventDispatcher } from '@/utils/event';
 import { getAppDisplayName } from '@/utils/forkBuild';
 import { isTauriAppPlatform } from '@/services/environment';
@@ -70,19 +71,30 @@ const DeviceSyncForm: React.FC = () => {
   const mayReplaceServer = async () => {
     const webdav = settings.webdav;
     if (!webdav?.enabled || !webdav.serverUrl) return true;
+    const question = isOwnServer(webdav.serverUrl)
+      ? _('This device is serving its own library. Stop serving it and join the other device?')
+      : _('This device now syncs with {{server}}. Replace that connection?', {
+          server: webdav.serverUrl,
+        });
     const left = countServerOnlyBooks(useLibraryStore.getState().library);
-    const server = isOwnServer(webdav.serverUrl) ? _('this device') : webdav.serverUrl;
-    return confirmed(
-      `${_('This device now syncs with {{server}}. Replace that connection?', { server })}\n\n${_(
-        'Books with no copy on this device will not move: {{count}}. To keep them, cancel and download them first.',
-        { count: left },
-      )}`,
-    );
+    const warning =
+      left > 0
+        ? `\n\n${_(
+            'Books with no copy on this device will not move: {{count}}. To keep them, cancel and download them first.',
+            { count: left },
+          )}`
+        : '';
+    return confirmed(question + warning);
   };
+
+  // The library's own sync waits for the library to change, or for sync to be
+  // switched on. Moving between servers with it already on is neither.
+  const syncNow = () => void runFileLibrarySyncPass(envConfig, _);
 
   const start = (options: { allowLan: boolean; newPassword?: boolean }) =>
     run(async () => {
       setStatus(await startHosting(envConfig, options));
+      syncNow();
     });
 
   const handleStart = async () => {
@@ -127,7 +139,8 @@ const DeviceSyncForm: React.FC = () => {
         // A device cannot serve its own library and follow another at once.
         if (status?.running) setStatus(await stopServingOnly(envConfig));
         setCode('');
-        toast('info', _('Connected. Your books will sync now.'));
+        toast('info', _('Connected. Syncing now.'));
+        syncNow();
       } else if (result.reason === 'password') {
         toast('error', _('That code no longer works. Get the current one from the other device.'));
       } else {
@@ -178,14 +191,16 @@ const DeviceSyncForm: React.FC = () => {
           <BoxedList innerClassName='pe-4'>
             <SettingsSwitchRow
               label={_('Also allow this Wi-Fi network')}
-              description={_(
-                'Not needed with Tailscale. On Wi-Fi alone the connection is not encrypted: someone watching the network could read the password and your books. Use only on a network you trust.',
-              )}
               checked={allowLan}
               disabled={busy}
               onChange={handleLanToggle}
             />
           </BoxedList>
+          <p className='text-base-content/70 text-[0.85em] leading-relaxed'>
+            {_(
+              'Not needed with Tailscale. On Wi-Fi alone the connection is not encrypted: someone watching the network could read the password and your books. Use only on a network you trust.',
+            )}
+          </p>
           {status?.running ? (
             <div className='space-y-3'>
               {pairingCode ? (

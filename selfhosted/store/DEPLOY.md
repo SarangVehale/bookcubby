@@ -1,5 +1,8 @@
 # Releasing the store build
 
+Step-by-step guides: [Google Play](ANDROID_GUIDE.md), [Apple](APPLE_GUIDE.md),
+[Google sign-in](GOOGLE_SIGN_IN.md). F-Droid: [status](../fdroid/README.md).
+
 Build: Actions > "Self-hosted build (Android)" with `profile=store`, or
 `gh workflow run selfhosted-build.yml -f profile=store`. Without signing secrets
 the build uses a throwaway key and must not be published.
@@ -21,6 +24,7 @@ key: updates must be signed with the same one.
 | App name | repo variable `STORE_APP_NAME` and `fastlane/metadata/android/en-US/` | Check it is free and not a trademark. Must not look like "Readest" |
 | Source URL | automatic; override with `STORE_SOURCE_URL` | AGPL: users must be able to get the source of the version they have. Defaults to the built commit |
 | Icon | `icon.svg` / `icon.png` | Replace if you want your own design |
+| Google sign-in | repo variable `GOOGLE_CLIENT_ID` | Optional; see [GOOGLE_SIGN_IN.md](GOOGLE_SIGN_IN.md). Empty keeps Google Drive hidden |
 | Privacy policy URL | repo variable `STORE_PRIVACY_URL` | The completed, hosted policy. A tagged release refuses without it |
 
 ## Only the account owner can do these
@@ -79,6 +83,9 @@ reject near-copies of an existing app, so the listing should say what differs.
   from upstream's file servers. Host your own copies before relying on them.
 - "Import from folder" and moving the data folder are off, because they need
   All Files Access.
+- Hosting a library on a device has been tested against the app's own sync
+  code on one computer, not between two real devices or over Tailscale. See
+  `../design/SYNC_SETUP.md`.
 - F-Droid: see `../fdroid/README.md`.
 - Apple: see "Apple platforms" in the top-level README.
 - Desktop packages (`desktop-build.yml`) are unsigned test builds. Only the
