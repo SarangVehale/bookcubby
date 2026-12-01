@@ -141,10 +141,11 @@ export interface Book {
   updatedAt: number;
   deletedAt?: number | null;
   /**
-   * This row only exists because a file was opened without importing it. Its
-   * `deletedAt` hides it from the shelf and is not a deletion to sync.
+   * Set when a file opened without importing it created this row. While it
+   * equals `deletedAt`, that value only hides the row from the shelf and is not
+   * a deletion to sync (see `isPreviewRow`). Device-local.
    */
-  previewOnly?: boolean;
+  previewedAt?: number;
   /**
    * Positive authorization to delete this book's directory from third-party
    * file-sync providers. Must equal the current `deletedAt` tombstone; a plain

@@ -25,9 +25,9 @@ const book = (overrides: Partial<Book>): Book => ({
 });
 
 const preview = () =>
-  book({ previewOnly: true, createdAt: 900, updatedAt: 900, deletedAt: 900, downloadedAt: 900 });
+  book({ previewedAt: 900, createdAt: 900, updatedAt: 900, deletedAt: 900, downloadedAt: 900 });
 
-const run = async (remoteBooks: Book[]) => {
+const run = async (remoteBooks: Book[], local: Book = preview()) => {
   let index = JSON.stringify({
     schemaVersion: 1,
     updatedAt: 1,
@@ -63,7 +63,7 @@ const run = async (remoteBooks: Book[]) => {
     markBooksUploaded: async () => {},
   } as unknown as LocalStore;
 
-  await new FileSyncEngine(provider, store).syncLibrary([preview()], {
+  await new FileSyncEngine(provider, store).syncLibrary([local], {
     strategy: 'silent',
     syncBooks: true,
     deviceId: 'd',
@@ -81,5 +81,20 @@ describe('previewed files and the shared index', () => {
     const { published, added } = await run([book({ updatedAt: 500 })]);
     expect(published.map((b) => b.deletedAt ?? null)).toEqual([null]);
     expect(added.map((b) => b.hash)).toEqual(['h1']);
+  });
+
+  // A backup restore or a cloud merge can leave the mark on a row that is later
+  // deleted for real. The mark is tied to one timestamp, so it stops counting.
+  test('a real deletion syncs even if an old preview mark is left on the row', async () => {
+    const deleted = book({ previewedAt: 900, updatedAt: 950, deletedAt: 950 });
+    const { published } = await run([book({ updatedAt: 500 })], deleted);
+    expect(published.map((b) => b.deletedAt)).toEqual([950]);
+  });
+
+  test('the preview mark is never published', async () => {
+    const live = book({ previewedAt: 900, updatedAt: 950 });
+    const { published } = await run([], live);
+    expect(published).toHaveLength(1);
+    expect(published[0]).not.toHaveProperty('previewedAt');
   });
 });

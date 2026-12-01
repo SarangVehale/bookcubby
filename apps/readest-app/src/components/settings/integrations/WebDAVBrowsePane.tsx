@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import { isPreviewRow } from '@/utils/book';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   MdFolder,
@@ -165,7 +166,8 @@ const WebDAVBrowsePane: React.FC<WebDAVBrowsePaneProps> = ({ settings, onUpdateS
   const isEntryLocallyDeleted = (entry: WebDAVEntry): boolean => {
     if (!entry.isDirectory) return false;
     if (currentPath !== booksDirPath) return false;
-    return !!bookByHash.get(entry.name)?.deletedAt;
+    const local = bookByHash.get(entry.name);
+    return !!local?.deletedAt && !isPreviewRow(local);
   };
 
   // The listing the UI renders: cleanup mode pins to orphan rows (search

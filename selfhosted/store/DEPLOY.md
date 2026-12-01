@@ -85,6 +85,9 @@ reject near-copies of an existing app, so the listing should say what differs.
   Linux AppImage has been run, on one Arch machine. The Windows and macOS
   packages have never been started. The macOS `Info.plist` still names
   upstream's iCloud container and file types.
+- Previews made by earlier builds carry no mark, so they still sync as
+  deletions, and any such deletion already on a server stays. Import the book
+  again to bring it back.
 - Upstream does not publish the iOS app's `Readest_iOS/Info.plist`. The compile
   check writes a bare stand-in; an iOS release needs a real one (document
   types, URL schemes, usage descriptions, locales).

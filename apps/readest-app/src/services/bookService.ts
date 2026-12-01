@@ -766,7 +766,7 @@ export async function importBook(
         }
         existingBook.deletedAt = null;
         existingBook.fileSyncDeletionRequestedAt = null;
-        delete existingBook.previewOnly;
+        delete existingBook.previewedAt;
       }
       existingBook.createdAt = Date.now();
       existingBook.updatedAt = Date.now();
@@ -811,6 +811,7 @@ export async function importBook(
     }
 
     const primaryLanguage = getPrimaryLanguage(loadedBook.metadata.language);
+    const openedAt = Date.now();
     const book: Book = {
       hash,
       format,
@@ -831,10 +832,10 @@ export async function importBook(
       metadata: loadedBook.metadata,
       createdAt: existingBook ? existingBook.createdAt : Date.now(),
       uploadedAt: existingBook ? existingBook.uploadedAt : null,
-      deletedAt: transient ? Date.now() : null,
+      deletedAt: transient ? openedAt : null,
       // Only a row the preview itself creates: previewing a really deleted
       // book must leave its deletion syncing.
-      ...(transient && !existingBook ? { previewOnly: true } : {}),
+      ...(transient && !existingBook ? { previewedAt: openedAt } : {}),
       downloadedAt: Date.now(),
       updatedAt: Date.now(),
     };

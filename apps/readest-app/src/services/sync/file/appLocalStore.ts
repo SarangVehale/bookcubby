@@ -3,7 +3,7 @@ import { AppService, BaseDir } from '@/types/system';
 import { SystemSettings } from '@/types/settings';
 import { EnvConfigType } from '@/services/environment';
 import { useLibraryStore } from '@/store/libraryStore';
-import { getCoverFilename, getLocalBookFilename } from '@/utils/book';
+import { getCoverFilename, getLocalBookFilename, isPreviewRow } from '@/utils/book';
 import { LocalStore } from './localStore';
 
 /**
@@ -160,7 +160,7 @@ export const createAppLocalStore = ({
         // the older tombstone with the metadata-only row; every other duplicate
         // remains an idempotent no-op.
         // A preview row is no deletion: the library's book simply replaces it.
-        const isPreview = !!existing.previewOnly && !!existing.deletedAt;
+        const isPreview = isPreviewRow(existing);
         if (
           !isPreview &&
           (!existing.deletedAt ||

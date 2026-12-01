@@ -1,4 +1,5 @@
 import { Book, BookConfig, BookNote } from '@/types/book';
+import { isPreviewRow } from '@/utils/book';
 import type { ProgressHandler } from '@/utils/transfer';
 import { isAudiobook } from '@/utils/audiobook';
 import { FileHead, FileSyncError, FileSyncProvider } from './provider';
@@ -671,7 +672,7 @@ export class FileSyncEngine {
 
     // A previewed file is not part of this library, in either direction: it must
     // not be published as a deletion, nor stand in for one.
-    books = books.filter((b) => !(b.previewOnly && b.deletedAt));
+    books = books.filter((b) => !isPreviewRow(b));
 
     const allBooksMap = new Map<string, Book>();
     for (const b of books) {

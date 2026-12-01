@@ -336,6 +336,10 @@ export const setBookGroup = (
   book.groupUpdatedAt = now;
 };
 
+/** A file opened without importing: hidden like a deletion, but not one. */
+export const isPreviewRow = (book: Pick<Book, 'deletedAt' | 'previewedAt'>): boolean =>
+  !!book.deletedAt && book.previewedAt === book.deletedAt;
+
 /**
  * Stamp a delete so every device hides the book, erasing its reading progress
  * when the caller asks for a purge.
