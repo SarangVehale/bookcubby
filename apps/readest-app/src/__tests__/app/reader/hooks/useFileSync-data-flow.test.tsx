@@ -4,8 +4,14 @@ import { cleanup, renderHook, waitFor } from '@testing-library/react';
 import { readFlowState } from '@/services/sync/dataFlow/log';
 
 const h = vi.hoisted(() => {
-  const settings = { webdav: { enabled: true, serverUrl: 'https://dav', strategy: 'silent' } };
-  const book = { hash: 'h1', title: 'Dune', format: 'EPUB' };
+  const settings = {
+    webdav: { enabled: true, serverUrl: 'https://dav', strategy: 'silent', syncBooks: true },
+  };
+  const book: { hash: string; title: string; format: string; deletedAt?: number } = {
+    hash: 'h1',
+    title: 'Dune',
+    format: 'EPUB',
+  };
   const config = { booknotes: [], location: 'epubcfi(/6/4)' };
   const data = {
     getConfig: () => config,
@@ -17,6 +23,7 @@ const h = vi.hoisted(() => {
   return {
     env: { appService: {}, envConfig: {} },
     translate: (s: string) => s,
+    book,
     data,
     store,
     pushBookConfig: vi.fn(),
@@ -80,6 +87,23 @@ describe('useFileSync data flow', () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
+  });
+
+  // A previewed ("open without importing") or deleted book is not in the
+  // library: copying it to the server would hand it to every other device.
+  test('uploads nothing for a book that is not in the library', async () => {
+    h.book.deletedAt = 1;
+    try {
+      renderHook(() => useFileSync('k'));
+      await waitFor(() => expect(h.pullBookConfig).toHaveBeenCalled());
+      await new Promise((resolve) => setTimeout(resolve, 20));
+
+      expect(h.pushBookConfig).not.toHaveBeenCalled();
+      expect(h.pushBookFile).not.toHaveBeenCalled();
+      expect(h.pushBookCover).not.toHaveBeenCalled();
+    } finally {
+      delete h.book.deletedAt;
+    }
   });
 
   test('records the config it pushed under its backend', async () => {

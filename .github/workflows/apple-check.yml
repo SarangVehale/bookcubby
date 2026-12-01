@@ -65,4 +65,8 @@ jobs:
         if: matrix.target == 'ios-simulator'
         run: |
           cd apps/readest-app
+          # Info.plist and the other untracked project files come from init;
+          # restore the tracked ones it rewrites.
+          pnpm tauri ios init
+          git checkout .
           pnpm tauri ios build --debug --target aarch64-sim

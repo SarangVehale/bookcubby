@@ -320,7 +320,9 @@ export const useFileSync = (bookKey: string) => {
     if (useReaderStore.getState().getViewState(bookKey)?.previewMode) return;
     const config = getConfig(bookKey);
     const book = getBookData(bookKey)?.book;
-    if (!config || !book) return;
+    // `deletedAt` also marks a file opened without importing it: not in the
+    // library, so nothing about it goes to the server.
+    if (!config || !book || book.deletedAt) return;
 
     const pushedKinds: FileSyncBackendKind[] = [];
     for (const { kind, engine } of engines) {
@@ -371,7 +373,7 @@ export const useFileSync = (bookKey: string) => {
   const pushBookFileNow = useCallback(async () => {
     if (!isReady) return;
     const book = getBookData(bookKey)?.book;
-    if (!book) return;
+    if (!book || book.deletedAt) return;
     const uploadedKinds: FileSyncBackendKind[] = [];
     for (const { kind, engine } of engines) {
       if (!allowsPush(kind)) continue;
@@ -422,7 +424,7 @@ export const useFileSync = (bookKey: string) => {
   const pushBookCoverNow = useCallback(async () => {
     if (!isReady) return;
     const book = getBookData(bookKey)?.book;
-    if (!book) return;
+    if (!book || book.deletedAt) return;
     for (const { kind, engine } of engines) {
       if (!allowsPush(kind)) continue;
       if (coverSyncedRef.current.has(kind)) continue;
