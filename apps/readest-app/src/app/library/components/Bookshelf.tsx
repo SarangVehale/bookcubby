@@ -870,9 +870,12 @@ const Bookshelf: React.FC<BookshelfProps> = ({
   // Bulk download (#5244): a selected group stands in for every book it shows,
   // which is how a 300-book folder gets onto a new device in one action. Only
   // worth computing while the select-mode bar is up.
-  const downloadableBooks = isSelectMode
-    ? selectDownloadableBooks(selectedBooks, sortedBookshelfItems, filteredBooks)
-    : [];
+  // With no server there is nothing to fetch a cloud-only row from.
+  const canTransfer = canTransferBooks(getActiveFileSyncBackends(settings).length);
+  const downloadableBooks =
+    isSelectMode && canTransfer
+      ? selectDownloadableBooks(selectedBooks, sortedBookshelfItems, filteredBooks)
+      : [];
   // Audiobookshelf audiobooks have no cloud copy; Download keeps them on the
   // device instead (#6256), which needs a native filesystem.
   const absOfflineBooks =
@@ -1111,7 +1114,7 @@ const Bookshelf: React.FC<BookshelfProps> = ({
           sendNearbyEnabled={isTauriAppPlatform() && isLocalSendEnabled()}
           onSendNearby={sendSelectedNearby}
           canDownload={downloadableBooks.length + absOfflineBooks.length > 0}
-          showDownload={canTransferBooks(getActiveFileSyncBackends(settings).length)}
+          showDownload={canTransfer}
           onOpen={openSelectedBooks}
           onGroup={
             isStandaloneBuild() && settings.libraryGroupBy === 'none'

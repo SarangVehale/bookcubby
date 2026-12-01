@@ -165,6 +165,9 @@ const BookshelfItem: React.FC<BookshelfItemProps> = ({
     [isSelectMode, handleLibraryNavigation],
   );
 
+  const canTransfer = canTransferBooks(getActiveFileSyncBackends(settings).length);
+  const showGroups = !(isStandaloneBuild() && settings.libraryGroupBy === 'none');
+
   const buildBookMenuItems = (book: Book): BookContextMenuItem[] => {
     const osPlatform = getOSPlatform();
     const fileRevealLabel =
@@ -284,8 +287,8 @@ const BookshelfItem: React.FC<BookshelfItemProps> = ({
     return getBookContextMenuItemIds(book, {
       localSend: isTauriAppPlatform() && isLocalSendEnabled(),
       absOffline: isTauriAppPlatform(),
-      transfers: canTransferBooks(getActiveFileSyncBackends(settings).length),
-      groups: !(isStandaloneBuild() && settings.libraryGroupBy === 'none'),
+      transfers: canTransfer,
+      groups: showGroups,
     }).map((id) => itemOptions[id]);
   };
 
@@ -362,7 +365,7 @@ const BookshelfItem: React.FC<BookshelfItemProps> = ({
       cachedMenuRef.current = null;
       if (cached) releaseMenu(cached);
     };
-  }, [item, itemSelected, isSelectMode, settings.localBooksDir, _]);
+  }, [item, itemSelected, isSelectMode, settings.localBooksDir, canTransfer, showGroups, _]);
 
   const handleSelectItem = useCallback(
     throttle(() => {
@@ -410,7 +413,7 @@ const BookshelfItem: React.FC<BookshelfItemProps> = ({
       // pass through unchanged.
       await trackPopup(menu.popup(new LogicalPosition(position.x, position.y)));
     }, 100),
-    [item, itemSelected, isSelectMode, settings.localBooksDir],
+    [item, itemSelected, isSelectMode, settings.localBooksDir, canTransfer, showGroups],
   );
 
   const { pressing, handlers } = useLongPress(

@@ -160,8 +160,9 @@ const ViewMenu: React.FC<ViewMenuProps> = ({
     if (isStandaloneBuild() && syncStatus.providers.length === 0) {
       const store = useSettingsStore.getState();
       // Some sync targets are not in `providers`; the tap must still reach them.
-      const { kosync, bookorbit, notion, obsidian } = store.settings;
-      if (![kosync, bookorbit, notion, obsidian].some((target) => target?.enabled)) {
+      const { kosync, bookorbit, notion, obsidian, grimmory, pagebound } = store.settings;
+      const targets = [kosync, bookorbit, notion, obsidian, grimmory, pagebound];
+      if (!targets.some((target) => target?.enabled)) {
         store.setRequestedPanel('Integrations');
         store.setRequestedSubPage('webdav');
         store.setSettingsDialogBookKey(bookKey);

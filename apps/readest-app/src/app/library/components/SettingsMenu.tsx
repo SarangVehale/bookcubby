@@ -361,7 +361,13 @@ const SettingsMenu: React.FC<SettingsMenuProps> = ({ onPullLibrary, setIsDropdow
             Icon={syncStatus.failed ? MdSyncProblem : MdSync}
             iconClassName={syncStatus.syncing ? 'animate-reverse-spin' : ''}
             onClick={handleSyncLibrary}
-            description={_('Library sync via {{provider}}', { provider: firstProviderName })}
+            description={
+              syncStatus.providers.length > 1
+                ? _('Library sync via {{count}} providers', {
+                    count: syncStatus.providers.length,
+                  })
+                : _('Library sync via {{provider}}', { provider: firstProviderName })
+            }
           />
         ) : null
       ) : (

@@ -53,6 +53,10 @@ reject near-copies of an existing app, so the listing should say what differs.
   the devices involved (as upstream does). With a badly wrong clock, a deletion
   can win over a book added back on another device; that device keeps its local
   copy, but the server copy can be removed.
+- (Also upstream) A device holding a file deletion removes that book's server
+  folder whenever a sync lists it. If another device is adding the book back and
+  has uploaded the file but not yet the updated library list, that upload can be
+  removed. The adding device keeps its local copy.
 - Copied annotation links and some exports still point at upstream's `readest://`
   scheme or website.
 - The unlocked features include ones upstream sells. The AGPL permits that;
