@@ -1,3 +1,5 @@
+import { isSameWebDAVLibrary } from '@/services/sync/providers/webdav/connectSettings';
+import { withoutServerCopies } from '@/services/sync/webdavSwitch';
 import { mergeBookshelfStates } from '@/services/bookshelves/state';
 import type { Configuration, FileEntry, ZipWriter } from '@zip.js/zip.js';
 import { AppService, FileItem } from '@/types/system';
@@ -244,6 +246,10 @@ export function mergeRestoredSettings(
   ) as unknown as SystemSettings;
   if (current.bookshelves || backup.bookshelves)
     merged.bookshelves = mergeBookshelfStates(current.bookshelves, backup.bookshelves);
+  // A restore that points this device at another server is a way of joining it.
+  if (merged.webdav?.serverUrl && !isSameWebDAVLibrary(current.webdav, merged.webdav)) {
+    merged.webdav = { ...merged.webdav, ignoreDeletionsBefore: Date.now() };
+  }
   return merged;
 }
 
@@ -757,7 +763,18 @@ export async function restoreFromBackupZip(
       const data = await settingsEntry.getData!(new Uint8ArrayWriter());
       const backupSettings: Partial<SystemSettings> = JSON.parse(new TextDecoder().decode(data));
       const currentSettings = await appService.loadSettings();
-      await appService.saveSettings(mergeRestoredSettings(currentSettings, backupSettings));
+      const restored = mergeRestoredSettings(currentSettings, backupSettings);
+      await appService.saveSettings(restored);
+      // On another server, no held book counts as backed up until it says so.
+      if (
+        restored.webdav?.serverUrl &&
+        !isSameWebDAVLibrary(currentSettings.webdav, restored.webdav)
+      ) {
+        const unconfirmed = new Map(withoutServerCopies(currentBooks).map((b) => [b.hash, b]));
+        if (unconfirmed.size) {
+          await appService.saveLibraryBooks(currentBooks.map((b) => unconfirmed.get(b.hash) ?? b));
+        }
+      }
       settingsRestored = true;
     } catch (error) {
       console.warn('Failed to restore settings from backup:', error);

@@ -11,7 +11,11 @@ import type { EnvConfigType } from '@/services/environment';
 import type { LibraryHostSettings, SystemSettings } from '@/types/settings';
 import { persistCloudProviderEnabled } from '@/services/sync/cloudSyncActivation';
 import { checkConnection } from '@/services/sync/providers/webdav/client';
-import { buildWebDAVConnectSettings } from '@/services/sync/providers/webdav/connectSettings';
+import {
+  buildWebDAVConnectSettings,
+  isSameWebDAVLibrary,
+} from '@/services/sync/providers/webdav/connectSettings';
+import { forgetServerCopies } from '@/services/sync/webdavSwitch';
 import { useSettingsStore } from '@/store/settingsStore';
 import { encodePairingCode, type Pairing } from './pairingCode';
 
@@ -64,8 +68,16 @@ const saveHostSettings = async (envConfig: EnvConfigType, libraryHost: LibraryHo
   await saveSettings(envConfig, next);
 };
 
-const connect = (envConfig: EnvConfigType, serverUrl: string, pairing: Omit<Pairing, 'urls'>) =>
-  persistCloudProviderEnabled(envConfig, 'webdav', true, (settings) => ({
+const connect = async (
+  envConfig: EnvConfigType,
+  serverUrl: string,
+  pairing: Omit<Pairing, 'urls'>,
+) => {
+  const previous = useSettingsStore.getState().settings.webdav;
+  const next = { serverUrl, username: pairing.username, rootPath: '/' };
+  // Before the new connection can sync anything.
+  if (!isSameWebDAVLibrary(previous, next)) await forgetServerCopies(envConfig);
+  await persistCloudProviderEnabled(envConfig, 'webdav', true, (settings) => ({
     ...settings,
     webdav: {
       ...buildWebDAVConnectSettings(settings.webdav, {
@@ -79,6 +91,7 @@ const connect = (envConfig: EnvConfigType, serverUrl: string, pairing: Omit<Pair
       strategy: 'silent' as const,
     },
   }));
+};
 
 /** Start hosting, or restart it with new options, and sync this device with it. */
 export const startHosting = async (
@@ -126,6 +139,19 @@ export const restoreHosting = async (settings: SystemSettings): Promise<void> =>
 export type JoinResult =
   | { success: true; serverUrl: string }
   | { success: false; reason: 'unreachable' | 'password' };
+
+/**
+ * Stop serving without touching the sync connection, for a host that has just
+ * joined another device.
+ */
+export const stopServingOnly = async (envConfig: EnvConfigType): Promise<HostStatus> => {
+  const status = await invoke<HostStatus>('library_server_stop');
+  const { settings } = useSettingsStore.getState();
+  if (settings.libraryHost) {
+    await saveHostSettings(envConfig, { ...settings.libraryHost, enabled: false });
+  }
+  return status;
+};
 
 /** Connect to the first of the code's addresses that answers. */
 export const joinDevice = async (

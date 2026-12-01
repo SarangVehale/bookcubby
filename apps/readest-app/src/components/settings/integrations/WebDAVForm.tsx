@@ -11,7 +11,12 @@ import {
   normalizeRootPath,
   WebDAVConnectResult,
 } from '@/services/sync/providers/webdav/client';
-import { buildWebDAVConnectSettings } from '@/services/sync/providers/webdav/connectSettings';
+import {
+  buildWebDAVConnectSettings,
+  isSameWebDAVLibrary,
+} from '@/services/sync/providers/webdav/connectSettings';
+import { countServerOnlyBooks, forgetServerCopies } from '@/services/sync/webdavSwitch';
+import { useLibraryStore } from '@/store/libraryStore';
 import { SectionTitle } from '../primitives';
 import FileSyncForm from './FileSyncForm';
 import WebDAVBrowsePane from './WebDAVBrowsePane';
@@ -79,6 +84,22 @@ const WebDAVForm: React.FC = () => {
     // switch WebDAV on. Every other provider is left untouched (#5062).
     // persistCloudProviderEnabled owns activation, persistence, and the
     // cross-window provider broadcast.
+    const previous = useSettingsStore.getState().settings.webdav;
+    const next = { serverUrl: url, username, rootPath: normalizedRoot };
+    if (previous?.serverUrl && !isSameWebDAVLibrary(previous, next)) {
+      const left = countServerOnlyBooks(useLibraryStore.getState().library);
+      const message = _(
+        'Books with no copy on this device will not move: {{count}}. To keep them, cancel and download them first.',
+        { count: left },
+      );
+      const appService = await envConfig.getAppService();
+      if (left > 0 && !(await appService.ask(message))) {
+        setIsConnecting(false);
+        return;
+      }
+    }
+    // Before the new connection can sync anything.
+    if (!isSameWebDAVLibrary(previous, next)) await forgetServerCopies(envConfig);
     await persistCloudProviderEnabled(envConfig, 'webdav', true, (s) => ({
       ...s,
       webdav: buildWebDAVConnectSettings(s.webdav, {

@@ -1,0 +1,85 @@
+# F-Droid build recipe. @COMMIT@ is filled in by ci-build.sh; for the real
+# submission, replace it with the full hash of a tagged release, rename the
+# file to metadata/<application id>.yml and drop these comment lines.
+# Adapted from upstream Readest's fdroiddata merge request 35514.
+AntiFeatures:
+  NonFreeNet:
+    en-US: Optional translation, dictionary and sync features can contact services
+      that are not free software, such as DeepL and Google Drive.
+Categories:
+  - Reading
+License: AGPL-3.0-only
+SourceCode: https://github.com/SarangVehale/bookcubby
+IssueTracker: https://github.com/SarangVehale/bookcubby/issues
+
+AutoName: BookCubby
+
+RepoType: git
+Repo: https://github.com/SarangVehale/bookcubby.git
+
+Builds:
+  - versionName: 0.12.20
+    versionCode: 12020
+    commit: '@COMMIT@'
+    subdir: apps/readest-app
+    submodules: true
+    sudo:
+      - apt-get update
+      - apt-get install -y build-essential cmake libssl-dev pkg-config rustup binaryen
+        jq python3
+      - curl -sSfLo node.tar.gz https://nodejs.org/dist/v24.11.1/node-v24.11.1-linux-x64.tar.gz
+      - echo "58a5ff5cc8f2200e458bea22e329d5c1994aa1b111d499ca46ec2411d58239ca  node.tar.gz"
+        | sha256sum -c -
+      - tar xzf node.tar.gz --strip-components=1 -C /usr/local/
+      - npm install -g pnpm@11.1.1
+    init:
+      - pnpm install --frozen-lockfile
+      - pnpm --filter @readest/readest-app setup-vendors
+    output: src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release-unsigned.apk
+    rm:
+      - apps/readest-app/.claude/skills
+    scandelete:
+      - node_modules
+      - apps/readest-app/node_modules
+      - packages/tauri/crates/tauri-cli/scripts/vswhere.exe
+      - packages/tauri/crates/tauri-cli/templates
+      - packages/tauri/crates/tauri/test
+      - packages/tauri/crates/tests
+      - packages/simplecc-wasm/dist
+    ndk: 28.2.13676358
+    gradleprops:
+      - appId=org.example.bookcubby
+    build:
+      - export RUSTUP_TOOLCHAIN=1.100.0
+      - export PATH="$HOME/.cargo/bin:$PATH"
+      - rustup default $RUSTUP_TOOLCHAIN
+      - rustup target add aarch64-linux-android wasm32-unknown-unknown
+      - cargo install wasm-pack@0.14.0 wasm-bindgen-cli@0.2.115 --locked
+      - cargo install tauri-cli@2.11.4 --locked
+      # WebAssembly from source; pdf.js falls back to JavaScript for the rest.
+      - make -C ../../packages/simplecc-wasm dist
+      - cp ../../packages/simplecc-wasm/dist/web/simplecc_wasm_bg.wasm public/vendor/simplecc/
+      - cd ../../packages/qcms && wasm-pack build --target web --release --no-typescript
+        --no-pack --out-name qcms --out-dir . && cd ../../apps/readest-app
+      - rm public/vendor/pdfjs/openjpeg.wasm public/vendor/pdfjs/jbig2.wasm
+        public/vendor/pdfjs/quickjs-eval.wasm
+      - cp ../../packages/qcms/qcms_bg.wasm public/vendor/pdfjs/qcms_bg.wasm
+      # The same configuration as the Play build (see selfhosted-build.yml).
+      - printf '%s\n' NEXT_PUBLIC_APP_PLATFORM=tauri NEXT_PUBLIC_SELF_HOSTED=true
+        NEXT_PUBLIC_DISABLE_UPDATER=1 NEXT_PUBLIC_STANDALONE=1 NEXT_PUBLIC_SCOPED_STORAGE=1
+        NEXT_PUBLIC_APP_NAME=BookCubby
+        NEXT_PUBLIC_SOURCE_URL=https://github.com/SarangVehale/bookcubby/tree/@COMMIT@
+        > .env.local
+      - CONFIG='{"productName":"BookCubby","plugins":{"deep-link":{"mobile":[]}}}'
+      - rm -rf src-tauri/gen/android
+      - cargo tauri android init --config "$CONFIG"
+      - git checkout .
+      - cargo tauri icon ../../selfhosted/store/icon.png
+      - cp -r ../../selfhosted/store/overlay/. .
+      - python3 -I ../../selfhosted/prepare_store_android.py
+      - NDK_HOME=$$NDK$$ cargo tauri android build --apk -t aarch64 --config "$CONFIG"
+
+AutoUpdateMode: None
+UpdateCheckMode: None
+CurrentVersion: 0.12.20
+CurrentVersionCode: 12020

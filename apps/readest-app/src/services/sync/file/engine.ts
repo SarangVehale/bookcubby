@@ -681,18 +681,24 @@ export class FileSyncEngine {
     // not be published as a deletion, nor stand in for one.
     books = books.filter((b) => !isPreviewRow(b));
     const cutoff = options.ignoreDeletionsBefore ?? 0;
+    // Left out of the run entirely, discovery included, so nothing about these
+    // books changes on either side.
+    const setAside = new Set<string>();
     if (cutoff) {
-      const oldRemoteDeletions = new Map(
-        (remoteIndex?.books ?? [])
-          .filter((rb) => rb.deletedAt && rb.deletedAt < cutoff)
-          .map((rb) => [rb.hash, rb.deletedAt!] as const),
-      );
-      // Left out entirely, so neither side's row is rewritten. A copy edited
-      // after the server's deletion still wins it, as it always has.
+      const remoteRows = new Map((remoteIndex?.books ?? []).map((rb) => [rb.hash, rb] as const));
       books = books.filter((b) => {
-        if (b.deletedAt) return b.deletedAt >= cutoff;
-        const deletedAt = oldRemoteDeletions.get(b.hash);
-        return deletedAt === undefined || (b.updatedAt ?? 0) > deletedAt;
+        const remote = remoteRows.get(b.hash);
+        const isOld = (deletedAt: number) => deletedAt < cutoff;
+        const keep = b.deletedAt
+          ? // An old deletion here, unless the server's copy is newer than it
+            // and so brings the book back. One the server also deleted is set
+            // aside too: publishing ours could add a request to delete files.
+            !isOld(b.deletedAt) ||
+            (!!remote && !remote.deletedAt && (remote.updatedAt ?? 0) > b.deletedAt)
+          : // An old deletion on the server, unless this copy is newer.
+            !remote?.deletedAt || !isOld(remote.deletedAt) || (b.updatedAt ?? 0) > remote.deletedAt;
+        if (!keep) setAside.add(b.hash);
+        return keep;
       });
     }
 
@@ -1043,7 +1049,7 @@ export class FileSyncEngine {
           const local = allBooksMap.get(rb.hash);
           const revivesLocalTombstone =
             !!local?.deletedAt && (rb.updatedAt ?? 0) > (local.deletedAt ?? 0);
-          if ((!local || revivesLocalTombstone) && !rb.deletedAt) {
+          if ((!local || revivesLocalTombstone) && !rb.deletedAt && !setAside.has(rb.hash)) {
             candidateHashes.add(rb.hash);
             // Provisionally register the indexed book — fields refreshed below
             // once we've inspected the actual hash dir. Strip the pushing
@@ -1069,7 +1075,11 @@ export class FileSyncEngine {
         for (const entry of dirEntries) {
           if (!entry.isDirectory) continue;
           remoteHashDirs.add(entry.name);
-          if (!allBooksMap.has(entry.name) && !remoteTombstones.has(entry.name)) {
+          if (
+            !allBooksMap.has(entry.name) &&
+            !remoteTombstones.has(entry.name) &&
+            !setAside.has(entry.name)
+          ) {
             candidateHashes.add(entry.name);
           }
         }
@@ -1176,8 +1186,11 @@ export class FileSyncEngine {
           });
           addStarted += 1;
           try {
+            // A book deleted here and now brought back may have kept its
+            // cover and notes: build on those rather than replacing them.
             try {
-              const coverBytes = await this.pullBookCover(rb.hash);
+              const kept = await this.store.loadBookCover(rb).catch(() => null);
+              const coverBytes = kept ? null : await this.pullBookCover(rb.hash);
               if (coverBytes) {
                 await this.store.saveBookCover(rb, coverBytes);
                 rb.coverDownloadedAt = Date.now();
@@ -1190,8 +1203,11 @@ export class FileSyncEngine {
             // are ready before the placeholder appears. Best-effort: a missing
             // config or cover must not hide an otherwise downloadable book.
             try {
-              const emptyLocal: BookConfig = { updatedAt: 0, booknotes: [] };
-              const pullResult = await this.pullBookConfig(rb, emptyLocal);
+              const kept = await this.store.loadStoredConfig?.(rb).catch(() => null);
+              const pullResult = await this.pullBookConfig(
+                rb,
+                kept ?? { updatedAt: 0, booknotes: [] },
+              );
               if (pullResult.applied && pullResult.mergedConfig) {
                 await this.store.saveBookConfig(rb, pullResult.mergedConfig);
                 if (pullResult.changed) result.configsDownloaded += 1;

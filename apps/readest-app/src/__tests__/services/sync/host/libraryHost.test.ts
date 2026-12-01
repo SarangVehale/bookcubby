@@ -23,6 +23,8 @@ vi.mock('@/services/sync/cloudSyncActivation', () => ({
     persisted.push({ enabled, webdav: next.webdav });
   },
 }));
+const forgetServerCopies = vi.fn(async () => {});
+vi.mock('@/services/sync/webdavSwitch', () => ({ forgetServerCopies }));
 vi.mock('@/store/settingsStore', () => ({
   useSettingsStore: {
     getState: () => ({
@@ -45,6 +47,7 @@ beforeEach(() => {
   invoke.mockReset();
   checkConnection.mockReset();
   persisted.length = 0;
+  forgetServerCopies.mockClear();
   settings = { webdav: {} };
 });
 
@@ -84,6 +87,12 @@ describe('joining a device', () => {
       strategy: 'silent',
     });
     expect(persisted[0]!.webdav['ignoreDeletionsBefore']).toEqual(expect.any(Number));
+    expect(forgetServerCopies).toHaveBeenCalledTimes(1);
+
+    // The same library again: backup status and the cutoff both stay.
+    checkConnection.mockReset().mockResolvedValue({ success: true });
+    await host.joinDevice(env, { ...pairing, urls: [pairing.urls[1]!] });
+    expect(forgetServerCopies).toHaveBeenCalledTimes(1);
   });
 
   test.each([
@@ -94,6 +103,7 @@ describe('joining a device', () => {
 
     expect(await host.joinDevice(env, pairing)).toEqual({ success: false, reason });
     expect(persisted).toEqual([]);
+    expect(forgetServerCopies).not.toHaveBeenCalled();
   });
 });
 

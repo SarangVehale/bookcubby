@@ -30,7 +30,7 @@ import {
   normalizeRootPath,
   WebDAVEntry,
 } from '@/services/sync/providers/webdav/client';
-import { buildBasePath, SYNC_BOOKS_DIR } from '@/services/sync/file/layout';
+import { buildBasePath, buildLibraryPath, SYNC_BOOKS_DIR } from '@/services/sync/file/layout';
 import { createWebDAVProvider } from '@/services/sync/providers/webdav/WebDAVProvider';
 import { deleteRemoteBookDir } from '@/services/sync/file/engine';
 import { FileSyncError } from '@/services/sync/file/provider';
@@ -162,12 +162,34 @@ const WebDAVBrowsePane: React.FC<WebDAVBrowsePaneProps> = ({ settings, onUpdateS
     return map;
   }, [library]);
 
+  // Books the server's own library still lists. Unknown until read, and
+  // nothing is offered for removal while unknown.
+  const [serverLive, setServerLive] = useState<Set<string> | null>(null);
+  useEffect(() => {
+    setServerLive(null);
+    if (!cleanupMode) return;
+    let cancelled = false;
+    provider
+      .readText(buildLibraryPath(settings.rootPath || '/'))
+      .then((text) => {
+        const rows: Book[] = text ? (JSON.parse(text).books ?? []) : [];
+        if (!cancelled) setServerLive(new Set(rows.filter((b) => !b.deletedAt).map((b) => b.hash)));
+      })
+      .catch((error) => console.warn('[webdav cleanup] could not read the library', error));
+    return () => {
+      cancelled = true;
+    };
+  }, [cleanupMode, reloadTick, provider, settings.rootPath]);
+
   /** Per-hash directory of a book the user has soft-deleted locally. */
   const isEntryLocallyDeleted = (entry: WebDAVEntry): boolean => {
     if (!entry.isDirectory) return false;
     if (currentPath !== booksDirPath) return false;
     const local = bookByHash.get(entry.name);
-    return !!local?.deletedAt && !isPreviewRow(local);
+    if (!local?.deletedAt || isPreviewRow(local)) return false;
+    // A deletion from before this device joined says nothing about this server.
+    if (local.deletedAt < (settings.ignoreDeletionsBefore ?? 0)) return false;
+    return !!serverLive && !serverLive.has(entry.name);
   };
 
   // The listing the UI renders: cleanup mode pins to orphan rows (search
@@ -187,7 +209,17 @@ const WebDAVBrowsePane: React.FC<WebDAVBrowsePaneProps> = ({ settings, onUpdateS
       : filterWebDAVEntries(entries, query, resolveDisplayName);
     return sortWebDAVEntries(base, sortBy, ascending, resolveDisplayName);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [entries, cleanupMode, bookByHash, currentPath, booksDirPath, query, sortBy, ascending]);
+  }, [
+    entries,
+    cleanupMode,
+    bookByHash,
+    serverLive,
+    currentPath,
+    booksDirPath,
+    query,
+    sortBy,
+    ascending,
+  ]);
 
   /**
    * Sequentially DELETE the selected per-hash directories from the

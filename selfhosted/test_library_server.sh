@@ -19,6 +19,7 @@ futures-util = "0.3"
 http-body-util = "0.1"
 hyper = { version = "1", features = ["http1", "server"] }
 hyper-util = { version = "0.1", features = ["tokio"] }
+if-addrs = "0.15"
 percent-encoding = "2"
 tokio = { version = "1", features = ["fs", "net", "sync", "time", "macros", "rt-multi-thread", "io-util", "signal"] }
 [workspace]

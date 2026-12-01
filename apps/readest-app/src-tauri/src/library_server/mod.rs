@@ -24,20 +24,18 @@ pub struct Status {
     addresses: Vec<Address>,
 }
 
-// Mobile-data and virtual machine interfaces: no other device of the user's is
-// on the far side of them.
-const SKIP_INTERFACES: [&str; 8] = [
-    "rmnet", "ccmni", "wwan", "pdp", "docker", "veth", "br-", "virbr",
-];
-
 fn addresses() -> Vec<Address> {
     let mut found: Vec<Address> = if_addrs::get_if_addrs()
         .unwrap_or_default()
         .into_iter()
-        .filter(|i| !SKIP_INTERFACES.iter().any(|p| i.name.starts_with(p)))
         .filter_map(|i| {
             let ip = i.ip();
-            let kind = match core::network_of(ip) {
+            let network = core::network_of(ip);
+            // The same test the server applies to arriving connections.
+            if !core::interface_allows(&i.name, network, cfg!(windows)) {
+                return None;
+            }
+            let kind = match network {
                 core::Network::Vpn => "vpn",
                 core::Network::Lan => "lan",
                 _ => return None,

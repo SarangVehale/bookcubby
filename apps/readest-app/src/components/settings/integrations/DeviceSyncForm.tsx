@@ -4,6 +4,8 @@ import React, { useEffect, useState } from 'react';
 import { useEnv } from '@/context/EnvContext';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useSettingsStore } from '@/store/settingsStore';
+import { useLibraryStore } from '@/store/libraryStore';
+import { countServerOnlyBooks } from '@/services/sync/webdavSwitch';
 import { eventDispatcher } from '@/utils/event';
 import { getAppDisplayName } from '@/utils/forkBuild';
 import { isTauriAppPlatform } from '@/services/environment';
@@ -16,6 +18,7 @@ import {
   reachableUrls,
   startHosting,
   stopHosting,
+  stopServingOnly,
   type HostStatus,
 } from '@/services/sync/host/libraryHost';
 import { BoxedList, SettingsSwitchRow } from '../primitives';
@@ -65,13 +68,15 @@ const DeviceSyncForm: React.FC = () => {
 
   /** Switching servers replaces the connection, so say what that means first. */
   const mayReplaceServer = async () => {
-    const current = settings.webdav?.enabled ? settings.webdav.serverUrl : '';
-    if (!current || isOwnServer(current)) return true;
+    const webdav = settings.webdav;
+    if (!webdav?.enabled || !webdav.serverUrl) return true;
+    const left = countServerOnlyBooks(useLibraryStore.getState().library);
+    const server = isOwnServer(webdav.serverUrl) ? _('this device') : webdav.serverUrl;
     return confirmed(
-      _(
-        'This device now syncs with {{server}}. Replace that connection? Books that are only on that server do not move: download them first.',
-        { server: current },
-      ),
+      `${_('This device now syncs with {{server}}. Replace that connection?', { server })}\n\n${_(
+        'Books with no copy on this device will not move: {{count}}. To keep them, cancel and download them first.',
+        { count: left },
+      )}`,
     );
   };
 
@@ -81,13 +86,20 @@ const DeviceSyncForm: React.FC = () => {
     });
 
   const handleStart = async () => {
-    if (await mayReplaceServer()) await start({ allowLan });
+    // Restarting this device's own server replaces nothing.
+    const own = isOwnServer(settings.webdav?.serverUrl);
+    if (own || (await mayReplaceServer())) await start({ allowLan });
   };
 
-  const handleStop = () =>
-    run(async () => {
+  const handleStop = async () => {
+    const message = _(
+      'Stop hosting? Devices that joined this one cannot sync until you start again.',
+    );
+    if (!(await confirmed(message))) return;
+    await run(async () => {
       setStatus(await stopHosting(envConfig));
     });
+  };
 
   const handleLanToggle = () => {
     const next = !allowLan;
@@ -110,10 +122,10 @@ const DeviceSyncForm: React.FC = () => {
     }
     if (!(await mayReplaceServer())) return;
     await run(async () => {
-      // A device cannot serve its own library and follow another at once.
-      if (status?.running) setStatus(await stopHosting(envConfig));
       const result = await joinDevice(envConfig, pairing);
       if (result.success) {
+        // A device cannot serve its own library and follow another at once.
+        if (status?.running) setStatus(await stopServingOnly(envConfig));
         setCode('');
         toast('info', _('Connected. Your books will sync now.'));
       } else if (result.reason === 'password') {
@@ -158,6 +170,11 @@ const DeviceSyncForm: React.FC = () => {
                   app,
                 })}
           </p>
+          <p className='text-base-content/70 leading-relaxed'>
+            {_(
+              'Before you start, turn on Tailscale on both devices, or connect both to the same Wi-Fi and allow it below. The server keeps its own copy of each book, so this device needs room for two.',
+            )}
+          </p>
           <BoxedList innerClassName='pe-4'>
             <SettingsSwitchRow
               label={_('Also allow this Wi-Fi network')}
@@ -175,7 +192,7 @@ const DeviceSyncForm: React.FC = () => {
                 <>
                   <p className='leading-relaxed'>
                     {_(
-                      'On your other device open Sync setup, choose Your own devices, and paste this code. To get it there, scan the picture with that device’s camera and copy the text.',
+                      'Tap Copy code and send it to your other device, for example in a note or message to yourself. There, open the library menu, then Sync Setup, then Your own devices, and paste it under Join another device. If that device’s camera can copy text from the picture below, that works too.',
                     )}
                   </p>
                   <QRCode value={pairingCode} />
@@ -234,7 +251,7 @@ const DeviceSyncForm: React.FC = () => {
         <h3 className='font-semibold'>{_('Join another device')}</h3>
         <p className='text-base-content/70 leading-relaxed'>
           {_(
-            'Paste the setup code shown on the device that is the server. Deletions made before connecting are not applied on either side.',
+            'Paste the setup code shown on the device that is the server. Books you deleted before connecting are not removed from the other side.',
           )}
         </p>
         <textarea

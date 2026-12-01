@@ -31,15 +31,17 @@ describe('buildWebDAVConnectSettings', () => {
     ['the same server and folder', 'https://dav.example.com/', '/Readest', 500],
     ['another server', 'https://other.example.com', '/Readest', 9000],
     ['another folder', 'https://dav.example.com', '/Other', 9000],
-  ])('older deletions cutoff after reconnecting to %s', (_name, serverUrl, rootPath, expected) => {
+    ['another account', 'https://dav.example.com', '/Readest', 9000, 'c'],
+  ])('older deletions cutoff after reconnecting to %s', (_name, serverUrl, rootPath, expected, username = 'a') => {
     const previous = {
       serverUrl: 'https://dav.example.com',
       rootPath: '/Readest',
+      username: 'a',
       ignoreDeletionsBefore: 500,
     };
     const next = buildWebDAVConnectSettings(
       previous,
-      { serverUrl, username: 'a', password: 'b', rootPath },
+      { serverUrl, username, password: 'b', rootPath },
       9000,
     );
     expect(next.ignoreDeletionsBefore).toBe(expected);

@@ -59,7 +59,7 @@ host**, is an ordinary WebDAV client of it (the host connects to 127.0.0.1).
   book folder as the book, so a partial file must never be listed. Cut-off
   uploads are discarded. Size cap: 4 GiB.
 - Paths: percent-decoded once; no `.`, `..`, separators, NUL, `:`, symlinks or
-  Windows device names.
+  (on a Windows host) device names, trailing dots or spaces.
 
 ### Access control
 
@@ -71,6 +71,9 @@ host**, is an ordinary WebDAV client of it (the host connects to 127.0.0.1).
   failed login and aborts the whole sync.
 - The `Host` header must be an IP address, `localhost`, `*.local` or
   `*.ts.net` (DNS rebinding).
+- Connections arriving on mobile-data or virtual-machine interfaces are
+  refused; outside Windows a Tailscale-range address must be on a tunnel
+  interface.
 - A connection is served only if both ends are on the same kind of network:
   loopback; or `100.64.0.0/10` (Tailscale); or, only with "Also allow this
   Wi-Fi network", a private network. The server listens on IPv4.
@@ -105,7 +108,17 @@ deletions on the server do not remove the device's copies. This applies to any
 change of WebDAV server or folder, not only pairing. Later deletions sync as
 usual. It relies on the devices' clocks.
 
-Books that exist only on the old server do not move; the confirmation says so.
+A "different library" is another address, folder or account, including one
+reached by restoring a settings backup. Books set aside this way are also left
+out of discovery and of the cleanup screen. Books held on the device stop
+counting as backed up until the new server confirms them. Books that exist only
+on the old server do not move; the confirmation counts them.
+
+Two limits: a server replaced at the same address, folder and account is not
+detected (that needs an identity stored on the server), so deletions dated after
+the old cutoff can then apply across the two libraries; and switching between a Wi-Fi
+and a VPN address of one host counts as a new library, which only errs toward
+keeping books.
 
 ### Platforms
 
@@ -137,3 +150,5 @@ inside the app.
 - A sandboxed Mac App Store build would need the
   `com.apple.security.network.server` entitlement.
 - Hosting settings are not broadcast to other open windows.
+- A sync with the old server that is still running during a switch can mark
+  books as backed up when it finishes.

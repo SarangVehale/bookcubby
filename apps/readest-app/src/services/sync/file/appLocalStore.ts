@@ -3,7 +3,12 @@ import { AppService, BaseDir } from '@/types/system';
 import { SystemSettings } from '@/types/settings';
 import { EnvConfigType } from '@/services/environment';
 import { useLibraryStore } from '@/store/libraryStore';
-import { getCoverFilename, getLocalBookFilename, isPreviewRow } from '@/utils/book';
+import {
+  getConfigFilename,
+  getCoverFilename,
+  getLocalBookFilename,
+  isPreviewRow,
+} from '@/utils/book';
 import { LocalStore } from './localStore';
 
 /**
@@ -66,6 +71,18 @@ export const createAppLocalStore = ({
   envConfig: EnvConfigType;
 }): LocalStore => ({
   loadConfig: (book) => appService.loadBookConfig(book, settings),
+  loadStoredConfig: async (book) => {
+    try {
+      const path = getConfigFilename(book);
+      if (!(await appService.exists(path, 'Books'))) return null;
+      const stored = JSON.parse((await appService.readFile(path, 'Books', 'text')) as string);
+      const config = await appService.loadBookConfig(book, settings);
+      return { ...config, updatedAt: stored.updatedAt ?? 0 };
+    } catch (e) {
+      console.warn('file sync: unreadable stored config', book.hash, e);
+      return null;
+    }
+  },
   saveBookConfig: (book, config) => appService.saveBookConfig(book, config, settings),
 
   loadBookFile: async (book) => {

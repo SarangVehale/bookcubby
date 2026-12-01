@@ -8,6 +8,23 @@ export interface WebDAVConnectFormValues {
   rootPath: string;
 }
 
+type LibraryIdentity = Partial<Pick<WebDAVSettings, 'serverUrl' | 'rootPath' | 'username'>>;
+
+/** Whether two connections reach the same library. */
+export const isSameWebDAVLibrary = (
+  a: LibraryIdentity | undefined,
+  b: LibraryIdentity | undefined,
+): boolean => {
+  const url = (value?: string) => (value ?? '').trim().replace(/\/+$/, '');
+  return (
+    !!url(a?.serverUrl) &&
+    url(a?.serverUrl) === url(b?.serverUrl) &&
+    (a?.rootPath || '/') === (b?.rootPath || '/') &&
+    // Another account may have separate storage.
+    (a?.username ?? '') === (b?.username ?? '')
+  );
+};
+
 /**
  * Build the updated `webdav` block for a successful Connect submit.
  *
@@ -37,10 +54,7 @@ export const buildWebDAVConnectSettings = (
   now: number = Date.now(),
 ): WebDAVSettings => {
   const serverUrl = form.serverUrl.trim();
-  const sameLibrary =
-    !!previous?.serverUrl &&
-    previous.serverUrl.replace(/\/+$/, '') === serverUrl.replace(/\/+$/, '') &&
-    (previous.rootPath || '/') === (form.rootPath || '/');
+  const sameLibrary = isSameWebDAVLibrary(previous, { ...form, serverUrl });
   return {
     ...(previous ?? {}),
     serverUrl,

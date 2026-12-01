@@ -127,14 +127,49 @@ pub fn allows(local: IpAddr, peer: IpAddr, allow_lan: bool) -> bool {
     }
 }
 
+/// Mobile-data and virtual-machine interfaces. Carriers use the same address
+/// ranges as home networks and VPNs, so the address alone cannot tell.
+pub fn is_unusable_interface(name: &str) -> bool {
+    const PREFIXES: [&str; 13] = [
+        "rmnet", "ccmni", "ccinet", "seth", "v4-", "wwan", "pdp", "docker", "veth", "br-", "virbr",
+        // Windows names its mobile-data links like this.
+        "Cellular", "Mobile",
+    ];
+    PREFIXES.iter().any(|p| name.starts_with(p))
+}
+
+/// Whether a connection that arrived on `interface` may be served. A VPN
+/// address must sit on a tunnel; Windows names interfaces freely, so there only
+/// the known unusable ones are refused.
+pub fn interface_allows(interface: &str, network: Network, windows: bool) -> bool {
+    const TUNNELS: [&str; 4] = ["tailscale", "utun", "tun", "wg"];
+    !is_unusable_interface(interface)
+        && (windows || network != Network::Vpn || TUNNELS.iter().any(|p| interface.starts_with(p)))
+}
+
+fn arrived_somewhere_usable(local: IpAddr) -> bool {
+    let network = network_of(local);
+    if network == Network::Loopback {
+        return true;
+    }
+    // Unknown means refused.
+    if_addrs::get_if_addrs().is_ok_and(|interfaces| {
+        interfaces
+            .iter()
+            .any(|i| i.ip() == local && interface_allows(&i.name, network, cfg!(windows)))
+    })
+}
+
 pub async fn start(config: Config, port: u16) -> io::Result<Handle> {
+    // The port first: if another instance holds it, its uploads in progress
+    // must not be cleared away below.
+    let listener = TcpListener::bind((Ipv4Addr::UNSPECIFIED, port)).await?;
+    let addr = listener.local_addr()?;
     std::fs::create_dir_all(&config.root)?;
     // Anything left from an upload that was cut off.
     let _ = std::fs::remove_dir_all(&config.staging);
     std::fs::create_dir_all(&config.staging)?;
 
-    let listener = TcpListener::bind((Ipv4Addr::UNSPECIFIED, port)).await?;
-    let addr = listener.local_addr()?;
     let shared = Arc::new(Shared {
         config,
         generations: Mutex::new(HashMap::new()),
@@ -166,10 +201,10 @@ pub async fn start(config: Config, port: u16) -> io::Result<Handle> {
                     continue;
                 }
             };
-            let permitted = stream
-                .local_addr()
-                .map(|local| allows(local.ip(), peer.ip(), shared.config.allow_lan))
-                .unwrap_or(false);
+            let permitted = stream.local_addr().is_ok_and(|local| {
+                allows(local.ip(), peer.ip(), shared.config.allow_lan)
+                    && arrived_somewhere_usable(local.ip())
+            });
             if !permitted {
                 continue;
             }
@@ -269,24 +304,32 @@ pub fn path_segments(raw: &str) -> Option<Vec<String>> {
                 .decode_utf8()
                 .ok()?
                 .into_owned();
-            valid_segment(&segment).then_some(segment)
+            valid_segment(&segment, cfg!(windows)).then_some(segment)
         })
         .collect()
 }
 
-fn valid_segment(segment: &str) -> bool {
+pub fn valid_segment(segment: &str, windows: bool) -> bool {
     if segment.is_empty() || segment.len() > 255 || segment == "." || segment == ".." {
-        return false;
-    }
-    // Windows silently drops trailing dots and spaces, and opens devices by
-    // these names wherever they appear.
-    if segment.ends_with('.') || segment.ends_with(' ') {
         return false;
     }
     if segment.chars().any(|c| {
         c.is_control() || matches!(c, '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|')
     }) {
         return false;
+    }
+    !windows || valid_windows_name(segment)
+}
+
+// Windows drops trailing dots and spaces, and opens a device for its name alone
+// or with one extension. Elsewhere these are ordinary names, and book titles
+// such as "Con. Air" produce them.
+fn valid_windows_name(segment: &str) -> bool {
+    if segment.ends_with('.') || segment.ends_with(' ') {
+        return false;
+    }
+    if segment.matches('.').count() > 1 {
+        return true;
     }
     let stem = segment.split('.').next().unwrap_or("").to_ascii_uppercase();
     let numbered_device = stem.len() == 4
@@ -572,7 +615,9 @@ async fn propfind(path: &Path, segments: &[String], children: bool) -> Response<
             let Ok(name) = entry.file_name().into_string() else {
                 continue;
             };
-            if !valid_segment(&name) || matches!(name.as_str(), ".DS_Store" | "Thumbs.db") {
+            if !valid_segment(&name, cfg!(windows))
+                || matches!(name.as_str(), ".DS_Store" | "Thumbs.db")
+            {
                 continue;
             }
             let Ok(child) = entry.metadata().await else {
@@ -735,15 +780,38 @@ mod tests {
             "/a%00",
             "//a",
             "/C%3A",
-            "/NUL",
-            "/com1.txt",
-            "/trailing.",
-            "/trailing%20",
         ] {
             assert_eq!(path_segments(bad), None, "{bad}");
         }
         // Decoded once only: this is a file literally named "%2e%2e".
         assert_eq!(path_segments("/%252e%252e"), Some(vec!["%2e%2e".into()]));
+    }
+
+    #[test]
+    fn windows_device_names_matter_only_on_windows() {
+        for device in ["NUL", "com1.txt", "Con.epub", "trailing.", "trailing "] {
+            assert!(!valid_segment(device, true), "{device}");
+            assert!(valid_segment(device, false), "{device}");
+        }
+        for title in ["Con. Air.epub", "Aux. Notes.pdf", "Console.epub"] {
+            assert!(valid_segment(title, true), "{title}");
+            assert!(valid_segment(title, false), "{title}");
+        }
+    }
+
+    #[test]
+    fn mobile_data_never_counts_as_a_vpn_or_a_home_network() {
+        for name in ["rmnet_data0", "ccmni1", "wwan0", "pdp_ip0", "docker0"] {
+            assert!(!interface_allows(name, Network::Vpn, false), "{name}");
+            assert!(!interface_allows(name, Network::Lan, false), "{name}");
+        }
+        for name in ["tailscale0", "tun0", "utun4", "wg0"] {
+            assert!(interface_allows(name, Network::Vpn, false), "{name}");
+        }
+        // A carrier-range address on an ordinary link is not a VPN.
+        assert!(!interface_allows("eth0", Network::Vpn, false));
+        assert!(interface_allows("wlan0", Network::Lan, false));
+        assert!(interface_allows("Tailscale", Network::Vpn, true));
     }
 
     #[test]

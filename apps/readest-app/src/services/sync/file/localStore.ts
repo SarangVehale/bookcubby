@@ -22,6 +22,12 @@ export interface BookBytes {
 export interface LocalStore {
   /** Load a book's local config (progress + booknotes), or null if none. */
   loadConfig(book: Book): Promise<BookConfig | null>;
+  /**
+   * The config actually saved on this device, or null when there is none.
+   * Unlike {@link loadConfig}, which fills a missing one with defaults stamped
+   * "now" that would then outrank a peer's real reading position.
+   */
+  loadStoredConfig?(book: Book): Promise<BookConfig | null>;
   /** Persist a (merged) config to local disk. */
   saveBookConfig(book: Book, config: BookConfig): Promise<void>;
 
