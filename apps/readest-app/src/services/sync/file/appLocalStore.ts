@@ -159,10 +159,13 @@ export const createAppLocalStore = ({
         // A newer live remote row is a re-import/revival of this hash. Replace
         // the older tombstone with the metadata-only row; every other duplicate
         // remains an idempotent no-op.
+        // A preview row is no deletion: the library's book simply replaces it.
+        const isPreview = !!existing.previewOnly && !!existing.deletedAt;
         if (
-          !existing.deletedAt ||
-          book.deletedAt ||
-          (book.updatedAt ?? 0) <= (existing.deletedAt ?? 0)
+          !isPreview &&
+          (!existing.deletedAt ||
+            book.deletedAt ||
+            (book.updatedAt ?? 0) <= (existing.deletedAt ?? 0))
         ) {
           return;
         }

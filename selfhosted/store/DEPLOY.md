@@ -81,4 +81,12 @@ reject near-copies of an existing app, so the listing should say what differs.
   All Files Access.
 - F-Droid: see `../fdroid/README.md`.
 - Apple: see "Apple platforms" in the top-level README.
-- Windows and Linux builds have not been attempted.
+- Desktop packages (`desktop-build.yml`) are unsigned test builds. Only the
+  Linux AppImage has been run, on one Arch machine. The Windows and macOS
+  packages have never been started. The macOS `Info.plist` still names
+  upstream's iCloud container and file types.
+- Upstream does not publish the iOS app's `Readest_iOS/Info.plist`. The compile
+  check writes a bare stand-in; an iOS release needs a real one (document
+  types, URL schemes, usage descriptions, locales).
+- `nix/` is upstream's packaging, not maintained or tested here; its dependency
+  hashes are stale.

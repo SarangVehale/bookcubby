@@ -669,6 +669,10 @@ export class FileSyncEngine {
     };
     const aborted = (): boolean => abort !== null;
 
+    // A previewed file is not part of this library, in either direction: it must
+    // not be published as a deletion, nor stand in for one.
+    books = books.filter((b) => !(b.previewOnly && b.deletedAt));
+
     const allBooksMap = new Map<string, Book>();
     for (const b of books) {
       allBooksMap.set(b.hash, b);
@@ -1275,6 +1279,19 @@ export class FileSyncEngine {
               console.warn('file sync: cover failed', book.hash, e);
             }
           };
+          // A clean-up that ran mid-upload leaves part of the folder: the writes
+          // after it landed, the ones before it did not. The file goes last, so
+          // look for the config and send everything again.
+          const restoreIfWiped = async (): Promise<void> => {
+            if (!readdedHashes.has(book.hash) && !vanishedHashes.has(book.hash)) return;
+            const configPath = buildBookConfigPath(this.provider.rootPath, book.hash);
+            if (!(await this.isMissingOnRemote(configPath))) return;
+            phase = 'upload-config';
+            await pushConfigAndCover();
+            phase = 'upload-file';
+            // A no-op when the file survived (same size on the server).
+            await this.pushBookFile(book);
+          };
           try {
             // A vanished upload took its config and cover with it.
             if (configChanged(book) || vanishedHashes.has(book.hash)) {
@@ -1284,26 +1301,14 @@ export class FileSyncEngine {
               phase = 'upload-file';
               const fileResult = await this.pushBookFile(book);
               if (fileResult.uploaded) {
-                // A clean-up that ran mid-upload leaves part of the folder: the
-                // writes after it landed, the ones before it did not. The file
-                // goes last, so look for the config and send everything again.
-                if (
-                  (readdedHashes.has(book.hash) || vanishedHashes.has(book.hash)) &&
-                  (await this.isMissingOnRemote(
-                    buildBookConfigPath(this.provider.rootPath, book.hash),
-                  ))
-                ) {
-                  phase = 'upload-config';
-                  await pushConfigAndCover();
-                  phase = 'upload-file';
-                  // A no-op when the file survived (same size on the server).
-                  await this.pushBookFile(book);
-                }
+                await restoreIfWiped();
                 result.filesUploaded += 1;
                 syncedHashes.add(book.hash);
                 uploadedHashes.add(book.hash);
                 stampCloudCopy(book.hash);
               } else if (fileResult.reason === 'remote-matches') {
+                // The file can outlive a partial clean-up its config did not.
+                await restoreIfWiped();
                 result.filesAlreadyInSync += 1;
                 uploadedHashes.add(book.hash);
                 stampCloudCopy(book.hash);

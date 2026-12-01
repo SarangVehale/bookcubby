@@ -25,8 +25,9 @@ What differs from upstream:
 |---|---|
 | Android | Builds a signed AAB and APK. Not published anywhere yet |
 | F-Droid | Not submitted. [What is left](selfhosted/fdroid/README.md) |
-| iOS, macOS | Not shipped, see below |
-| Windows, Linux | Not attempted |
+| iOS | Not shipped, see below |
+| Linux | Unsigned AppImage and deb. AppImage sync tested between two instances on one machine |
+| Windows, macOS | Unsigned packages compile; never run |
 
 ## Set up sync
 

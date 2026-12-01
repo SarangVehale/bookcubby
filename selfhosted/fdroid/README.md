@@ -11,9 +11,9 @@ reason has not been established here; read it before starting.
   libraries.
 - The BOOX Maven repository is declared only when `-PpenFlavor=booxPen` is
   passed.
-- Crash reporting is gone from the source: the Rust `sentry` and
-  `tauri-plugin-sentry` crates, `sentry-android`, `sentry-cocoa` and
-  `@sentry/cli`.
+- Sentry is removed: the Rust `sentry` and `tauri-plugin-sentry` crates,
+  `sentry-android`, `sentry-cocoa` and `@sentry/cli`. (The PostHog analytics
+  library is still a dependency; standalone builds never start it.)
 - The listing under `fastlane/metadata/android` is this app's own.
 - Files with binary extensions committed to the repository and its submodules
   (outside tests): `packages/simplecc-wasm/dist/web/simplecc_wasm_bg.wasm`, and

@@ -766,6 +766,7 @@ export async function importBook(
         }
         existingBook.deletedAt = null;
         existingBook.fileSyncDeletionRequestedAt = null;
+        delete existingBook.previewOnly;
       }
       existingBook.createdAt = Date.now();
       existingBook.updatedAt = Date.now();
@@ -831,6 +832,9 @@ export async function importBook(
       createdAt: existingBook ? existingBook.createdAt : Date.now(),
       uploadedAt: existingBook ? existingBook.uploadedAt : null,
       deletedAt: transient ? Date.now() : null,
+      // Only a row the preview itself creates: previewing a really deleted
+      // book must leave its deletion syncing.
+      ...(transient && !existingBook ? { previewOnly: true } : {}),
       downloadedAt: Date.now(),
       updatedAt: Date.now(),
     };

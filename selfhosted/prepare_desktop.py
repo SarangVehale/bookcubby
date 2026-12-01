@@ -44,7 +44,8 @@ def main() -> None:
     conf["plugins"]["updater"]["endpoints"] = ["https://example.invalid/latest.json"]
     CONF.write_text(json.dumps(conf, indent=2) + "\n")
 
-    # The thumbnail DLL is a separate upstream extension, not built here.
+    # Do not package upstream's File Explorer thumbnail DLL; the app hides
+    # that setting in standalone builds.
     WINDOWS_CONF.unlink()
 
     lib = LIB.read_text()

@@ -69,4 +69,24 @@ jobs:
           # restore the tracked ones it rewrites.
           pnpm tauri ios init
           git checkout .
+          # Upstream does not publish the app's hand-written Info.plist. This
+          # stand-in is enough to compile; it is not fit for a release.
+          python3 - <<'PY'
+          import plistlib, pathlib
+          path = pathlib.Path('src-tauri/gen/apple/Readest_iOS/Info.plist')
+          if not path.exists():
+              keys = {
+                  'CFBundleDevelopmentRegion': '$(DEVELOPMENT_LANGUAGE)',
+                  'CFBundleExecutable': '$(EXECUTABLE_NAME)',
+                  'CFBundleIdentifier': '$(PRODUCT_BUNDLE_IDENTIFIER)',
+                  'CFBundleInfoDictionaryVersion': '6.0',
+                  'CFBundleName': '$(PRODUCT_NAME)',
+                  'CFBundlePackageType': 'APPL',
+                  'CFBundleShortVersionString': '1.0.0',
+                  'CFBundleVersion': '1',
+                  'LSRequiresIPhoneOS': True,
+                  'UILaunchStoryboardName': 'LaunchScreen',
+              }
+              path.write_bytes(plistlib.dumps(keys))
+          PY
           pnpm tauri ios build --debug --target aarch64-sim

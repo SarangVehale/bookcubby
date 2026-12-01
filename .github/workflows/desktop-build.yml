@@ -98,7 +98,9 @@ jobs:
 
       - name: apply the fork's desktop identity
         working-directory: apps/readest-app
-        run: python3 ../../selfhosted/prepare_desktop.py
+        run: |
+          python3 ../../selfhosted/prepare_desktop.py
+          pnpm tauri icon ../../selfhosted/store/icon.png
 
       - name: stage CEF AppImage runtime libraries
         if: matrix.name == 'linux'

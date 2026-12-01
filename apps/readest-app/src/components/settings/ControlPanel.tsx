@@ -819,7 +819,8 @@ const ControlPanel: React.FC<SettingsPanelPanelProp> = ({ bookKey, onRegisterRes
         />
       </BoxedList>
 
-      {appService?.isWindowsApp && (
+      {/* The shell extension is not built into standalone packages. */}
+      {appService?.isWindowsApp && !isStandaloneBuild() && (
         <div>
           <BoxedList title={_('File Explorer')}>
             <SettingsSwitchRow
