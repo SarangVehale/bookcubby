@@ -32,7 +32,7 @@ const LibraryEmptyState: React.FC<LibraryEmptyStateProps> = ({ onImport }) => {
 
   const openSyncSettings = () => {
     setRequestedPanel('Integrations');
-    setRequestedSubPage('webdav');
+    setRequestedSubPage('sync-setup');
     setSettingsDialogBookKey('');
     setSettingsDialogOpen(true);
   };
@@ -63,7 +63,7 @@ const LibraryEmptyState: React.FC<LibraryEmptyStateProps> = ({ onImport }) => {
               )}
               onClick={openSyncSettings}
             >
-              {_('Set up sync with your own server')}
+              {_('Set up sync')}
             </button>
           )}
           {!user && !isStandaloneBuild() && (

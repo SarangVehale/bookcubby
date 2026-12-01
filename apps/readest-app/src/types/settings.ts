@@ -248,12 +248,24 @@ export interface ObsidianSettings {
  */
 export type WebDAVBrowseSortByType = 'name' | 'modified' | 'created' | 'size';
 
+/** This device serving the library to others. Never leaves the device. */
+export interface LibraryHostSettings {
+  enabled: boolean;
+  password: string;
+  port: number;
+  /** Also serve ordinary private networks, not just a VPN such as Tailscale. */
+  allowLan: boolean;
+}
+
 export interface WebDAVSettings {
   enabled: boolean;
   serverUrl: string;
   username: string;
   password: string;
   rootPath: string;
+  // When this device started using the current server; deletions dated before
+  // it are not applied in either direction (see SyncLibraryOptions).
+  ignoreDeletionsBefore?: number;
   // Browser sort preference, persisted so a chosen "recent first" order
   // survives across sessions. Both optional: absent => name/ascending,
   // matching the pre-feature default (no migration needed).
@@ -637,6 +649,7 @@ export interface SystemSettings {
   /** Optional by design — see {@link ReadestCloudSettings}. Never defaulted. */
   readestCloud?: ReadestCloudSettings;
   webdav: WebDAVSettings;
+  libraryHost?: LibraryHostSettings;
   googleDrive: GoogleDriveSettings;
   s3: S3Settings;
   onedrive: OneDriveSettings;

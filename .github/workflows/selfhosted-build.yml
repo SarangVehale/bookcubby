@@ -46,6 +46,8 @@ jobs:
       STORE_APP_NAME: ${{ vars.STORE_APP_NAME || 'BookCubby' }}
       # The completed, hosted privacy policy. Required for a tagged release.
       STORE_PRIVACY_URL: ${{ vars.STORE_PRIVACY_URL }}
+      # The owner's own Google OAuth client; empty keeps Google Drive hidden.
+      GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
       # AGPL: point at the source of exactly this build.
       STORE_SOURCE_URL: ${{ vars.STORE_SOURCE_URL || format('{0}/{1}/tree/{2}', github.server_url, github.repository, github.sha) }}
     steps:
@@ -119,7 +121,8 @@ jobs:
           printf '%s\n' NEXT_PUBLIC_APP_PLATFORM=tauri NEXT_PUBLIC_SELF_HOSTED=true \
             NEXT_PUBLIC_DISABLE_UPDATER=1 NEXT_PUBLIC_STANDALONE=1 NEXT_PUBLIC_SCOPED_STORAGE=1 \
             "NEXT_PUBLIC_APP_NAME=$STORE_APP_NAME" "NEXT_PUBLIC_SOURCE_URL=$STORE_SOURCE_URL" \
-            "NEXT_PUBLIC_PRIVACY_URL=$STORE_PRIVACY_URL" > .env.local
+            "NEXT_PUBLIC_PRIVACY_URL=$STORE_PRIVACY_URL" \
+            "NEXT_PUBLIC_GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID" > .env.local
           cp .env.local apps/readest-app/.env.local
 
       - name: create .env.local (self-hosted + preconfigured WebDAV)
@@ -248,7 +251,10 @@ jobs:
         run: |
           cd apps/readest-app
           # Own name; none of upstream's https or sign-in deep links.
-          CONFIG=$(jq -cn --arg n "$STORE_APP_NAME" '{productName: $n, plugins: {"deep-link": {mobile: []}}}')
+          export NEXT_PUBLIC_GOOGLE_CLIENT_ID="$GOOGLE_CLIENT_ID"
+          SCHEME=$(python3 -c 'import sys; sys.path.append("../../selfhosted"); from google_oauth import redirect_scheme; print(redirect_scheme() or "")')
+          CONFIG=$(jq -cn --arg n "$STORE_APP_NAME" --arg s "$SCHEME" \
+            '{productName: $n, plugins: {"deep-link": {mobile: (if $s == "" then [] else [{scheme: [$s], appLink: false}] end)}}}')
           rm -rf src-tauri/gen/android
           pnpm tauri android init --config "$CONFIG"
           git checkout .
@@ -310,8 +316,11 @@ jobs:
             fail "a restricted permission is back"
           fi
           "$AAPT" dump xmltree --file AndroidManifest.xml store-out/store.apk > manifest.txt
-          if grep -E 'web\.readest\.com|googleusercontent|readest-onedrive' manifest.txt; then
+          if grep -E 'web\.readest\.com|209390247301|readest-onedrive' manifest.txt; then
             fail "an upstream deep link is back"
+          fi
+          if [ -z "$GOOGLE_CLIENT_ID" ] && grep googleusercontent manifest.txt; then
+            fail "a Google redirect is registered without this app's own client"
           fi
           for abi in arm64-v8a armeabi-v7a; do
             [ -f "unpacked/apk/lib/$abi/libreadestlib.so" ] || fail "missing $abi library"

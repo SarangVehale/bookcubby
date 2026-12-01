@@ -11,6 +11,7 @@
  */
 import { fetch as tauriFetch } from '@tauri-apps/plugin-http';
 import { isTauriAppPlatform, isWebAppPlatform } from '@/services/environment';
+import { isStandaloneBuild } from '@/utils/forkBuild';
 import type { FileSyncProvider } from '@/services/sync/file/provider';
 import { createGoogleDriveProvider, type FetchFn } from './GoogleDriveProvider';
 import { createGoogleDriveAuth } from './googleDriveAuth';
@@ -31,7 +32,9 @@ const OFFICIAL_GOOGLE_CLIENT_ID =
   '209390247301-ctpmep68ppfa56r1b8tr35e4qi4p60kq.apps.googleusercontent.com';
 
 export const getGoogleClientId = (): string | undefined =>
-  process.env['NEXT_PUBLIC_GOOGLE_CLIENT_ID'] || OFFICIAL_GOOGLE_CLIENT_ID;
+  process.env['NEXT_PUBLIC_GOOGLE_CLIENT_ID'] ||
+  // Upstream's client is upstream's: its consent screen names Readest.
+  (isStandaloneBuild() ? undefined : OFFICIAL_GOOGLE_CLIENT_ID);
 
 /**
  * The official Readest **Web-type** Google OAuth client id used by the browser
@@ -46,7 +49,8 @@ const OFFICIAL_GOOGLE_WEB_CLIENT_ID =
   '209390247301-585tc3dohg4c02588uvah5d32hg6dneq.apps.googleusercontent.com';
 
 export const getGoogleWebClientId = (): string | undefined =>
-  process.env['NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID'] || OFFICIAL_GOOGLE_WEB_CLIENT_ID;
+  process.env['NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID'] ||
+  (isStandaloneBuild() ? undefined : OFFICIAL_GOOGLE_WEB_CLIENT_ID);
 
 /** Native `fetch` bypasses the WebView CSP for the googleapis.com hosts. */
 const resolveFetch = (): FetchFn =>

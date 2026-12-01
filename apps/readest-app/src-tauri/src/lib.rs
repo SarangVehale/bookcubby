@@ -37,6 +37,7 @@ mod eink_identity;
 mod epub_parser;
 #[cfg(desktop)]
 mod file_reveal;
+mod library_server;
 #[cfg(all(target_os = "linux", any(feature = "cef", test)))]
 mod linux_display;
 #[cfg(all(target_os = "linux", any(feature = "cef", test)))]
@@ -610,6 +611,10 @@ pub fn run() {
             clip_url::clip_url,
             web_browser::open_web_browser,
             browser_fetch::fetch_web_browser_resource,
+            library_server::library_server_new_password,
+            library_server::library_server_start,
+            library_server::library_server_stop,
+            library_server::library_server_status,
             media_proxy::get_media_proxy_base,
             media_proxy::get_media_file_url,
             web_browser::set_web_browser_status,

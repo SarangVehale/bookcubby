@@ -10,6 +10,8 @@ permissions:
   contents: read
 
 env:
+  # The owner's own Google OAuth client; empty keeps Google Drive hidden.
+  NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
   STORE_APP_ID: ${{ vars.STORE_APP_ID || 'org.example.bookcubby' }}
   STORE_APP_NAME: ${{ vars.STORE_APP_NAME || 'BookCubby' }}
   STORE_PRIVACY_URL: ${{ vars.STORE_PRIVACY_URL }}
@@ -93,7 +95,8 @@ jobs:
           printf '%s\n' NEXT_PUBLIC_APP_PLATFORM=tauri NEXT_PUBLIC_SELF_HOSTED=true \
             NEXT_PUBLIC_DISABLE_UPDATER=1 NEXT_PUBLIC_STANDALONE=1 \
             "NEXT_PUBLIC_APP_NAME=$STORE_APP_NAME" "NEXT_PUBLIC_SOURCE_URL=$STORE_SOURCE_URL" \
-            "NEXT_PUBLIC_PRIVACY_URL=$STORE_PRIVACY_URL" > .env.local
+            "NEXT_PUBLIC_PRIVACY_URL=$STORE_PRIVACY_URL" \
+            "NEXT_PUBLIC_GOOGLE_CLIENT_ID=$NEXT_PUBLIC_GOOGLE_CLIENT_ID" > .env.local
           cp .env.local apps/readest-app/.env.local
 
       - name: apply the fork's desktop identity

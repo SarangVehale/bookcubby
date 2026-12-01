@@ -11,6 +11,10 @@ import re
 import sys
 from pathlib import Path
 
+# Run with `python3 -I`, which leaves the script's folder off the path.
+sys.path.append(str(Path(__file__).resolve().parent))
+from google_oauth import redirect_scheme  # noqa: E402
+
 MANIFEST = Path("src-tauri/gen/android/app/src/main/AndroidManifest.xml")
 
 DROP_PERMISSIONS = [
@@ -20,7 +24,10 @@ DROP_PERMISSIONS = [
 ]
 # Declared by a plugin library, so it needs an explicit merge-time removal.
 REMOVE_ON_MERGE = ["com.ichi2.anki.permission.READ_WRITE_DATABASE"]
-DROP_FILTER_LABELS = ["oauth", "gdrive-oauth", "onedrive-oauth"]
+DROP_FILTER_LABELS = ["oauth", "onedrive-oauth"]
+UPSTREAM_DRIVE_SCHEME = (
+    "com.googleusercontent.apps.209390247301-ctpmep68ppfa56r1b8tr35e4qi4p60kq"
+)
 
 
 def main() -> None:
@@ -40,6 +47,15 @@ def main() -> None:
         )
         if count != 1:
             sys.exit(f"expected one intent filter labelled {label}, found {count}")
+
+    # The Google Drive redirect: this app's own client, or none at all.
+    drive_filter = r'[ \t]*<intent-filter android:label="gdrive-oauth">.*?</intent-filter>\n'
+    matches = re.findall(drive_filter, text, flags=re.S)
+    if len(matches) != 1 or UPSTREAM_DRIVE_SCHEME not in matches[0]:
+        sys.exit("expected one gdrive-oauth intent filter with upstream's scheme")
+    scheme = redirect_scheme()
+    replacement = matches[0].replace(UPSTREAM_DRIVE_SCHEME, scheme) if scheme else ""
+    text = text.replace(matches[0], replacement)
 
     if "xmlns:tools=" not in text:
         text = text.replace(

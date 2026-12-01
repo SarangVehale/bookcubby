@@ -5,12 +5,16 @@ import type { WebDAVSettings } from '@/types/settings';
 
 describe('buildWebDAVConnectSettings', () => {
   test('applies form fields onto a blank previous state', () => {
-    const result = buildWebDAVConnectSettings(undefined, {
-      serverUrl: '  https://dav.example.com  ',
-      username: 'alice',
-      password: 'hunter2',
-      rootPath: '/Readest',
-    });
+    const result = buildWebDAVConnectSettings(
+      undefined,
+      {
+        serverUrl: '  https://dav.example.com  ',
+        username: 'alice',
+        password: 'hunter2',
+        rootPath: '/Readest',
+      },
+      1000,
+    );
     // The builder is activation-agnostic: `enabled` (and the activation
     // side effects like the syncBooks auto-flip) belong to
     // persistCloudProviderEnabled, which the connect flow applies on top.
@@ -19,7 +23,26 @@ describe('buildWebDAVConnectSettings', () => {
       username: 'alice',
       password: 'hunter2',
       rootPath: '/Readest',
+      ignoreDeletionsBefore: 1000,
     });
+  });
+
+  test.each([
+    ['the same server and folder', 'https://dav.example.com/', '/Readest', 500],
+    ['another server', 'https://other.example.com', '/Readest', 9000],
+    ['another folder', 'https://dav.example.com', '/Other', 9000],
+  ])('older deletions cutoff after reconnecting to %s', (_name, serverUrl, rootPath, expected) => {
+    const previous = {
+      serverUrl: 'https://dav.example.com',
+      rootPath: '/Readest',
+      ignoreDeletionsBefore: 500,
+    };
+    const next = buildWebDAVConnectSettings(
+      previous,
+      { serverUrl, username: 'a', password: 'b', rootPath },
+      9000,
+    );
+    expect(next.ignoreDeletionsBefore).toBe(expected);
   });
 
   test('preserves prior bookkeeping fields across reconnect', () => {

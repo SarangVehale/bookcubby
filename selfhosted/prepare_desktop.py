@@ -11,6 +11,8 @@ import os
 import sys
 from pathlib import Path
 
+from google_oauth import redirect_scheme
+
 NAME = os.environ.get("STORE_APP_NAME") or "BookCubby"
 APP_ID = os.environ.get("STORE_APP_ID") or "org.example.bookcubby"
 
@@ -39,7 +41,9 @@ def main() -> None:
         if entry["name"] == "Readest Book Package":
             entry["name"] = entry["description"] = f"{NAME} Book Package"
     conf["plugins"]["cli"]["description"] = f"{NAME} CLI"
-    conf["plugins"]["deep-link"] = {"mobile": [], "desktop": {"schemes": []}}
+    scheme = redirect_scheme()
+    schemes = [scheme] if scheme else []
+    conf["plugins"]["deep-link"] = {"mobile": [], "desktop": {"schemes": schemes}}
     # The updater is switched off in the app; never point it at upstream.
     conf["plugins"]["updater"]["endpoints"] = ["https://example.invalid/latest.json"]
     CONF.write_text(json.dumps(conf, indent=2) + "\n")

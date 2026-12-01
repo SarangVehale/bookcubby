@@ -154,6 +154,8 @@ const FileSyncForm: React.FC<FileSyncFormProps> = ({
         syncBooks: stored.syncBooks ?? false,
         fullSync: stored.fullSync ?? false,
         deviceId: deviceId as string,
+        ignoreDeletionsBefore:
+          kind === 'webdav' ? settings.webdav?.ignoreDeletionsBefore : undefined,
         onProgress: ({ book, index, total, action }) => {
           const actionStr = action === 'downloading' ? _('Downloading') : _('Uploading');
           updateProgress(

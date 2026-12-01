@@ -34,10 +34,17 @@ export interface WebDAVConnectFormValues {
 export const buildWebDAVConnectSettings = (
   previous: Partial<WebDAVSettings> | undefined,
   form: WebDAVConnectFormValues,
+  now: number = Date.now(),
 ): WebDAVSettings => {
+  const serverUrl = form.serverUrl.trim();
+  const sameLibrary =
+    !!previous?.serverUrl &&
+    previous.serverUrl.replace(/\/+$/, '') === serverUrl.replace(/\/+$/, '') &&
+    (previous.rootPath || '/') === (form.rootPath || '/');
   return {
     ...(previous ?? {}),
-    serverUrl: form.serverUrl.trim(),
+    serverUrl,
+    ...(sameLibrary ? {} : { ignoreDeletionsBefore: now }),
     username: form.username,
     password: form.password,
     rootPath: form.rootPath,

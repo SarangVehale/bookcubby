@@ -45,7 +45,10 @@ import {
   isLocalSendEnabled,
   setLocalSendEnabled,
 } from '@/services/localsend/devicePrefs';
-import { getGoogleWebClientId } from '@/services/sync/providers/gdrive/buildGoogleDriveProvider';
+import {
+  getGoogleClientId,
+  getGoogleWebClientId,
+} from '@/services/sync/providers/gdrive/buildGoogleDriveProvider';
 import { getMicrosoftClientId } from '@/services/sync/providers/onedrive/buildOneDriveProvider';
 import { isICloudSupportedPlatform } from '@/services/sync/providers/icloud/buildICloudProvider';
 import { getICloudContainerStatus } from '@/utils/bridge';
@@ -85,6 +88,8 @@ import type { FileSyncBackendKind } from '@/services/sync/file/providerRegistry'
 import { canBackendRun } from '@/services/sync/file/runLibrarySync';
 import { getConnectorHealth } from '@/services/sync/dataFlow/log';
 import DataFlowPage from './integrations/DataFlowPage';
+import DeviceSyncForm from './integrations/DeviceSyncForm';
+import SyncSetup from './integrations/SyncSetup';
 import { useFlowConnectors, useFlowState } from './integrations/useFlowConnectors';
 import SubPageHeader from './SubPageHeader';
 import { BoxedList, NavigationRow, SectionTitle, SettingLabel, Tips } from './primitives';
@@ -109,6 +114,8 @@ type SubPage =
   | 'send'
   | 'localsend'
   | 'data-flow'
+  | 'sync-setup'
+  | 'devices'
   | null;
 
 /**
@@ -257,7 +264,9 @@ const IntegrationsPanel: React.FC = () => {
       requestedSubPage === 'opds' ||
       requestedSubPage === 'audiobookshelf' ||
       requestedSubPage === 'send' ||
-      requestedSubPage === 'localsend'
+      requestedSubPage === 'localsend' ||
+      requestedSubPage === 'sync-setup' ||
+      requestedSubPage === 'devices'
     ) {
       setSubPage(requestedSubPage);
     } else if (requestedSubPage === 'cloudsync') {
@@ -293,6 +302,33 @@ const IntegrationsPanel: React.FC = () => {
     return (
       <div className='my-4 w-full'>
         <GrimmoryForm onBack={() => setSubPage(null)} />
+      </div>
+    );
+  // Google Drive needs this build's own OAuth client; a standalone build has no
+  // other to borrow.
+  const googleAvailable = isStandaloneBuild() ? !!getGoogleClientId() : !!getGoogleWebClientId();
+  if (subPage === 'sync-setup')
+    return (
+      <div className='my-4 w-full'>
+        <SubPageHeader
+          parentLabel={_('Integrations')}
+          currentLabel={_('Sync setup')}
+          description={_('Choose where your library lives.')}
+          onBack={() => setSubPage(null)}
+        />
+        <SyncSetup googleAvailable={googleAvailable} onChoose={setSubPage} />
+      </div>
+    );
+  if (subPage === 'devices')
+    return (
+      <div className='my-4 w-full'>
+        <SubPageHeader
+          parentLabel={_('Integrations')}
+          currentLabel={_('Your own devices')}
+          description={_('Sync directly between your devices, with no other server.')}
+          onBack={() => setSubPage('sync-setup')}
+        />
+        <DeviceSyncForm />
       </div>
     );
   if (subPage === 'webdav')
@@ -705,6 +741,19 @@ const IntegrationsPanel: React.FC = () => {
         </p>
       </div>
 
+      {isStandaloneBuild() && (
+        <div className='w-full px-4' data-setting-id='settings.integrations.syncSetup'>
+          <BoxedList>
+            <NavigationRow
+              icon={RiCloudLine}
+              title={_('Sync setup')}
+              status={_('Google Drive, your own devices, or your own server')}
+              onClick={() => setSubPage('sync-setup')}
+            />
+          </BoxedList>
+        </div>
+      )}
+
       {/* Nearby BookDrop is the one integration that is on by default, and it
           listens on the local network, so it leads the panel (#6360). */}
       {isTauriAppPlatform() && (
@@ -813,7 +862,7 @@ const IntegrationsPanel: React.FC = () => {
             {/* Third-party providers are premium: every row carries the tier
                 badge; on a free plan the checkbox is disabled and opening a
                 row routes to the upgrade page instead of the config sub-page. */}
-            {!isStandaloneBuild() &&
+            {googleAvailable &&
               (appService?.isDesktopApp ||
                 appService?.isAndroidApp ||
                 appService?.isIOSApp ||

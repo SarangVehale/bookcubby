@@ -30,6 +30,8 @@ import {
   setTelemetryDecision,
 } from '@/utils/telemetry';
 import { isStandaloneBuild } from '@/utils/forkBuild';
+import { isTauriAppPlatform } from '@/services/environment';
+import { restoreHosting } from '@/services/sync/host/libraryHost';
 import { getLibraryViewSettings } from '@/helpers/settings';
 import { SETTINGS_FILENAME } from '@/services/constants';
 import type { AppService } from '@/types/system';
@@ -189,6 +191,11 @@ const Providers = ({ children }: { children: React.ReactNode }) => {
           isNewUser: !hadSettingsFile,
           onShowPrompt: () => setShowTelemetryConsent(true),
         });
+        if (isTauriAppPlatform() && isStandaloneBuild()) {
+          restoreHosting(settings).catch((error) =>
+            console.warn('library host: could not restart', error),
+          );
+        }
         // Consent is final now, so PostHog may start.
         initPostHog();
         applyUILanguage(globalViewSettings.uiLanguage);

@@ -128,6 +128,13 @@ export interface SyncLibraryOptions {
    */
   fullSync?: boolean;
   /**
+   * When this device started using this server. A deletion dated before then
+   * belongs to a library the other side never shared, so it is applied in
+   * neither direction: this device's older deletions are not sent, and the
+   * server's older deletions do not remove copies held here.
+   */
+  ignoreDeletionsBefore?: number;
+  /**
    * Max books processed concurrently per phase (download / reconcile / push).
    * Defaults to 4. A bounded pool keeps shared WebDAV servers happy while
    * still hiding per-request latency.
@@ -673,6 +680,21 @@ export class FileSyncEngine {
     // A previewed file is not part of this library, in either direction: it must
     // not be published as a deletion, nor stand in for one.
     books = books.filter((b) => !isPreviewRow(b));
+    const cutoff = options.ignoreDeletionsBefore ?? 0;
+    if (cutoff) {
+      const oldRemoteDeletions = new Map(
+        (remoteIndex?.books ?? [])
+          .filter((rb) => rb.deletedAt && rb.deletedAt < cutoff)
+          .map((rb) => [rb.hash, rb.deletedAt!] as const),
+      );
+      // Left out entirely, so neither side's row is rewritten. A copy edited
+      // after the server's deletion still wins it, as it always has.
+      books = books.filter((b) => {
+        if (b.deletedAt) return b.deletedAt >= cutoff;
+        const deletedAt = oldRemoteDeletions.get(b.hash);
+        return deletedAt === undefined || (b.updatedAt ?? 0) > deletedAt;
+      });
+    }
 
     const allBooksMap = new Map<string, Book>();
     for (const b of books) {
