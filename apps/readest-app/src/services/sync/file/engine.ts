@@ -280,6 +280,12 @@ export class FileSyncEngine {
    */
   private readonly ensuringDirs = new Map<string, Promise<void>>();
 
+  /** A refused write means a cached folder may be gone: create it again. */
+  private async recreateDirs(dirs: string[]): Promise<void> {
+    for (const dir of dirs) this.ensuredDirs.delete(dir);
+    await this.ensureDirs(dirs);
+  }
+
   /**
    * Session-cached, single-flighted wrapper over {@link FileSyncProvider.ensureDir}.
    * Ensures each dir top-down (order preserved), skipping any already ensured
@@ -341,7 +347,7 @@ export class FileSyncEngine {
       await this.provider.writeText(path, body);
     } catch (e) {
       if (e instanceof FileSyncError && e.status === 409) {
-        await this.ensureDirs(dirs);
+        await this.recreateDirs(dirs);
         await this.provider.writeText(path, body);
         return;
       }
@@ -402,7 +408,7 @@ export class FileSyncEngine {
         if (!ok) {
           // Mirror the buffered path's one-shot retry: a parent may have been
           // recreated mid-PUT (409). Re-ensure directories and try once more.
-          await this.ensureDirs(dirs);
+          await this.recreateDirs(dirs);
           ok = await this.provider.uploadStream(path, src.path);
           if (!ok) throw new FileSyncError('Streaming upload failed', 'NETWORK');
         }
@@ -423,7 +429,7 @@ export class FileSyncEngine {
       await this.provider.writeBinary(path, local.bytes);
     } catch (e) {
       if (e instanceof FileSyncError && e.status === 409) {
-        await this.ensureDirs(dirs);
+        await this.recreateDirs(dirs);
         await this.provider.writeBinary(path, local.bytes);
       } else {
         throw e;
@@ -459,7 +465,7 @@ export class FileSyncEngine {
       await this.provider.writeBinary(path, local.bytes, 'image/png');
     } catch (e) {
       if (e instanceof FileSyncError && e.status === 409) {
-        await this.ensureDirs(dirs);
+        await this.recreateDirs(dirs);
         await this.provider.writeBinary(path, local.bytes, 'image/png');
       } else {
         throw e;
@@ -532,6 +538,16 @@ export class FileSyncEngine {
     const path = buildLibraryPath(this.provider.rootPath);
     await this.ensureDirs(ancestorsOf(path));
     await this.provider.writeText(path, JSON.stringify(index));
+  }
+
+  /** True only when the server answers that nothing is there. */
+  private async isMissingOnRemote(path: string): Promise<boolean> {
+    try {
+      return (await this.provider.head(path)) === null;
+    } catch (e) {
+      if (e instanceof FileSyncError && e.code === 'AUTH_FAILED') throw e;
+      return false;
+    }
   }
 
   /**
@@ -755,6 +771,18 @@ export class FileSyncEngine {
       if (uploadedHashes.has(book.hash)) stampCloudCopy(book.hash);
     }
 
+    // A live row over a tombstone is a re-add. Whatever the record says, its
+    // folder is subject to clean-up by devices that still hold the deletion.
+    const readdedHashes = new Set(
+      (remoteIndex?.books ?? [])
+        .filter((rb) => {
+          const local = allBooksMap.get(rb.hash);
+          return !!rb.deletedAt && !!local && !local.deletedAt;
+        })
+        .map((rb) => rb.hash),
+    );
+    for (const hash of readdedHashes) uploadedHashes.delete(hash);
+
     const remoteBooksToAdd: Book[] = [];
 
     // Metadata reconciliation for books present BOTH locally and in the shared
@@ -971,6 +999,8 @@ export class FileSyncEngine {
     // Whether the books/ listing ran and succeeded this run — the empty-dir
     // record may only be pruned against a listing that actually happened.
     let booksDirListed = false;
+    // Uploads of books THIS device holds that have vanished from the server.
+    const vanishedHashes = new Set<string>();
 
     // Discovery is skipped when the remote index provably didn't change: a
     // peer adding a book (or a legacy client uploading one) has no way to
@@ -1020,6 +1050,22 @@ export class FileSyncEngine {
         // 404 is normal if the user has never pushed anything yet.
         noteAbort(e);
         console.warn('file sync: failed to list books directory', e);
+      }
+
+      // A device holding a deletion can remove the folder of a book that was
+      // just added back, and the record would stop it ever being sent again.
+      // Only the holder of the file repairs that: anyone else would put its own
+      // stale config in the empty folder. The listing is just the hint; the
+      // file itself is asked for, so an incomplete listing uploads nothing.
+      if (booksDirListed && canPush && options.syncBooks) {
+        for (const book of books) {
+          if (book.deletedAt || !uploadedHashes.has(book.hash)) continue;
+          if (remoteHashDirs.has(book.hash) || !hasLocalFile(book) || isAudiobook(book)) continue;
+          if (await this.isMissingOnRemote(buildBookFilePath(this.provider.rootPath, book))) {
+            uploadedHashes.delete(book.hash);
+            vanishedHashes.add(book.hash);
+          }
+        }
       }
 
       // 3) For every candidate, look inside its hash directory to find the
@@ -1168,6 +1214,9 @@ export class FileSyncEngine {
     const isEffectivelyDeleted = (b: Book): boolean => !!(allBooksMap.get(b.hash) ?? b).deletedAt;
     const booksToPush = books.filter(
       (b) =>
+        // This device's own deletion counts even when discovery has since put a
+        // peer's re-added row in the map: its old config is not that book's.
+        !b.deletedAt &&
         !isEffectivelyDeleted(b) &&
         !addedHashes.has(b.hash) &&
         (configChanged(b) || needsFilePush(b)),
@@ -1188,49 +1237,68 @@ export class FileSyncEngine {
           });
           pushStarted += 1;
           let phase: SyncFailureEntry['phase'] = 'upload-config';
-          try {
-            if (configChanged(book)) {
-              const config = await this.store.loadConfig(book);
-              if (config) {
-                // Mirror the reader hook's pull-merge-push discipline so a manual
-                // "Sync now" can't blind-overwrite state this device hasn't pulled
-                // yet. Only in two-way ('silent') mode — 'send' keeps the blind
-                // push. A failed pull-merge falls back to the local config.
-                let configToPush = config;
-                if (canPull) {
-                  try {
-                    const pull = await this.pullBookConfig(book, config);
-                    if (pull.applied && pull.mergedConfig) {
-                      configToPush = pull.mergedConfig;
-                      // Persist the merged superset locally so this device
-                      // converges too, not just the remote.
-                      await this.store.saveBookConfig(book, pull.mergedConfig);
-                    }
-                  } catch (e) {
-                    console.warn('file sync: config pull-merge failed', book.hash, e);
+          const pushConfigAndCover = async (): Promise<void> => {
+            const config = await this.store.loadConfig(book);
+            if (config) {
+              // Mirror the reader hook's pull-merge-push discipline so a manual
+              // "Sync now" can't blind-overwrite state this device hasn't pulled
+              // yet. Only in two-way ('silent') mode — 'send' keeps the blind
+              // push. A failed pull-merge falls back to the local config.
+              let configToPush = config;
+              if (canPull) {
+                try {
+                  const pull = await this.pullBookConfig(book, config);
+                  if (pull.applied && pull.mergedConfig) {
+                    configToPush = pull.mergedConfig;
+                    // Persist the merged superset locally so this device
+                    // converges too, not just the remote.
+                    await this.store.saveBookConfig(book, pull.mergedConfig);
                   }
+                } catch (e) {
+                  console.warn('file sync: config pull-merge failed', book.hash, e);
                 }
-                await this.pushBookConfig(book, configToPush, options.deviceId);
-                result.configsUploaded += 1;
+              }
+              await this.pushBookConfig(book, configToPush, options.deviceId);
+              result.configsUploaded += 1;
+              syncedHashes.add(book.hash);
+            }
+            // Covers ride along with the config-level sync, NOT with syncBooks:
+            // the receiving device can't regenerate them without the book bytes.
+            // Failures here are warnings, not hard failures.
+            try {
+              const coverResult = await this.pushBookCover(book);
+              if (coverResult.uploaded) {
+                result.coversUploaded += 1;
                 syncedHashes.add(book.hash);
               }
-              // Covers ride along with the config-level sync, NOT with syncBooks:
-              // the receiving device can't regenerate them without the book bytes.
-              // Failures here are warnings, not hard failures.
-              try {
-                const coverResult = await this.pushBookCover(book);
-                if (coverResult.uploaded) {
-                  result.coversUploaded += 1;
-                  syncedHashes.add(book.hash);
-                }
-              } catch (e) {
-                console.warn('file sync: cover failed', book.hash, e);
-              }
+            } catch (e) {
+              console.warn('file sync: cover failed', book.hash, e);
+            }
+          };
+          try {
+            // A vanished upload took its config and cover with it.
+            if (configChanged(book) || vanishedHashes.has(book.hash)) {
+              await pushConfigAndCover();
             }
             if (needsFilePush(book)) {
               phase = 'upload-file';
               const fileResult = await this.pushBookFile(book);
               if (fileResult.uploaded) {
+                // A clean-up that ran mid-upload leaves part of the folder: the
+                // writes after it landed, the ones before it did not. The file
+                // goes last, so look for the config and send everything again.
+                if (
+                  (readdedHashes.has(book.hash) || vanishedHashes.has(book.hash)) &&
+                  (await this.isMissingOnRemote(
+                    buildBookConfigPath(this.provider.rootPath, book.hash),
+                  ))
+                ) {
+                  phase = 'upload-config';
+                  await pushConfigAndCover();
+                  phase = 'upload-file';
+                  // A no-op when the file survived (same size on the server).
+                  await this.pushBookFile(book);
+                }
                 result.filesUploaded += 1;
                 syncedHashes.add(book.hash);
                 uploadedHashes.add(book.hash);
@@ -1326,7 +1394,33 @@ export class FileSyncEngine {
           ...newlyDeleted.map((b) => b.hash),
         ]),
       );
-      await runPool(dirsToGc, concurrency, async (hash) => {
+      // Everything above is as old as the start of this run. Look again before
+      // removing anything: a peer may have added one of these books back since.
+      let confirmedDirs = dirsToGc;
+      if (dirsToGc.length > 0) {
+        try {
+          const fresh = await this.pullLibraryIndex();
+          // Gone or unreadable although this run could read it: unverified.
+          if (!fresh && remoteIndex) throw new Error('library index unreadable');
+          const freshByHash = new Map((fresh?.books ?? []).map((b) => [b.hash, b] as const));
+          confirmedDirs = dirsToGc.filter((hash) => {
+            const now = freshByHash.get(hash);
+            if (!now || now.deletedAt) return true;
+            // A live row that is not the one this deletion was decided against.
+            const readded =
+              !!remoteAllByHash.get(hash)?.deletedAt ||
+              (now.updatedAt ?? 0) > (indexByHash.get(hash)?.deletedAt ?? 0);
+            if (readded) indexByHash.set(hash, now);
+            return !readded;
+          });
+        } catch (e) {
+          if (e instanceof FileSyncError && e.code === 'AUTH_FAILED') throw e;
+          // Unverified, keep the files; a later listing retries.
+          console.warn('file sync: could not re-check before folder cleanup', e);
+          confirmedDirs = [];
+        }
+      }
+      await runPool(confirmedDirs, concurrency, async (hash) => {
         try {
           await deleteRemoteBookDir(this.provider, hash);
         } catch (e) {
@@ -1422,7 +1516,9 @@ export class FileSyncEngine {
             for (const rb of fresh?.books ?? []) {
               if (!indexByHash.has(rb.hash)) indexByHash.set(rb.hash, rb);
             }
-            for (const hash of fresh?.uploadedHashes ?? []) uploadedHashes.add(hash);
+            for (const hash of fresh?.uploadedHashes ?? []) {
+              if (!vanishedHashes.has(hash)) uploadedHashes.add(hash);
+            }
             for (const hash of fresh?.emptyDirs ?? []) {
               // ...except a dir THIS run looked inside and found a file in.
               // That is newer knowledge than the peer's record, not a

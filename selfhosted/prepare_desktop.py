@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""Give a desktop build the fork's own identity. Run from apps/readest-app.
+
+Edits the checkout in place (meant for CI). Upstream's name, application id,
+deep links, update artifacts, Apple team and Windows shell extension must not
+ship in this app. Fails loudly if upstream moved something it replaces.
+"""
+
+import json
+import os
+import sys
+from pathlib import Path
+
+NAME = os.environ.get("STORE_APP_NAME") or "BookCubby"
+APP_ID = os.environ.get("STORE_APP_ID") or "org.example.bookcubby"
+
+CONF = Path("src-tauri/tauri.conf.json")
+WINDOWS_CONF = Path("src-tauri/tauri.windows.conf.json")
+LIB = Path("src-tauri/src/lib.rs")
+
+
+def replace_exactly(text: str, old: str, new: str, count: int) -> str:
+    found = text.count(old)
+    if found != count:
+        sys.exit(f"expected {count} of {old!r} in {LIB}, found {found}")
+    return text.replace(old, new)
+
+
+def main() -> None:
+    conf = json.loads(CONF.read_text())
+    conf["productName"] = NAME
+    conf["mainBinaryName"] = NAME.lower().replace(" ", "-")
+    conf["identifier"] = APP_ID
+    conf["build"]["beforeBuildCommand"] = "pnpm build"
+    conf["bundle"]["createUpdaterArtifacts"] = False
+    conf["bundle"]["iOS"].pop("developmentTeam")
+    conf["bundle"]["windows"].pop("nsis")
+    for entry in conf["bundle"]["fileAssociations"]:
+        if entry["name"] == "Readest Book Package":
+            entry["name"] = entry["description"] = f"{NAME} Book Package"
+    conf["plugins"]["cli"]["description"] = f"{NAME} CLI"
+    conf["plugins"]["deep-link"] = {"mobile": [], "desktop": {"schemes": []}}
+    # The updater is switched off in the app; never point it at upstream.
+    conf["plugins"]["updater"]["endpoints"] = ["https://example.invalid/latest.json"]
+    CONF.write_text(json.dumps(conf, indent=2) + "\n")
+
+    # The thumbnail DLL is a separate upstream extension, not built here.
+    WINDOWS_CONF.unlink()
+
+    lib = LIB.read_text()
+    # Otherwise this app and upstream's would count as one running instance.
+    lib = replace_exactly(lib, '"com.bilingify.readest"', f'"{APP_ID}"', 1)
+    lib = replace_exactly(lib, '.title("Readest")', f'.title("{NAME}")', 2)
+    LIB.write_text(lib)
+    print(f"desktop identity: {NAME} ({APP_ID})")
+
+
+if __name__ == "__main__":
+    main()

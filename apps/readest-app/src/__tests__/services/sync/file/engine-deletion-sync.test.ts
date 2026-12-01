@@ -477,6 +477,62 @@ describe('FileSyncEngine.syncLibrary — a deleted book must stay deleted', () =
     expect(captured.deletedDirs).toEqual([]);
   });
 
+  test('keeps the folder when the book is added back while the run is under way', async () => {
+    const tombstone = makeBook('h1', {
+      updatedAt: 400,
+      deletedAt: 400,
+      fileSyncDeletionRequestedAt: 400,
+    });
+    const indexes = [tombstone, makeBook('h1', { updatedAt: 500 })].map((b) =>
+      JSON.stringify(makeIndex([b])),
+    );
+    const captured: Captured = { writes: [], deletedDirs: [] };
+    const provider = fakeProvider({
+      readText: async (path) =>
+        path.endsWith('library.json')
+          ? indexes.length > 1
+            ? indexes.shift()!
+            : indexes[0]!
+          : null,
+      list: bookDirListing,
+      captured,
+    });
+
+    await new FileSyncEngine(provider, fakeStore()).syncLibrary([tombstone], {
+      strategy: 'silent',
+      syncBooks: false,
+      deviceId: 'd',
+    });
+
+    expect(captured.deletedDirs).toEqual([]);
+  });
+
+  test('keeps the folder when the index cannot be re-read before clean-up', async () => {
+    const tombstone = makeBook('h1', {
+      updatedAt: 400,
+      deletedAt: 400,
+      fileSyncDeletionRequestedAt: 400,
+    });
+    let reads = 0;
+    const captured: Captured = { writes: [], deletedDirs: [] };
+    const provider = fakeProvider({
+      readText: async (path) =>
+        path.endsWith('library.json') && reads++ === 0
+          ? JSON.stringify(makeIndex([tombstone]))
+          : null,
+      list: bookDirListing,
+      captured,
+    });
+
+    await new FileSyncEngine(provider, fakeStore()).syncLibrary([tombstone], {
+      strategy: 'silent',
+      syncBooks: false,
+      deviceId: 'd',
+    });
+
+    expect(captured.deletedDirs).toEqual([]);
+  });
+
   test('does not remove the folder when a newly published tombstone has no file-delete intent', async () => {
     const captured: Captured = { writes: [], deletedDirs: [] };
     const provider = fakeProvider({

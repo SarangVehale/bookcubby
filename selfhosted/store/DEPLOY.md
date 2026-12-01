@@ -53,10 +53,22 @@ reject near-copies of an existing app, so the listing should say what differs.
   the devices involved (as upstream does). With a badly wrong clock, a deletion
   can win over a book added back on another device; that device keeps its local
   copy, but the server copy can be removed.
-- (Also upstream) A device holding a file deletion removes that book's server
-  folder whenever a sync lists it. If another device is adding the book back and
-  has uploaded the file but not yet the updated library list, that upload can be
-  removed. The adding device keeps its local copy.
+- A device holding a file deletion removes that book's server folder when a sync
+  lists it. A book added back elsewhere is protected only in part. The deleting
+  device re-reads the library list just before removing. The adding device
+  checks its upload as it finishes, and re-sends a book whose whole folder it
+  later finds gone. Library-list writes are not conditional, so a removal can
+  still win a race; the adding device keeps its local copy.
+- That later repair needs "Upload Book Files" on, two-way sync, and a run that
+  lists the server's folders (after the library list changes, or after the app
+  restarts). If the folder has been recreated without the book file (for example
+  by a reading-progress upload, even from the adding device itself), if a repair
+  was itself interrupted, or if the cover alone failed, use Full Sync on the
+  device that has the book.
+- None of the above has been tested on iCloud, where files can arrive out of
+  order: a removal may go unprevented, and the repair may act on a folder that
+  has not arrived yet and upload older reading data. Only WebDAV has been tried
+  on real devices.
 - Copied annotation links and some exports still point at upstream's `readest://`
   scheme or website.
 - The unlocked features include ones upstream sells. The AGPL permits that;

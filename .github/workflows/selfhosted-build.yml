@@ -281,7 +281,7 @@ jobs:
             -storepass "$ANDROID_KEY_PASSWORD" -alias "$ANDROID_KEY_ALIAS" > /dev/null \
             || { echo "::error::keystore does not open with the given alias/password"; exit 1; }
 
-          ORG_GRADLE_PROJECT_appId="$STORE_APP_ID" ORG_GRADLE_PROJECT_noSentry=1 \
+          ORG_GRADLE_PROJECT_appId="$STORE_APP_ID" \
             pnpm tauri android build --apk --aab -t aarch64 -t armv7 --config "$CONFIG"
           OUT=src-tauri/gen/android/app/build/outputs
           mkdir -p "$GITHUB_WORKSPACE/store-out"

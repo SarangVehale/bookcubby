@@ -9,27 +9,35 @@ reason has not been established here; read it before starting.
 
 - The default `foss` Gradle flavor pulls in no Google billing or Play services
   libraries.
-- No prebuilt application libraries are committed to this repository (the
-  submodules have not been audited).
+- The BOOX Maven repository is declared only when `-PpenFlavor=booxPen` is
+  passed.
+- Crash reporting is gone from the source: the Rust `sentry` and
+  `tauri-plugin-sentry` crates, `sentry-android`, `sentry-cocoa` and
+  `@sentry/cli`.
+- The listing under `fastlane/metadata/android` is this app's own.
+- Files with binary extensions committed to the repository and its submodules
+  (outside tests): `packages/simplecc-wasm/dist/web/simplecc_wasm_bg.wasm`, and
+  in the Tauri fork submodule `vswhere.exe` and a template
+  `gradle-wrapper.jar`. This was a check by file extension, not of contents.
 
 ## To do
 
 - [ ] Choose the final name and application id.
-- [ ] Finish removing Sentry. The store build now leaves out the Android SDK
-      (`-PnoSentry`). The Rust `sentry` crate and `tauri-plugin-sentry`, which
-      injects the web SDK, are still compiled in. No key is configured, so they
-      send nothing, but a reviewer will question them.
-- [ ] Remove the BOOX Maven repository declaration used only by the optional
-      `booxPen` flavor.
-- [ ] Audit the submodules and npm/Cargo dependencies for prebuilt binaries.
-      F-Droid does not accept binaries fetched during the build, which affects
-      several JavaScript build tools. This is likely the largest task.
+- [ ] Deal with the committed binaries above (rebuild the WebAssembly from
+      source; remove the others in the recipe).
+- [ ] Deal with prebuilt binaries that `pnpm install` downloads. They include
+      native build tools (Next's SWC, Rollup, Tailwind, lightningcss, sharp,
+      the Tauri CLI) and WebAssembly or native modules, some of which ship in
+      the app (for example pdf.js, jieba, harfbuzz and the Turso database).
+      F-Droid expects these to be built from source or replaced. This is the
+      largest task and its feasibility has not been established.
 - [ ] Write a recipe (pnpm, Node, Rust, Android NDK, Tauri CLI, submodules,
       the environment variables of the `store` profile, `appId` override and
       `prepare_store_android.py`) and make it pass `fdroid build` locally.
-- [ ] Tag releases, and add listing files under `fastlane/metadata/android`
-      (the ones there now are upstream's).
+- [ ] Tag releases.
 - [ ] Open the merge request on fdroiddata (the account owner does this).
+      Upstream's own request (35514) was closed while labelled
+      "waiting-on-response"; its comments have not been read.
 
 A faster interim route: publish signed APKs as GitHub releases, which users can
 follow with an updater such as Obtainium.
