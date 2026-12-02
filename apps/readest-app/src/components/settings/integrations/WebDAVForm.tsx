@@ -102,6 +102,8 @@ const WebDAVForm: React.FC = () => {
     if (!isSameWebDAVLibrary(previous, next)) await forgetServerCopies(envConfig);
     await persistCloudProviderEnabled(envConfig, 'webdav', true, (s) => ({
       ...s,
+      // A server of its own is no paired device's library.
+      libraryId: undefined,
       webdav: buildWebDAVConnectSettings(s.webdav, {
         serverUrl: url,
         username,

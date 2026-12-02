@@ -48,7 +48,28 @@ describe('moving to another device when the current one is gone', () => {
     expect(joinDevice).toHaveBeenCalledTimes(1);
     expect(joinDevice.mock.calls[0]![0]).toBe(env);
     expect(joinDevice.mock.calls[0]![1]).toMatchObject({ deviceId: 'tablet' });
-    expect(joinDevice.mock.calls[0]![2]).toEqual({ onlySameLibrary: true });
+    expect(joinDevice.mock.calls[0]![2]).toEqual({ automatic: true });
+  });
+
+  test('tries the same device by its Tailscale address first when it was on Wi-Fi', async () => {
+    settings = {
+      webdav: { enabled: true, serverUrl: 'http://192.168.1.5:47321' },
+      libraryPeers: [
+        {
+          ...peer('laptop', 'http://192.168.1.5:47321'),
+          urls: ['http://192.168.1.5:47321', 'http://100.64.0.2:47321'],
+        },
+        peer('tablet', 'http://100.64.0.9:47321'),
+      ],
+    };
+    joinDevice.mockResolvedValue({ success: true, serverUrl: 'http://100.64.0.2:47321' });
+
+    expect(await maybeFailover(env, 1_000_000)).toBe(true);
+
+    expect(joinDevice.mock.calls[0]![1]).toMatchObject({
+      deviceId: 'laptop',
+      urls: ['http://100.64.0.2:47321'],
+    });
   });
 
   test('tries again only after a while', async () => {
@@ -65,6 +86,10 @@ describe('moving to another device when the current one is gone', () => {
     [
       'this device serves its own library',
       { webdav: { enabled: true, serverUrl: 'http://127.0.0.1:47321' } },
+    ],
+    [
+      'the server in use was connected by hand',
+      { webdav: { enabled: true, serverUrl: 'https://cloud.example.com' } },
     ],
     ['sync is off', { webdav: { enabled: false, serverUrl: 'http://100.64.0.2:47321' } }],
     [

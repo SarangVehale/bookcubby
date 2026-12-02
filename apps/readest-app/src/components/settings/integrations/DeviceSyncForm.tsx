@@ -301,7 +301,7 @@ const DeviceSyncForm: React.FC = () => {
           <h3 className='font-semibold'>{_('Your devices')}</h3>
           <p className='text-base-content/70 leading-relaxed'>
             {_(
-              'Every device keeps your whole library, so you can pick any of these to sync with, now or later. If the one you use goes away, {{app}} moves to another of them by itself.',
+              'Each of these keeps its own copy of your library, and they catch up with each other through the device you sync with. Pick any of them, now or later. If the one you use goes away, {{app}} moves to another of them by itself, but only over Tailscale.',
               { app },
             )}
           </p>

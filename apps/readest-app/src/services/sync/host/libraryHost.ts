@@ -116,18 +116,24 @@ export const forgetPeer = async (envConfig: EnvConfigType, id: string) =>
 export const isPeerUrl = (peer: LibraryPeer, serverUrl: string | undefined) =>
   !!serverUrl && peer.urls.some((u) => u.replace(/\/+$/, '') === serverUrl.replace(/\/+$/, ''));
 
+const sameAddress = (a: string | undefined, b: string) =>
+  !!a && a.replace(/\/+$/, '') === b.replace(/\/+$/, '');
+
 const connect = async (
   envConfig: EnvConfigType,
   serverUrl: string,
   pairing: Omit<Pairing, 'urls'>,
-  own = false,
+  options: { own?: boolean; automatic?: boolean } = {},
 ) => {
   const config = { serverUrl, username: pairing.username, password: pairing.password };
-  const device = useSettingsStore.getState().settings.libraryId;
-  const relation = await relateToServer(config, device, own);
-  // Before the new connection can sync anything: a server that holds none of
-  // this device's books, or another library, confirms nothing it has.
-  if (!relation.same || relation.fresh) await forgetServerCopies(envConfig);
+  const current = useSettingsStore.getState().settings;
+  const relation = await relateToServer(config, current.libraryId, !!options.own);
+  // Before the new connection can sync anything. Each device's server is its
+  // own copy, so whatever was confirmed by the last one says nothing about this
+  // one, even for the same library; and another library confirms nothing at all.
+  if (!relation.same || relation.fresh || !sameAddress(current.webdav?.serverUrl, serverUrl)) {
+    await forgetServerCopies(envConfig);
+  }
   await persistCloudProviderEnabled(envConfig, 'webdav', true, (settings) => ({
     ...settings,
     libraryId: relation.libraryId,
@@ -143,9 +149,9 @@ const connect = async (
         Date.now(),
         relation.same,
       ),
-      // Pairing is for sharing books, whatever an earlier connection chose.
-      syncBooks: true,
-      strategy: 'silent' as const,
+      // Pairing is for sharing books, whatever an earlier connection chose. An
+      // automatic switch keeps the user's choices as they were.
+      ...(options.automatic ? {} : { syncBooks: true, strategy: 'silent' as const }),
     },
   }));
 };
@@ -170,7 +176,12 @@ export const startHosting = async (
   };
   const status = await startServer(host);
   await saveHostSettings(envConfig, host);
-  await connect(envConfig, localUrl(host.port), { username: HOST_USERNAME, password }, true);
+  await connect(
+    envConfig,
+    localUrl(host.port),
+    { username: HOST_USERNAME, password },
+    { own: true },
+  );
   return status;
 };
 
@@ -212,27 +223,48 @@ export const stopServingOnly = async (envConfig: EnvConfigType): Promise<HostSta
   return status;
 };
 
+/** Whether an address is on a VPN (Tailscale), where a password is not exposed. */
+export const isVpnUrl = (url: string): boolean => {
+  try {
+    const host = new URL(url).hostname.replace(/^\[|\]$/g, '').toLowerCase();
+    if (host.endsWith('.ts.net') || host.startsWith('fd7a:115c:a1e0:')) return true;
+    // A real IPv4 address; a name that merely starts with numbers is not one.
+    const octets = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host)?.slice(1).map(Number);
+    return (
+      !!octets &&
+      octets.every((o) => o <= 255) &&
+      octets[0] === 100 &&
+      octets[1]! >= 64 &&
+      octets[1]! < 128
+    );
+  } catch {
+    return false;
+  }
+};
+
 /**
- * Connect to the first of the code's addresses that answers. With
- * `onlySameLibrary` (switching to another of the user's devices automatically),
- * a server holding any other library is left alone.
+ * Connect to the first of the code's addresses that answers. An `automatic`
+ * switch (the device in use has gone away) stays on VPN addresses, so a password
+ * is never offered to whatever holds an address on some other network, leaves a
+ * server holding any other library alone, and keeps the user's sync choices.
  */
 export const joinDevice = async (
   envConfig: EnvConfigType,
   pairing: Pairing,
-  options: { onlySameLibrary?: boolean } = {},
+  options: { automatic?: boolean } = {},
 ): Promise<JoinResult> => {
   let wrongPassword = false;
   for (const serverUrl of pairing.urls) {
+    if (options.automatic && !isVpnUrl(serverUrl)) continue;
     const config = { serverUrl, username: pairing.username, password: pairing.password };
     const result = await checkConnection(config, '/');
     if (result.success) {
-      if (options.onlySameLibrary) {
+      if (options.automatic) {
         const device = useSettingsStore.getState().settings.libraryId;
         const server = await readServerLibraryId(config).catch(() => null);
         if (!device || server !== device) continue;
       }
-      await connect(envConfig, serverUrl, pairing);
+      await connect(envConfig, serverUrl, pairing, { automatic: options.automatic });
       await rememberPeer(envConfig, {
         ...pairing,
         urls: [serverUrl, ...pairing.urls.filter((u) => u !== serverUrl)],

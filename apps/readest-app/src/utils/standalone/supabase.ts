@@ -13,13 +13,24 @@ const stand = (): unknown =>
     apply: () => stand(),
   });
 
+const known: Record<string, (...args: unknown[]) => unknown> = {
+  getSession: async () => ({ data: { session: null }, error: null }),
+  getUser: async () => ({ data: { user: null }, error: null }),
+  onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => undefined } } }),
+  signOut: async () => ({ error: null }),
+};
+
+// Any other sign-in call answers as a signed-out client would.
+const auth = new Proxy(known, {
+  get: (target, property: string) =>
+    property === 'then'
+      ? undefined
+      : (target[property] ??
+        (async () => ({ data: nothing.data, error: new Error('Signed out') }))),
+});
+
 export const createClient = () => ({
-  auth: {
-    getSession: async () => ({ data: { session: null }, error: null }),
-    getUser: async () => ({ data: { user: null }, error: null }),
-    onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => undefined } } }),
-    signOut: async () => ({ error: null }),
-  },
+  auth,
   from: () => stand(),
   rpc: () => stand(),
   functions: stand(),

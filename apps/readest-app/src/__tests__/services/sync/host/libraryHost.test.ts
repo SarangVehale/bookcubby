@@ -116,9 +116,12 @@ describe('joining a device', () => {
     };
     const two = { ...pairing, urls: ['http://100.64.0.9:47321'], deviceId: 'dev-b', name: 'Phone' };
 
-    test('a device that already shares the library keeps its safeguards when it moves', async () => {
+    test('reconnecting to the same device, same library, resets nothing', async () => {
       checkConnection.mockResolvedValue({ success: true });
-      settings = { libraryId: 'shared-library-id', webdav: { ignoreDeletionsBefore: 5000 } };
+      settings = {
+        libraryId: 'shared-library-id',
+        webdav: { serverUrl: 'http://100.64.0.2:47321', ignoreDeletionsBefore: 5000 },
+      };
       server(one.urls[0]!, 'shared-library-id');
 
       await host.joinDevice(env, one);
@@ -162,17 +165,117 @@ describe('joining a device', () => {
       expect(peers.find((p) => p.id === 'dev-a')!.urls[0]).toBe('http://192.168.1.4:47321');
     });
 
+    test('moving to another device of the same library still forgets what the last one confirmed', async () => {
+      checkConnection.mockResolvedValue({ success: true });
+      settings = {
+        libraryId: 'shared-library-id',
+        webdav: { serverUrl: 'http://100.64.0.2:47321', ignoreDeletionsBefore: 5000 },
+      };
+      server(two.urls[0]!, 'shared-library-id');
+
+      await host.joinDevice(env, two);
+
+      expect(forgetServerCopies).toHaveBeenCalledTimes(1);
+      expect(persisted[0]!.webdav['ignoreDeletionsBefore']).toBe(5000);
+    });
+
+    test("this device's own server is another library when it carries a different id", async () => {
+      invoke.mockImplementation(async (command: string) =>
+        command === 'library_server_new_password'
+          ? 'generated'
+          : { running: true, port: 47321, addresses: [] },
+      );
+      settings = { libraryId: 'joined-library-id', webdav: { ignoreDeletionsBefore: 5000 } };
+      server('http://127.0.0.1:47321', 'stale-hosted-library');
+
+      await host.startHosting(env, { allowLan: false });
+
+      expect(forgetServerCopies).toHaveBeenCalledTimes(1);
+      expect(persisted.at(-1)!.webdav['ignoreDeletionsBefore']).toBeGreaterThan(5000);
+    });
+
+    test('a hosted copy left from an earlier library is not adopted silently after a manual connect', async () => {
+      invoke.mockImplementation(async (command: string) =>
+        command === 'library_server_new_password'
+          ? 'generated'
+          : { running: true, port: 47321, addresses: [] },
+      );
+      // The device connected a server by hand, which cleared its library id.
+      settings = { webdav: { ignoreDeletionsBefore: 5000 } };
+      server('http://127.0.0.1:47321', 'earlier-hosted-library');
+
+      await host.startHosting(env, { allowLan: false });
+
+      expect(forgetServerCopies).toHaveBeenCalledTimes(1);
+      expect(persisted.at(-1)!.webdav['ignoreDeletionsBefore']).toBeGreaterThan(5000);
+    });
+
+    test('hosting for the first time on an empty copy needs no safeguards of its own', async () => {
+      invoke.mockImplementation(async (command: string) =>
+        command === 'library_server_new_password'
+          ? 'generated'
+          : { running: true, port: 47321, addresses: [] },
+      );
+      settings = { webdav: { ignoreDeletionsBefore: 5000 } };
+
+      await host.startHosting(env, { allowLan: false });
+
+      expect(persisted.at(-1)!.webdav['ignoreDeletionsBefore']).toBe(5000);
+      expect(settings['libraryId']).toEqual(expect.any(String));
+    });
+
+    test('an automatic switch uses only VPN addresses and leaves the sync choices alone', async () => {
+      checkConnection.mockResolvedValue({ success: true });
+      settings = {
+        libraryId: 'shared-library-id',
+        webdav: { syncBooks: false, strategy: 'receive' },
+      };
+      const both = { ...two, urls: ['http://192.168.1.9:47321', 'http://100.64.0.9:47321'] };
+      server('http://100.64.0.9:47321', 'shared-library-id');
+
+      const result = await host.joinDevice(env, both, { automatic: true });
+
+      expect(result).toEqual({ success: true, serverUrl: 'http://100.64.0.9:47321' });
+      // The password never went to the Wi-Fi address.
+      expect(checkConnection).toHaveBeenCalledTimes(1);
+      expect(persisted[0]!.webdav).toMatchObject({ syncBooks: false, strategy: 'receive' });
+    });
+
+    test('recognises VPN addresses and nothing else', () => {
+      for (const ok of [
+        'http://100.64.0.1:1',
+        'http://100.127.255.1:1',
+        'http://box.tail1234.ts.net:1',
+        'http://[fd7a:115c:a1e0::1]:1',
+      ]) {
+        expect(host.isVpnUrl(ok), ok).toBe(true);
+      }
+      for (const bad of [
+        'http://100.128.0.1:1',
+        'http://100.63.9.9:1',
+        'http://192.168.1.1:1',
+        'http://10.0.0.5:1',
+        'http://example.com',
+        'http://100.64.evil.com:1',
+        'http://100.64.1.1.evil.com',
+        'http://100.64.0.999',
+        'nonsense',
+      ]) {
+        expect(host.isVpnUrl(bad), bad).toBe(false);
+      }
+    });
+
     test('switching on its own never goes to a different library', async () => {
       checkConnection.mockResolvedValue({ success: true });
       settings = { libraryId: 'my-own-library-id' };
       server(one.urls[0]!, 'someone-elses-library');
       server(two.urls[0]!, 'my-own-library-id');
 
-      expect(await host.joinDevice(env, one, { onlySameLibrary: true })).toMatchObject({
+      expect(await host.joinDevice(env, one, { automatic: true })).toMatchObject({
         success: false,
       });
       expect(persisted).toEqual([]);
-      expect(await host.joinDevice(env, two, { onlySameLibrary: true })).toMatchObject({
+      expect(await host.joinDevice(env, two, { automatic: true })).toMatchObject({
         success: true,
       });
     });
