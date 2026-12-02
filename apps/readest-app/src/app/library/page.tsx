@@ -98,10 +98,7 @@ import ReadingStatsDialog from '@/components/stats/ReadingStatsDialog';
 import { VocabularyDialog } from '@/components/vocabulary/VocabularyDialog';
 import { KeyboardShortcutsHelp } from '@/components/KeyboardShortcutsHelp';
 import LocalSendManager from '@/components/localsend/LocalSendManager';
-import { BookDetailModal } from '@/components/metadata';
 import { UpdaterWindow } from '@/components/UpdaterWindow';
-import { CatalogDialog } from './components/OPDSDialog';
-import { FeedsView } from './components/feeds/FeedsView';
 import AddFeedModal from './components/feeds/AddFeedModal';
 import { fetchAndParseFeed } from '@/services/rss/feedClient';
 import { createFeedBook, ensureFeedBookCover } from '@/services/rss/feedBook';
@@ -119,9 +116,7 @@ import Bookshelf from './components/Bookshelf';
 import ImportMenuPopup from './components/ImportMenuPopup';
 import GroupHeader from './components/GroupHeader';
 import FailedImportsDialog, { FailedImport } from './components/FailedImportsDialog';
-import ImportFromFolderDialog, {
-  ImportFromFolderResult,
-} from './components/ImportFromFolderDialog';
+import type { ImportFromFolderResult } from './components/ImportFromFolderDialog';
 import WebSourcesDialog from './components/WebSourcesDialog';
 import ImportNovelDialog from './components/ImportNovelDialog';
 import ImportPastedTextDialog from './components/ImportPastedTextDialog';
@@ -133,9 +128,30 @@ import useShortcuts from '@/hooks/useShortcuts';
 import { useReplicaPull } from '@/hooks/useReplicaPull';
 import { useCustomFonts } from '@/hooks/useCustomFonts';
 import DropIndicator from '@/components/DropIndicator';
-import SettingsDialog from '@/components/settings/SettingsDialog';
 import ModalPortal from '@/components/ModalPortal';
-import TransferQueuePanel from './components/TransferQueuePanel';
+import dynamic from 'next/dynamic';
+
+// Screens that open on demand. Loaded when first used rather than at start-up,
+// where they were most of the code the library had to read before showing books.
+const SettingsDialog = dynamic(() => import('@/components/settings/SettingsDialog'), {
+  ssr: false,
+});
+const BookDetailModal = dynamic(() => import('@/components/metadata/BookDetailModal'), {
+  ssr: false,
+});
+const CatalogDialog = dynamic(
+  () => import('./components/OPDSDialog').then((m) => m.CatalogDialog),
+  { ssr: false },
+);
+const FeedsView = dynamic(() => import('./components/feeds/FeedsView').then((m) => m.FeedsView), {
+  ssr: false,
+});
+const ImportFromFolderDialog = dynamic(() => import('./components/ImportFromFolderDialog'), {
+  ssr: false,
+});
+const TransferQueuePanel = dynamic(() => import('./components/TransferQueuePanel'), {
+  ssr: false,
+});
 
 /** Skip tiny non-book artifacts during folder auto-scan (matches the manual import dialog default). */
 const AUTO_IMPORT_MIN_SIZE_BYTES = 20 * 1024;

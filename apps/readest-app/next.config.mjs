@@ -14,6 +14,16 @@ if (isDev) {
 }
 
 const exportOutput = appPlatform !== 'web' && !isDev;
+// Standalone builds have no account service and no analytics; the libraries for
+// both are swapped for empty stand-ins so their code is not shipped.
+const standalone = !!process.env['NEXT_PUBLIC_STANDALONE'];
+const standaloneStubs = {
+  'posthog-js': './src/utils/standalone/posthog.ts',
+  'posthog-js/react': './src/utils/standalone/posthogReact.tsx',
+  '@supabase/supabase-js': './src/utils/standalone/supabase.ts',
+  '@supabase/auth-ui-react': './src/utils/standalone/supabaseAuthUiReact.tsx',
+  '@supabase/auth-ui-shared': './src/utils/standalone/supabaseAuthUiShared.ts',
+};
 // Opt-in standalone output, set only by the Docker production build
 // (Dockerfile). Every other path keeps the original behavior: Tauri `export`,
 // local `build-web` (output undefined), dev, and the Cloudflare/OpenNext
@@ -102,6 +112,7 @@ const nextConfig = {
       // Turbopack rejects absolute paths in resolveAlias ("server relative
       // imports not implemented") — use a project-relative path.
       fflate: './node_modules/fflate',
+      ...(standalone ? standaloneStubs : {}),
       // Only the web build stores its database in turso's WASM build; Tauri
       // embeds every file in `out/`, so emitting the unused WASM there would
       // ship it inside the app.
