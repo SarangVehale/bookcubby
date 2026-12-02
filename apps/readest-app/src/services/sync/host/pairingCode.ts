@@ -43,10 +43,24 @@ const isServerUrl = (value: unknown): value is string => {
   }
 };
 
-/** `null` for anything that is not a complete setup code. */
+const LINK_PREFIX = 'readest://pair?code=';
+
+/** The link a QR code carries: a phone camera opens the app with the code filled in. */
+export const pairingLinkFromCode = (code: string): string => LINK_PREFIX + code;
+
+/** The setup code inside a pairing link, or `null` if `url` is not one. */
+export const parsePairingLink = (url: string): string | null => {
+  const compact = url.replace(/\s+/g, '');
+  if (!compact.startsWith(LINK_PREFIX)) return null;
+  const code = compact.slice(LINK_PREFIX.length);
+  return decodePairingCode(code) ? code : null;
+};
+
+/** `null` for anything that is not a complete setup code. A pasted link works too. */
 export const decodePairingCode = (code: string): Pairing | null => {
   // Messaging apps wrap long text, so line breaks and spaces are ignored.
-  const compact = code.replace(/\s+/g, '');
+  let compact = code.replace(/\s+/g, '');
+  if (compact.startsWith(LINK_PREFIX)) compact = compact.slice(LINK_PREFIX.length);
   if (!compact.startsWith(PREFIX)) return null;
   try {
     const data = JSON.parse(fromBase64Url(compact.slice(PREFIX.length)));

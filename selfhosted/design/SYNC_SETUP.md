@@ -186,3 +186,12 @@ instead of passwords, and the served library being the device's own. Sync
 settings currently allow one WebDAV connection, and about twenty-five places
 assume a fixed list of providers, so this is a larger change than the steps
 above.
+
+## Pairing by camera
+
+The picture on a serving device is a `readest://pair?code=…` link. A phone camera
+opens the app on Sync Setup with the code filled in. A link never connects by
+itself: the person reads the screen and taps Join. The code is kept in memory
+only, and the launch-link marker stores a digest, not the link. A scanner inside
+the app was left out on purpose: Android's ready-made scanners depend on
+Google's proprietary services, which F-Droid does not accept.

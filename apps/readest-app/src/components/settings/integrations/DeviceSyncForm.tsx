@@ -10,7 +10,8 @@ import { runFileLibrarySyncPass } from '@/services/sync/file/runLibrarySync';
 import { eventDispatcher } from '@/utils/event';
 import { getAppDisplayName } from '@/utils/forkBuild';
 import { isTauriAppPlatform } from '@/services/environment';
-import { decodePairingCode } from '@/services/sync/host/pairingCode';
+import { decodePairingCode, pairingLinkFromCode } from '@/services/sync/host/pairingCode';
+import { takePendingPairing } from '@/services/sync/host/pendingPairing';
 import {
   getHostStatus,
   hostPairingCode,
@@ -43,7 +44,7 @@ const DeviceSyncForm: React.FC = () => {
   const host = settings.libraryHost;
   const [status, setStatus] = useState<HostStatus | null>(null);
   const [allowLan, setAllowLan] = useState(!!host?.allowLan);
-  const [code, setCode] = useState('');
+  const [code, setCode] = useState(() => takePendingPairing() ?? '');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -241,10 +242,10 @@ const DeviceSyncForm: React.FC = () => {
                 <>
                   <p className='leading-relaxed'>
                     {_(
-                      'Tap Copy code and send it to your other device, for example in a note or message to yourself. There, open the library menu, then Sync Setup, then Your own devices, and paste it under Join another device. If that device’s camera can copy text from the picture below, that works too.',
+                      'Tap Copy code and send it to your other device, for example in a note or message to yourself. There, open the library menu, then Sync Setup, then Your own devices, and paste it under Join another device. Or point the other device’s camera at the picture below: it opens the app with the code filled in.',
                     )}
                   </p>
-                  <QRCode value={pairingCode} />
+                  <QRCode value={pairingLinkFromCode(pairingCode)} />
                   <code className='bg-base-200 block select-all break-all rounded-lg p-3 text-xs'>
                     {pairingCode}
                   </code>
