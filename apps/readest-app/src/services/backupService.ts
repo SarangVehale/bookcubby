@@ -85,6 +85,8 @@ export const BACKUP_SETTINGS_BLACKLIST = [
   // This device's own: when it joined its server, and whether it is one.
   'webdav.ignoreDeletionsBefore',
   'libraryHost',
+  'libraryId',
+  'libraryPeers',
   'googleDrive.providerSelectedAt',
   'onedrive.deviceId',
   'onedrive.lastSyncedAt',

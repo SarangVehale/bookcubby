@@ -6,7 +6,7 @@
  */
 import { describe, expect, test, vi } from 'vitest';
 
-import type { Book } from '@/types/book';
+import type { Book, BookConfig } from '@/types/book';
 import { FileSyncEngine } from '@/services/sync/file/engine';
 import type { LocalStore } from '@/services/sync/file/localStore';
 import { createWebDAVProvider } from '@/services/sync/providers/webdav/WebDAVProvider';
@@ -105,6 +105,52 @@ describe.skipIf(!url)('the built-in library server', () => {
     const later: string[] = [];
     await sync([book()], store(true, later));
     expect(later).toContain(`delete:${HASH}`);
+  });
+
+  // Two devices sharing one library: where each stopped reading follows the
+  // other, newest wins, in both directions.
+  test('reading progress moves between devices both ways', async () => {
+    const id = 'progress1';
+    const row = (updatedAt: number, overrides: Partial<Book> = {}) =>
+      book({ hash: id, updatedAt, downloadedAt: updatedAt, ...overrides });
+    const saved = { a: [] as BookConfig[], b: [] as BookConfig[] };
+    const device = (name: 'a' | 'b', config: BookConfig, hasFile: boolean): LocalStore => ({
+      ...store(hasFile),
+      loadConfig: async () => config,
+      saveBookConfig: async (_book, merged) => void saved[name].push(merged),
+    });
+    const provider = createWebDAVProvider(settings());
+
+    // A reads to page 5 and syncs; B has never seen the book.
+    await sync(
+      [row(100)],
+      device('a', { updatedAt: 100, progress: [5, 100], booknotes: [] }, true),
+    );
+    await sync([], device('b', { updatedAt: 0, booknotes: [] }, false));
+    expect(saved.b.at(-1)?.progress).toEqual([5, 100]);
+
+    // B continues to page 9 later, A has not moved: A learns it.
+    await sync(
+      [row(200)],
+      device('b', { updatedAt: 200, progress: [9, 100], booknotes: [] }, false),
+    );
+    await sync(
+      [row(100)],
+      device('a', { updatedAt: 100, progress: [5, 100], booknotes: [] }, true),
+    );
+    expect(saved.a.at(-1)?.progress).toEqual([9, 100]);
+
+    // And the reverse: A, now newer, moves on and B follows.
+    await sync(
+      [row(300)],
+      device('a', { updatedAt: 300, progress: [20, 100], booknotes: [] }, true),
+    );
+    await sync(
+      [row(200)],
+      device('b', { updatedAt: 200, progress: [9, 100], booknotes: [] }, false),
+    );
+    expect(saved.b.at(-1)?.progress).toEqual([20, 100]);
+    await provider.deleteDir(`/Readest/books/${id}`);
   });
 
   test('behaves like WebDAV where the client depends on it', async () => {

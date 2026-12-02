@@ -8,9 +8,17 @@ const persisted: Array<{ enabled: boolean; webdav: Record<string, unknown> }> = 
 let settings: Record<string, unknown> = {};
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: (...args: unknown[]) => invoke(...args) }));
+// Each server's files, by address: the library id lives here.
+const serverFiles = new Map<string, string>();
 vi.mock('@/services/sync/providers/webdav/client', () => ({
   checkConnection: (...args: unknown[]) => checkConnection(...args),
+  getFile: async (config: { serverUrl: string }, path: string) =>
+    serverFiles.get(config.serverUrl + path) ?? null,
+  putFile: async (config: { serverUrl: string }, path: string, body: string) =>
+    void serverFiles.set(config.serverUrl + path, body),
+  ensureDirectory: async () => {},
 }));
+vi.mock('@/services/localsend/devicePrefs', () => ({ getLocalSendAlias: () => 'Test device' }));
 vi.mock('@/services/sync/cloudSyncActivation', () => ({
   persistCloudProviderEnabled: async (
     _env: unknown,
@@ -47,6 +55,7 @@ beforeEach(() => {
   invoke.mockReset();
   checkConnection.mockReset();
   persisted.length = 0;
+  serverFiles.clear();
   forgetServerCopies.mockClear();
   settings = { webdav: {} };
 });
@@ -93,6 +102,80 @@ describe('joining a device', () => {
     checkConnection.mockReset().mockResolvedValue({ success: true });
     await host.joinDevice(env, { ...pairing, urls: [pairing.urls[1]!] });
     expect(forgetServerCopies).toHaveBeenCalledTimes(1);
+  });
+
+  describe('which library the other device holds', () => {
+    const server = (url: string, id: string | null) => {
+      if (id) serverFiles.set(`${url}/Readest/library-id.json`, JSON.stringify({ id }));
+    };
+    const one = {
+      ...pairing,
+      urls: ['http://100.64.0.2:47321'],
+      deviceId: 'dev-a',
+      name: 'Laptop',
+    };
+    const two = { ...pairing, urls: ['http://100.64.0.9:47321'], deviceId: 'dev-b', name: 'Phone' };
+
+    test('a device that already shares the library keeps its safeguards when it moves', async () => {
+      checkConnection.mockResolvedValue({ success: true });
+      settings = { libraryId: 'shared-library-id', webdav: { ignoreDeletionsBefore: 5000 } };
+      server(one.urls[0]!, 'shared-library-id');
+
+      await host.joinDevice(env, one);
+
+      expect(forgetServerCopies).not.toHaveBeenCalled();
+      expect(persisted[0]!.webdav['ignoreDeletionsBefore']).toBe(5000);
+    });
+
+    test('another library counts as a new server and is adopted', async () => {
+      checkConnection.mockResolvedValue({ success: true });
+      settings = { libraryId: 'my-own-library-id', webdav: { ignoreDeletionsBefore: 5000 } };
+      server(one.urls[0]!, 'someone-elses-library');
+
+      await host.joinDevice(env, one);
+
+      expect(forgetServerCopies).toHaveBeenCalledTimes(1);
+      expect(persisted[0]!.webdav['ignoreDeletionsBefore']).toBeGreaterThan(5000);
+      expect(settings['libraryId']).toBe('someone-elses-library');
+    });
+
+    test("an empty server is given this device's library, and holds none of its books yet", async () => {
+      checkConnection.mockResolvedValue({ success: true });
+      settings = { libraryId: 'shared-library-id' };
+
+      await host.joinDevice(env, one);
+
+      expect(serverFiles.get(`${one.urls[0]}/Readest/library-id.json`)).toContain(
+        'shared-library-id',
+      );
+      expect(forgetServerCopies).toHaveBeenCalledTimes(1);
+    });
+
+    test('paired devices are remembered by their own id, newest address first', async () => {
+      checkConnection.mockResolvedValue({ success: true });
+      await host.joinDevice(env, one);
+      await host.joinDevice(env, two);
+      await host.joinDevice(env, { ...one, urls: ['http://192.168.1.4:47321', ...one.urls] });
+
+      const peers = settings['libraryPeers'] as Array<{ id: string; name: string; urls: string[] }>;
+      expect(peers.map((p) => p.id).sort()).toEqual(['dev-a', 'dev-b']);
+      expect(peers.find((p) => p.id === 'dev-a')!.urls[0]).toBe('http://192.168.1.4:47321');
+    });
+
+    test('switching on its own never goes to a different library', async () => {
+      checkConnection.mockResolvedValue({ success: true });
+      settings = { libraryId: 'my-own-library-id' };
+      server(one.urls[0]!, 'someone-elses-library');
+      server(two.urls[0]!, 'my-own-library-id');
+
+      expect(await host.joinDevice(env, one, { onlySameLibrary: true })).toMatchObject({
+        success: false,
+      });
+      expect(persisted).toEqual([]);
+      expect(await host.joinDevice(env, two, { onlySameLibrary: true })).toMatchObject({
+        success: true,
+      });
+    });
   });
 
   test.each([

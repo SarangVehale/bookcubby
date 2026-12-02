@@ -248,8 +248,23 @@ export interface ObsidianSettings {
  */
 export type WebDAVBrowseSortByType = 'name' | 'modified' | 'created' | 'size';
 
+/** Another of the user's devices that can serve their library. Stays on this device. */
+export interface LibraryPeer {
+  /** The device's own id from its setup code; the first address for older codes. */
+  id: string;
+  name: string;
+  /** Addresses to try, best first. */
+  urls: string[];
+  username: string;
+  password: string;
+  addedAt: number;
+}
+
 /** This device serving the library to others. Never leaves the device. */
 export interface LibraryHostSettings {
+  /** Tells this device apart in other devices' lists. */
+  deviceId?: string;
+  name?: string;
   enabled: boolean;
   password: string;
   port: number;
@@ -650,6 +665,9 @@ export interface SystemSettings {
   readestCloud?: ReadestCloudSettings;
   webdav: WebDAVSettings;
   libraryHost?: LibraryHostSettings;
+  /** Which library this device belongs to; see services/sync/host/libraryIdentity.ts. */
+  libraryId?: string;
+  libraryPeers?: LibraryPeer[];
   googleDrive: GoogleDriveSettings;
   s3: S3Settings;
   onedrive: OneDriveSettings;

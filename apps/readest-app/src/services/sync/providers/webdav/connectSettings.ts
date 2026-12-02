@@ -52,9 +52,11 @@ export const buildWebDAVConnectSettings = (
   previous: Partial<WebDAVSettings> | undefined,
   form: WebDAVConnectFormValues,
   now: number = Date.now(),
+  /** Whether the server holds the library this device already has, when known. */
+  knownSameLibrary?: boolean,
 ): WebDAVSettings => {
   const serverUrl = form.serverUrl.trim();
-  const sameLibrary = isSameWebDAVLibrary(previous, { ...form, serverUrl });
+  const sameLibrary = knownSameLibrary ?? isSameWebDAVLibrary(previous, { ...form, serverUrl });
   return {
     ...(previous ?? {}),
     serverUrl,

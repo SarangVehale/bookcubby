@@ -14,8 +14,11 @@ import { decodePairingCode } from '@/services/sync/host/pairingCode';
 import {
   getHostStatus,
   hostPairingCode,
+  forgetPeer,
   isOwnServer,
+  isPeerUrl,
   joinDevice,
+  peerPairing,
   reachableUrls,
   startHosting,
   stopHosting,
@@ -155,6 +158,37 @@ const DeviceSyncForm: React.FC = () => {
     });
   };
 
+  const peers = settings.libraryPeers ?? [];
+
+  /** Use one of the paired devices now; the library is the same on all of them. */
+  const handleUsePeer = async (id: string) => {
+    const peer = peers.find((p) => p.id === id);
+    if (!peer) return;
+    if (!(await mayReplaceServer())) return;
+    await run(async () => {
+      const result = await joinDevice(envConfig, peerPairing(peer));
+      if (!result.success) {
+        toast(
+          'error',
+          _(
+            'Could not reach {{name}}. Check that it is awake with {{app}} open and connected to the same network or Tailscale.',
+            { name: peer.name, app },
+          ),
+        );
+        return;
+      }
+      if (status?.running) setStatus(await stopServingOnly(envConfig));
+      toast('info', _('Now syncing with {{name}}.', { name: peer.name }));
+      syncNow();
+    });
+  };
+
+  const handleForgetPeer = async (id: string, name: string) => {
+    if (await confirmed(_('Forget {{name}}? You can pair it again with a new code.', { name }))) {
+      await run(() => forgetPeer(envConfig, id));
+    }
+  };
+
   const pairingCode =
     status && host?.enabled ? hostPairingCode(status, { ...host, allowLan }) : null;
 
@@ -259,6 +293,54 @@ const DeviceSyncForm: React.FC = () => {
               {_('Start hosting')}
             </button>
           )}
+        </section>
+      )}
+
+      {peers.length > 0 && (
+        <section className='space-y-3'>
+          <h3 className='font-semibold'>{_('Your devices')}</h3>
+          <p className='text-base-content/70 leading-relaxed'>
+            {_(
+              'Every device keeps your whole library, so you can pick any of these to sync with, now or later. If the one you use goes away, {{app}} moves to another of them by itself.',
+              { app },
+            )}
+          </p>
+          <BoxedList innerClassName='pe-4'>
+            {peers.map((peer) => {
+              const current =
+                !!settings.webdav?.enabled && isPeerUrl(peer, settings.webdav.serverUrl);
+              return (
+                <div key={peer.id} className='flex items-center justify-between gap-2 py-3'>
+                  <div className='min-w-0'>
+                    <div className='truncate font-medium'>{peer.name}</div>
+                    <div className='text-base-content/65 text-[0.85em]'>
+                      {current ? _('Syncing with this one') : _('Paired')}
+                    </div>
+                  </div>
+                  <div className='flex shrink-0 gap-2'>
+                    {!current && (
+                      <button
+                        type='button'
+                        className={buttonClass}
+                        disabled={busy}
+                        onClick={() => handleUsePeer(peer.id)}
+                      >
+                        {_('Use')}
+                      </button>
+                    )}
+                    <button
+                      type='button'
+                      className={buttonClass}
+                      disabled={busy}
+                      onClick={() => handleForgetPeer(peer.id, peer.name)}
+                    >
+                      {_('Forget')}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </BoxedList>
         </section>
       )}
 

@@ -152,3 +152,37 @@ inside the app.
 - Hosting settings are not broadcast to other open windows.
 - A sync with the old server that is still running during a switch can mark
   books as backed up when it finishes.
+
+## Moving between your own devices
+
+Every library carries an id, kept as `Readest/library-id.json` beside its index
+on each server and mirrored in each device's settings. Connecting to a server
+compares the two:
+
+- **Same id:** the same library. Nothing is reset, so a device can move between
+  addresses, or to another of the user's devices, freely.
+- **Different id:** somebody else's library (or a replaced server): the earlier
+  deletions are ignored in both directions, held books stop counting as backed
+  up, and this device adopts the server's id.
+- **No id:** an empty server. It is given this device's id and holds none of its
+  books yet.
+
+Joined devices are kept in a list (`libraryPeers`) with their addresses, so the
+user can pick which one to sync with at any time. When the one in use cannot be
+reached, the app moves to another listed device **holding the same library**,
+at most once every five minutes; it never moves to a different library on its
+own.
+
+Reading position travels with each book's saved settings and follows the newest
+device in both directions (covered by `library-server.live.test.ts`).
+
+## Still to build: a true mesh
+
+Today every device syncs with one server at a time, and a hosting device serves
+a separate copy of the library. The full design is every device holding the
+whole library and syncing directly with every device it can reach, with changes
+carried as numbered per-device entries instead of clock comparisons, keys
+instead of passwords, and the served library being the device's own. Sync
+settings currently allow one WebDAV connection, and about twenty-five places
+assume a fixed list of providers, so this is a larger change than the steps
+above.

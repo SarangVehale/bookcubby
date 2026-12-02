@@ -210,6 +210,13 @@ export const runFileLibrarySyncPass = async (
         useFileSyncStore.getState().setLastError(kind, message);
         recordLibraryPassFailure(kind, message);
         console.warn('[cloudSync] library file sync failed', kind, e);
+        // A device the user paired is gone: carry on with another that holds the
+        // same library, from the next pass.
+        if (kind === 'webdav') {
+          void import('@/services/sync/host/failover')
+            .then((m) => m.maybeFailover(envConfig))
+            .catch(() => {});
+        }
       }
     }
   } finally {

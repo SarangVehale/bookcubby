@@ -8,13 +8,12 @@
 import { invoke } from '@tauri-apps/api/core';
 
 import type { EnvConfigType } from '@/services/environment';
-import type { LibraryHostSettings, SystemSettings } from '@/types/settings';
+import type { LibraryHostSettings, LibraryPeer, SystemSettings } from '@/types/settings';
 import { persistCloudProviderEnabled } from '@/services/sync/cloudSyncActivation';
 import { checkConnection } from '@/services/sync/providers/webdav/client';
-import {
-  buildWebDAVConnectSettings,
-  isSameWebDAVLibrary,
-} from '@/services/sync/providers/webdav/connectSettings';
+import { getLocalSendAlias } from '@/services/localsend/devicePrefs';
+import { buildWebDAVConnectSettings } from '@/services/sync/providers/webdav/connectSettings';
+import { readServerLibraryId, relateToServer } from './libraryIdentity';
 import { forgetServerCopies } from '@/services/sync/webdavSwitch';
 import { useSettingsStore } from '@/store/settingsStore';
 import { encodePairingCode, type Pairing } from './pairingCode';
@@ -58,7 +57,13 @@ export const reachableUrls = (status: HostStatus, allowLan: boolean): string[] =
 export const hostPairingCode = (status: HostStatus, host: LibraryHostSettings): string | null => {
   const urls = reachableUrls(status, host.allowLan);
   if (!status.running || !urls.length) return null;
-  return encodePairingCode({ urls, username: HOST_USERNAME, password: host.password });
+  return encodePairingCode({
+    urls,
+    username: HOST_USERNAME,
+    password: host.password,
+    deviceId: host.deviceId,
+    name: host.name,
+  });
 };
 
 const saveHostSettings = async (envConfig: EnvConfigType, libraryHost: LibraryHostSettings) => {
@@ -68,24 +73,76 @@ const saveHostSettings = async (envConfig: EnvConfigType, libraryHost: LibraryHo
   await saveSettings(envConfig, next);
 };
 
+/** The paired devices on this device, as a pairing. */
+export const peerPairing = (peer: LibraryPeer): Pairing => ({
+  urls: peer.urls,
+  username: peer.username,
+  password: peer.password,
+  deviceId: peer.id,
+  name: peer.name,
+});
+
+const savePeers = async (envConfig: EnvConfigType, libraryPeers: LibraryPeer[]) => {
+  const { settings, setSettings, saveSettings } = useSettingsStore.getState();
+  const next = { ...settings, libraryPeers };
+  setSettings(next);
+  await saveSettings(envConfig, next);
+};
+
+/** Remember a device, replacing an older entry for the same one. */
+const rememberPeer = async (envConfig: EnvConfigType, pairing: Pairing) => {
+  const id = pairing.deviceId ?? pairing.urls[0]!;
+  const others = (useSettingsStore.getState().settings.libraryPeers ?? []).filter(
+    (p) => p.id !== id,
+  );
+  const peer: LibraryPeer = {
+    id,
+    name: pairing.name ?? 'Device',
+    urls: pairing.urls,
+    username: pairing.username,
+    password: pairing.password,
+    addedAt: Date.now(),
+  };
+  await savePeers(envConfig, [...others, peer]);
+};
+
+export const forgetPeer = async (envConfig: EnvConfigType, id: string) =>
+  savePeers(
+    envConfig,
+    (useSettingsStore.getState().settings.libraryPeers ?? []).filter((p) => p.id !== id),
+  );
+
+/** Whether `serverUrl` is one of this paired device's addresses. */
+export const isPeerUrl = (peer: LibraryPeer, serverUrl: string | undefined) =>
+  !!serverUrl && peer.urls.some((u) => u.replace(/\/+$/, '') === serverUrl.replace(/\/+$/, ''));
+
 const connect = async (
   envConfig: EnvConfigType,
   serverUrl: string,
   pairing: Omit<Pairing, 'urls'>,
+  own = false,
 ) => {
-  const previous = useSettingsStore.getState().settings.webdav;
-  const next = { serverUrl, username: pairing.username, rootPath: '/' };
-  // Before the new connection can sync anything.
-  if (!isSameWebDAVLibrary(previous, next)) await forgetServerCopies(envConfig);
+  const config = { serverUrl, username: pairing.username, password: pairing.password };
+  const device = useSettingsStore.getState().settings.libraryId;
+  const relation = await relateToServer(config, device, own);
+  // Before the new connection can sync anything: a server that holds none of
+  // this device's books, or another library, confirms nothing it has.
+  if (!relation.same || relation.fresh) await forgetServerCopies(envConfig);
   await persistCloudProviderEnabled(envConfig, 'webdav', true, (settings) => ({
     ...settings,
+    libraryId: relation.libraryId,
     webdav: {
-      ...buildWebDAVConnectSettings(settings.webdav, {
-        serverUrl,
-        username: pairing.username,
-        password: pairing.password,
-        rootPath: '/',
-      }),
+      ...buildWebDAVConnectSettings(
+        settings.webdav,
+        {
+          serverUrl,
+          username: pairing.username,
+          password: pairing.password,
+          rootPath: '/',
+        },
+        Date.now(),
+        relation.same,
+      ),
       // Pairing is for sharing books, whatever an earlier connection chose.
       syncBooks: true,
       strategy: 'silent' as const,
@@ -104,6 +161,8 @@ export const startHosting = async (
       ? previous.password
       : await invoke<string>('library_server_new_password');
   const host: LibraryHostSettings = {
+    deviceId: previous?.deviceId ?? crypto.randomUUID(),
+    name: previous?.name ?? (getLocalSendAlias() || 'This device'),
     enabled: true,
     password,
     port: previous?.port || DEFAULT_HOST_PORT,
@@ -111,7 +170,7 @@ export const startHosting = async (
   };
   const status = await startServer(host);
   await saveHostSettings(envConfig, host);
-  await connect(envConfig, localUrl(host.port), { username: HOST_USERNAME, password });
+  await connect(envConfig, localUrl(host.port), { username: HOST_USERNAME, password }, true);
   return status;
 };
 
@@ -153,19 +212,31 @@ export const stopServingOnly = async (envConfig: EnvConfigType): Promise<HostSta
   return status;
 };
 
-/** Connect to the first of the code's addresses that answers. */
+/**
+ * Connect to the first of the code's addresses that answers. With
+ * `onlySameLibrary` (switching to another of the user's devices automatically),
+ * a server holding any other library is left alone.
+ */
 export const joinDevice = async (
   envConfig: EnvConfigType,
   pairing: Pairing,
+  options: { onlySameLibrary?: boolean } = {},
 ): Promise<JoinResult> => {
   let wrongPassword = false;
   for (const serverUrl of pairing.urls) {
-    const result = await checkConnection(
-      { serverUrl, username: pairing.username, password: pairing.password },
-      '/',
-    );
+    const config = { serverUrl, username: pairing.username, password: pairing.password };
+    const result = await checkConnection(config, '/');
     if (result.success) {
+      if (options.onlySameLibrary) {
+        const device = useSettingsStore.getState().settings.libraryId;
+        const server = await readServerLibraryId(config).catch(() => null);
+        if (!device || server !== device) continue;
+      }
       await connect(envConfig, serverUrl, pairing);
+      await rememberPeer(envConfig, {
+        ...pairing,
+        urls: [serverUrl, ...pairing.urls.filter((u) => u !== serverUrl)],
+      });
       return { success: true, serverUrl };
     }
     if (result.code === 'AUTH_FAILED') wrongPassword = true;
