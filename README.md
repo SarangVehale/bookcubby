@@ -294,15 +294,15 @@ Readest is open-source, and contributions are welcome! Feel free to open issues,
 
 ## Support
 
-If Readest has been useful to you, consider supporting its development at [donate.readest.com](https://donate.readest.com), where you'll find all available donation methods, including GitHub Sponsors, PayPal, card payments, and crypto. Your contribution helps us fix bugs faster, improve performance, and keep building great features.
-
-### Sponsors
+BookCubby is free and nothing in it is locked. If it is useful to you, you can
+[buy the maintainer a coffee](https://buymeacoffee.com/sarangvehale). Thank you.
 
 <p align="center">
-  <a title="Browser testing via TestMu AI" href="https://www.testmuai.com/?utm_medium=sponsor&utm_source=readest" target="_blank">
-    <img src="https://raw.githubusercontent.com/readest/readest/refs/heads/main/data/sponsors/testmu-ai-logo.png" style="vertical-align: middle;" width="250" />
-  </a>
+  <a href="https://buymeacoffee.com/sarangvehale"><img src="docs/bmc_qr.png" width="180" alt="Buy me a coffee QR code" /></a>
 </p>
+
+BookCubby is a fork of Readest; to support the original project, see
+[donate.readest.com](https://donate.readest.com).
 
 ## License
 

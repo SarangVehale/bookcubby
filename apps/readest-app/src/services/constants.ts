@@ -997,6 +997,8 @@ export const CJK_FONTS_PATTENS = new RegExp(
 
 export const BOOK_IDS_SEPARATOR = '+';
 
+/** Where people can chip in. Nothing in the app is locked behind it. */
+export const SUPPORT_URL = 'https://buymeacoffee.com/sarangvehale';
 export const DOWNLOAD_READEST_URL = 'https://readest.com?utm_source=readest_web';
 
 export const READEST_WEB_BASE_URL = 'https://web.readest.com';

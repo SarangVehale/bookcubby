@@ -29,5 +29,9 @@ glossaries (some of these are downloaded from the original Readest project's
 file servers). Text you select or have read aloud is sent to the
 service that handles the request.
 
+**Support link.** The menu's "Buy me a coffee" item opens the maintainer's Buy Me a
+Coffee page in your browser, under that service's own policy. The app sends
+nothing to it. The item is not shown in the iPhone and iPad app.
+
 **Deletion.** Uninstalling removes the app's local data. Books on your own
 server stay there until you delete them.
