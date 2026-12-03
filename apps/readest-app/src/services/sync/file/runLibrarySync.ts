@@ -219,6 +219,26 @@ export const runFileLibrarySyncPass = async (
         }
       }
     }
+    // Then the user's other devices, each directly (see host/mesh.ts).
+    try {
+      const mesh = await import('@/services/sync/host/mesh');
+      const results = await mesh.runMeshPass(envConfig, _, {
+        syncPrimaryAgain: () => syncOneBackend(envConfig, 'webdav', _),
+      });
+      for (const result of results) {
+        merged = merged
+          ? {
+              ...merged,
+              booksSynced: merged.booksSynced + result.booksSynced,
+              failures: merged.failures + result.failures,
+              failedBooks: [...merged.failedBooks, ...result.failedBooks],
+              indexPushFailed: merged.indexPushFailed || result.indexPushFailed,
+            }
+          : result;
+      }
+    } catch (e) {
+      console.warn('[cloudSync] sync with other devices failed', e);
+    }
   } finally {
     const held = useFileSyncStore.getState().activeKind;
     useFileSyncStore.getState().endSync(held ?? backends[0]!);
@@ -293,6 +313,18 @@ export const runFileBookDownload = async (
         error: e instanceof Error ? e.message : String(e),
       });
     }
+  }
+  // Another of the user's devices may hold the file when the one in use does not.
+  try {
+    const { downloadBookFromPeers } = await import('@/services/sync/host/mesh');
+    if (await downloadBookFromPeers(envConfig, book, onProgress)) {
+      recordFlow({ ...bookFile('webdav', 'pull'), bookTitle: book.title });
+      book.downloadedAt = Date.now();
+      if (!book.coverDownloadedAt) book.coverDownloadedAt = Date.now();
+      return true;
+    }
+  } catch (e) {
+    console.warn('[cloudSync] book download from other devices failed', book.hash, e);
   }
   return false;
 };

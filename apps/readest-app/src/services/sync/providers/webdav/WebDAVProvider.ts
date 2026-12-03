@@ -51,7 +51,9 @@ const mapError = (e: unknown): FileSyncError => {
             ? 'NETWORK'
             : e.status === 409
               ? 'CONFLICT'
-              : 'UNKNOWN';
+              : e.status === 412
+                ? 'PRECONDITION'
+                : 'UNKNOWN';
     return new FileSyncError(e.message, code, e.status);
   }
   const message = e instanceof Error ? e.message : String(e);
@@ -77,7 +79,17 @@ const wrap = async <T>(fn: () => Promise<T>): Promise<T> => {
   }
 };
 
-export const createWebDAVProvider = (settings: WebDAVSettings): FileSyncProvider => {
+export const createWebDAVProvider = (
+  settings: WebDAVSettings,
+  options: {
+    /**
+     * Send `If-Match` with index writes. Only for the servers of this app's own
+     * devices: their ETags are exact, while some servers report weak ones that
+     * would refuse every write.
+     */
+    conditionalWrites?: boolean;
+  } = {},
+): FileSyncProvider => {
   const config: WebDAVConfig = {
     serverUrl: settings.serverUrl,
     username: settings.username,
@@ -90,7 +102,16 @@ export const createWebDAVProvider = (settings: WebDAVSettings): FileSyncProvider
     readBinary: (path) => wrap(() => getFileBinary(config, path)),
     head: (path): Promise<FileHead | null> => wrap(() => headFile(config, path)),
     list: (path): Promise<FileEntry[]> => wrap(() => listDirectory(config, path)),
-    writeText: (path, body, contentType) => wrap(() => putFile(config, path, body, contentType)),
+    writeText: (path, body, contentType, writeOptions) =>
+      wrap(() =>
+        putFile(
+          config,
+          path,
+          body,
+          contentType,
+          options.conditionalWrites ? writeOptions?.ifMatch : undefined,
+        ),
+      ),
     writeBinary: (path, body, contentType) =>
       wrap(() => putFileBinary(config, path, body, contentType)),
     ensureDir: (paths) => wrap(() => ensureDirectory(config, paths)),

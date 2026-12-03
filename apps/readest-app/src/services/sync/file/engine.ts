@@ -112,6 +112,8 @@ export interface SyncLibraryResult {
    * run that could not write it must not be reported as a plain success.
    */
   indexPushFailed: boolean;
+  /** True when that write was refused because the index changed in the meantime. */
+  indexConflict?: boolean;
 }
 
 export interface SyncLibraryOptions {
@@ -542,10 +544,15 @@ export class FileSyncEngine {
   }
 
   /** PUT the shared library.json index, creating its parent dirs. */
-  async pushLibraryIndex(index: RemoteLibraryIndex): Promise<void> {
+  async pushLibraryIndex(index: RemoteLibraryIndex, ifMatch?: string): Promise<void> {
     const path = buildLibraryPath(this.provider.rootPath);
     await this.ensureDirs(ancestorsOf(path));
-    await this.provider.writeText(path, JSON.stringify(index));
+    await this.provider.writeText(
+      path,
+      JSON.stringify(index),
+      undefined,
+      ifMatch ? { ifMatch } : undefined,
+    );
   }
 
   /** True only when the server answers that nothing is there. */
@@ -627,13 +634,13 @@ export class FileSyncEngine {
     // WebDAV ETag; a provider without one always re-pulls. An AUTH failure
     // aborts exactly like the pull below; any other probe failure falls back
     // to the full pull.
+    // Also taken for a Full Sync (which never uses it to skip work): the index
+    // write below is conditional on the version that was read.
     let remoteEtag: string | undefined;
-    if (!fullSync) {
-      try {
-        remoteEtag = (await this.provider.head(buildLibraryPath(this.provider.rootPath)))?.etag;
-      } catch (e) {
-        if (e instanceof FileSyncError && e.code === 'AUTH_FAILED') throw e;
-      }
+    try {
+      remoteEtag = (await this.provider.head(buildLibraryPath(this.provider.rootPath)))?.etag;
+    } catch (e) {
+      if (e instanceof FileSyncError && e.code === 'AUTH_FAILED') throw e;
     }
     const cachedIndex = remoteIndexCache.get(this.provider);
     if (!fullSync && remoteEtag !== undefined && cachedIndex && cachedIndex.etag === remoteEtag) {
@@ -1579,12 +1586,17 @@ export class FileSyncEngine {
             uploadedHashes: merged.uploadedHashes,
             emptyDirs: merged.emptyDirs,
           };
-          await this.pushLibraryIndex(newIndex);
+          // Only over the version this run read: another device may have written
+          // since, and replacing its index blind could drop its tombstones.
+          await this.pushLibraryIndex(newIndex, remoteEtag);
           // Our own push changed the remote etag; drop the cached snapshot so
           // the next run re-pulls (and re-discovers) once, then goes quiet.
           remoteIndexCache.delete(this.provider);
         } catch (e) {
           result.indexPushFailed = true;
+          // Somebody else wrote first. Nothing is lost: a new run reads their
+          // index and merges before writing.
+          if (e instanceof FileSyncError && e.code === 'PRECONDITION') result.indexConflict = true;
           console.warn('file sync: failed to push index', e);
         }
       }

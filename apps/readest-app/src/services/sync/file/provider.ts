@@ -16,7 +16,14 @@
 
 import type { ProgressHandler } from '@/utils/transfer';
 
-export type FileSyncErrorCode = 'AUTH_FAILED' | 'NOT_FOUND' | 'NETWORK' | 'CONFLICT' | 'UNKNOWN';
+export type FileSyncErrorCode =
+  | 'AUTH_FAILED'
+  | 'NOT_FOUND'
+  | 'NETWORK'
+  | 'CONFLICT'
+  /** A conditional write was refused: the file changed since it was read. */
+  | 'PRECONDITION'
+  | 'UNKNOWN';
 export class FileSyncError extends Error {
   code: FileSyncErrorCode;
   /** HTTP status when the request reached the server, if applicable. */
@@ -62,8 +69,17 @@ export interface FileSyncProvider {
   /** List immediate children of a directory. Throws on non-2xx. */
   list(path: string): Promise<FileEntry[]>;
 
-  /** PUT text. Call {@link ensureDir} for the parent directories first. */
-  writeText(path: string, body: string, contentType?: string): Promise<void>;
+  /**
+   * PUT text. Call {@link ensureDir} for the parent directories first. With
+   * `ifMatch` (an ETag from {@link head}) a backend that supports it refuses the
+   * write, with code `PRECONDITION`, when the file has changed since.
+   */
+  writeText(
+    path: string,
+    body: string,
+    contentType?: string,
+    options?: { ifMatch?: string },
+  ): Promise<void>;
   /** PUT binary. Call {@link ensureDir} for the parent directories first. */
   writeBinary(path: string, body: ArrayBuffer, contentType?: string): Promise<void>;
 

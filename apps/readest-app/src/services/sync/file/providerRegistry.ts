@@ -26,6 +26,8 @@ export type FileSyncBackendKind = 'webdav' | 'gdrive' | 's3' | 'onedrive' | 'icl
 /** Minimal settings the registry reads to pick + build backends. */
 export interface FileSyncBackendsSettings {
   webdav?: WebDAVSettings;
+  /** Set only by this app's own device pairing: the WebDAV server is one of its devices. */
+  libraryId?: string;
   googleDrive?: { enabled?: boolean };
   s3?: S3Settings;
   onedrive?: { enabled?: boolean };
@@ -59,7 +61,7 @@ const providerCacheKey = (
 ): string => {
   if (kind === 'webdav') {
     const w = settings.webdav;
-    return `webdav:${w?.enabled}:${w?.serverUrl}:${w?.username}:${w?.password}:${w?.rootPath}`;
+    return `webdav:${w?.enabled}:${w?.serverUrl}:${w?.username}:${w?.password}:${w?.rootPath}:${!!settings.libraryId}`;
   }
   if (kind === 's3') {
     const c = settings.s3;
@@ -122,7 +124,7 @@ const getFileSyncProvider = async (
   const provider =
     kind === 'webdav'
       ? settings.webdav
-        ? createWebDAVProvider(settings.webdav)
+        ? createWebDAVProvider(settings.webdav, { conditionalWrites: !!settings.libraryId })
         : null
       : kind === 's3'
         ? settings.s3

@@ -87,6 +87,7 @@ export const BACKUP_SETTINGS_BLACKLIST = [
   'libraryHost',
   'libraryId',
   'libraryPeers',
+  'libraryForgotten',
   'googleDrive.providerSelectedAt',
   'onedrive.deviceId',
   'onedrive.lastSyncedAt',

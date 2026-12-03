@@ -542,9 +542,10 @@ export const putFile = async (
   path: string,
   body: string,
   contentType: string = 'application/json; charset=utf-8',
+  ifMatch?: string,
 ): Promise<void> => {
   const response = await requestWithMethod(config, path, 'PUT', {
-    headers: { 'Content-Type': contentType },
+    headers: { 'Content-Type': contentType, ...(ifMatch ? { 'If-Match': ifMatch } : {}) },
     body,
   });
   if (response.status === 401 || response.status === 403) {

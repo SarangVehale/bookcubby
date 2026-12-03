@@ -176,16 +176,75 @@ own.
 Reading position travels with each book's saved settings and follows the newest
 device in both directions (covered by `library-server.live.test.ts`).
 
-## Still to build: a true mesh
+## Every device syncs with every device (the mesh)
 
-Today every device syncs with one server at a time, and a hosting device serves
-a separate copy of the library. The full design is every device holding the
-whole library and syncing directly with every device it can reach, with changes
-carried as numbered per-device entries instead of clock comparisons, keys
-instead of passwords, and the served library being the device's own. Sync
-settings currently allow one WebDAV connection, and about twenty-five places
-assume a fixed list of providers, so this is a larger change than the steps
-above.
+Built. What it means, and what it does not:
+
+- **Every device can host and sync at the same time.** A device that is serving
+  keeps serving when it joins another. Its own copy is one more member of the
+  pass.
+- **A pass syncs with every reachable device of the same library**, one after
+  the other, with this device's library as the meeting point: the device's own
+  connection first, then each other paired device, each over the first address
+  that answers. If something arrived, the device's own served copy is brought up
+  to date again at the end, so the devices that sync with it get it too.
+- **Data converges whenever the devices form a connected graph.** Two devices
+  that cannot reach each other still converge through a third that both reach
+  (tested with three replicas).
+- **Pair once.** Each device puts a small file about itself into the
+  `Readest/mesh/` folder of every device it syncs with, and reads the files
+  there. A device that joins one device learns the rest through it, and is
+  learned by them. A device only ever writes its own file. What a device says
+  about itself is believed; what it says about a third device only adds a
+  missing one and never changes an address or password already known.
+- **A device learned through another waits for you.** It appears in the list as
+  "Found through another device" with an Allow button. Until you allow it, no
+  password and no book is sent to it, and it is never a fallback. This is what
+  stops someone who only holds one device's password from adding a device of
+  their own and receiving the others' passwords and your library. Allowing is one
+  tap; choosing it with Use does the same.
+- **Another library is never touched.** The server's library id must match
+  before anything is sent, and a pass stops if this device joins another library
+  while it runs. A device learned through another is only contacted on numeric
+  VPN (Tailscale) addresses, never on a name, so a password is never offered to whatever holds an
+  address on some other network. Devices entered by code keep the addresses the
+  code carried.
+- **Removing a device** keeps it off the list, even though other devices still
+  mention it. To lock it out, make a new code on the device that hosts.
+- **Several writers on one served copy.** Writing the shared index is
+  conditional (`If-Match`) when the server is one of this app's own devices, and
+  refused with 412 if it changed since it was read. The pass then runs that
+  device once more. Tested against the real server: of four writers racing on
+  one version, exactly one gets in.
+- **A pass runs** when the library changes, every three minutes while the app is
+  open on a library of paired devices, and when the app comes back to the front.
+- **Books**: a device that does not have a book's file fetches it from whichever
+  paired device does.
+
+What was left out on purpose, so the above is not read as more than it is:
+
+- **No per-device operation log.** Changes are reconciled by comparing each
+  book's record and reading position (newest wins), as the sync engine always
+  has. Two devices with badly wrong clocks can make "newest" wrong for a
+  reading position.
+- **No keys instead of passwords.** Each device still has one password, and
+  entries in `Readest/mesh/` carry them. Anyone with one device's password can
+  read the other devices' entries, and so reach them. That is no more than
+  reading the library from that device, but it is writes to every copy. Keys
+  and TLS are the next step.
+- **Known gaps from the security review.** A device's entry stays on the servers
+  it was written to after the device is removed, so removing is local: make a new
+  code to lock a device out. HTTP redirects are followed by the platform's client,
+  and an entry's size limit is checked after it is read. This device's own
+  password is written only over a VPN, on this device, or where Wi-Fi hosting was
+  allowed, and never to a WebDAV server that is not a device of this app.
+- **Devices on a plain Wi-Fi network only** sync with the device their code
+  named, not with devices learned through it, until Tailscale (or another VPN
+  in 100.64.0.0/10) connects them.
+- **Moving a device into a different library** moves its own served copy with it
+  and drops its list of devices. Devices that had joined it must join again.
+- **Phones serve only while the app is open.** A foreground service for hosting
+  is not built.
 
 ## Pairing by camera
 

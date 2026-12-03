@@ -30,6 +30,13 @@ import { runFileLibrarySyncPass } from '@/services/sync/file/runLibrarySync';
 /** Quiet window before an auto library sync fires; collapses import bursts. */
 const SYNC_DEBOUNCE_MS = 5_000;
 
+/**
+ * Devices that belong to a library of the user's own devices write to this
+ * device's served copy while its library does not change, so nothing here would
+ * notice. Look again now and then, and when the app comes back to the front.
+ */
+export const DEVICE_SYNC_INTERVAL_MS = 3 * 60_000;
+
 export const useLibraryFileSync = () => {
   const _ = useTranslation();
   const { envConfig } = useEnv();
@@ -46,6 +53,20 @@ export const useLibraryFileSync = () => {
   passRef.current = () => void runFileLibrarySyncPass(envConfig, _);
   const debouncedSync = useMemo(() => debounce(() => passRef.current(), SYNC_DEBOUNCE_MS), []);
   useEffect(() => () => debouncedSync.cancel(), [debouncedSync]);
+
+  const pairedDevices = !!settings.libraryId;
+  useEffect(() => {
+    if (!hasBackends || !libraryLoaded || !pairedDevices) return;
+    const look = () => {
+      if (document.visibilityState === 'visible') debouncedSync();
+    };
+    const timer = setInterval(look, DEVICE_SYNC_INTERVAL_MS);
+    document.addEventListener('visibilitychange', look);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', look);
+    };
+  }, [hasBackends, libraryLoaded, pairedDevices, debouncedSync]);
 
   // Library changes — import (adds a row), delete (sets deletedAt), book close
   // (bumps updatedAt) — all mutate `library`, so this single effect covers them

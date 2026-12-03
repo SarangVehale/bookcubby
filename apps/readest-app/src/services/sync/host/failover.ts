@@ -27,6 +27,7 @@ export const maybeFailover = async (
   // The same device first, by another address (a phone that left home Wi-Fi
   // reaches it over Tailscale), then the others.
   const candidates = libraryPeers
+    .filter((peer) => peer.source !== 'gossip' || peer.approved === true)
     .map((peer) =>
       isPeerUrl(peer, webdav.serverUrl)
         ? {

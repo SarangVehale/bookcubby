@@ -258,6 +258,15 @@ export interface LibraryPeer {
   username: string;
   password: string;
   addedAt: number;
+  /** 'code': the user entered its setup code. 'gossip': another device told this one about it. */
+  source?: 'code' | 'gossip';
+  /** A device learned through another is never contacted until the user allows it. */
+  approved?: boolean;
+  /** When the device itself last published these details (its clock). */
+  updatedAt?: number;
+  /** The last pass with it: when it finished, and what went wrong (never a password). */
+  lastSyncedAt?: number;
+  lastError?: string;
 }
 
 /** This device serving the library to others. Never leaves the device. */
@@ -668,6 +677,8 @@ export interface SystemSettings {
   /** Which library this device belongs to; see services/sync/host/libraryIdentity.ts. */
   libraryId?: string;
   libraryPeers?: LibraryPeer[];
+  /** Devices the user removed: other devices' lists must not bring them back. */
+  libraryForgotten?: string[];
   googleDrive: GoogleDriveSettings;
   s3: S3Settings;
   onedrive: OneDriveSettings;

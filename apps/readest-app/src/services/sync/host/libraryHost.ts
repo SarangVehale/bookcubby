@@ -10,10 +10,10 @@ import { invoke } from '@tauri-apps/api/core';
 import type { EnvConfigType } from '@/services/environment';
 import type { LibraryHostSettings, LibraryPeer, SystemSettings } from '@/types/settings';
 import { persistCloudProviderEnabled } from '@/services/sync/cloudSyncActivation';
-import { checkConnection } from '@/services/sync/providers/webdav/client';
+import { checkConnection, deleteDirectory } from '@/services/sync/providers/webdav/client';
 import { getLocalSendAlias } from '@/services/localsend/devicePrefs';
 import { buildWebDAVConnectSettings } from '@/services/sync/providers/webdav/connectSettings';
-import { readServerLibraryId, relateToServer } from './libraryIdentity';
+import { readServerLibraryId, relateToServer, writeServerLibraryId } from './libraryIdentity';
 import { forgetServerCopies } from '@/services/sync/webdavSwitch';
 import { useSettingsStore } from '@/store/settingsStore';
 import { encodePairingCode, type Pairing } from './pairingCode';
@@ -82,35 +82,57 @@ export const peerPairing = (peer: LibraryPeer): Pairing => ({
   name: peer.name,
 });
 
-const savePeers = async (envConfig: EnvConfigType, libraryPeers: LibraryPeer[]) => {
+/**
+ * Remember a device, replacing an older entry for the same one. A device the
+ * user entered by code is trusted at all the code's addresses; an automatic
+ * switch only reorders what is already known.
+ */
+const rememberPeer = async (
+  envConfig: EnvConfigType,
+  pairing: Pairing,
+  options: { automatic?: boolean; existing?: boolean } = {},
+) => {
+  const id = pairing.deviceId ?? pairing.urls[0]!;
+  const all = useSettingsStore.getState().settings.libraryPeers ?? [];
+  const known = all.find((p) => p.id === id);
+  const others = all.filter((p) => p.id !== id);
+  const peer: LibraryPeer =
+    (options.automatic || options.existing) && known
+      ? // Not a code typed in: what is known about the device stays as it was.
+        // Choosing it by hand is a decision to trust it.
+        { ...known, urls: pairing.urls, ...(options.existing ? { approved: true } : {}) }
+      : {
+          id,
+          name: pairing.name ?? 'Device',
+          urls: pairing.urls,
+          username: pairing.username,
+          password: pairing.password,
+          addedAt: known?.addedAt ?? Date.now(),
+          source: 'code',
+          lastSyncedAt: known?.lastSyncedAt,
+        };
   const { settings, setSettings, saveSettings } = useSettingsStore.getState();
-  const next = { ...settings, libraryPeers };
+  const next = {
+    ...settings,
+    libraryPeers: [...others, peer],
+    // Entering a device's code again is a decision to have it back.
+    libraryForgotten: (settings.libraryForgotten ?? []).filter((f) => f !== id),
+  };
   setSettings(next);
   await saveSettings(envConfig, next);
 };
 
-/** Remember a device, replacing an older entry for the same one. */
-const rememberPeer = async (envConfig: EnvConfigType, pairing: Pairing) => {
-  const id = pairing.deviceId ?? pairing.urls[0]!;
-  const others = (useSettingsStore.getState().settings.libraryPeers ?? []).filter(
-    (p) => p.id !== id,
-  );
-  const peer: LibraryPeer = {
-    id,
-    name: pairing.name ?? 'Device',
-    urls: pairing.urls,
-    username: pairing.username,
-    password: pairing.password,
-    addedAt: Date.now(),
+/** Remove a device, and keep other devices from bringing it back into this list. */
+export const forgetPeer = async (envConfig: EnvConfigType, id: string) => {
+  const { settings, setSettings, saveSettings } = useSettingsStore.getState();
+  const next = {
+    ...settings,
+    libraryPeers: (settings.libraryPeers ?? []).filter((p) => p.id !== id),
+    libraryForgotten: Array.from(new Set([...(settings.libraryForgotten ?? []), id])).slice(-64),
   };
-  await savePeers(envConfig, [...others, peer]);
+  setSettings(next);
+  await saveSettings(envConfig, next);
 };
-
-export const forgetPeer = async (envConfig: EnvConfigType, id: string) =>
-  savePeers(
-    envConfig,
-    (useSettingsStore.getState().settings.libraryPeers ?? []).filter((p) => p.id !== id),
-  );
 
 /** Whether `serverUrl` is one of this paired device's addresses. */
 export const isPeerUrl = (peer: LibraryPeer, serverUrl: string | undefined) =>
@@ -137,6 +159,8 @@ const connect = async (
   await persistCloudProviderEnabled(envConfig, 'webdav', true, (settings) => ({
     ...settings,
     libraryId: relation.libraryId,
+    // Devices of the library this one just left are no part of the new one.
+    ...(!relation.same && !relation.fresh ? { libraryPeers: [], libraryForgotten: [] } : {}),
     webdav: {
       ...buildWebDAVConnectSettings(
         settings.webdav,
@@ -243,6 +267,59 @@ export const isVpnUrl = (url: string): boolean => {
 };
 
 /**
+ * A numeric VPN address. A name is not enough: Tailscale names can be made
+ * public, and a password must not follow a name the person never saw.
+ */
+export const isVpnAddress = (url: string): boolean => {
+  try {
+    const host = new URL(url).hostname.replace(/^\[|\]$/g, '').toLowerCase();
+    return !host.endsWith('.ts.net') && isVpnUrl(url);
+  } catch {
+    return false;
+  }
+};
+
+/** Let a device that was learned through another sync with this one. */
+export const approvePeer = async (envConfig: EnvConfigType, id: string) => {
+  const { settings, setSettings, saveSettings } = useSettingsStore.getState();
+  const next = {
+    ...settings,
+    libraryPeers: (settings.libraryPeers ?? []).map((p) =>
+      p.id === id ? { ...p, approved: true } : p,
+    ),
+  };
+  setSettings(next);
+  await saveSettings(envConfig, next);
+};
+
+/**
+ * Take on another library's id while this device keeps serving its own copy.
+ * The copy becomes one of the new library, and nothing from before is applied
+ * (see `ignoreDeletionsBefore`). A no-op for the library this device is in.
+ */
+const adoptLibrary = async (envConfig: EnvConfigType, libraryId: string) => {
+  const current = useSettingsStore.getState().settings;
+  if (current.libraryId === libraryId) return;
+  const own = current.webdav;
+  if (own && isOwnServer(own.serverUrl)) {
+    const config = { serverUrl: own.serverUrl, username: own.username, password: own.password };
+    // Nothing of the old library stays on the served copy: its deletions would
+    // reach devices of the new one, which have no cutoff for them. It is rebuilt
+    // from this device's library by the next pass.
+    await deleteDirectory(config, '/Readest').catch(() => {});
+    await writeServerLibraryId(config, libraryId);
+  }
+  await forgetServerCopies(envConfig);
+  await persistCloudProviderEnabled(envConfig, 'webdav', true, (settings) => ({
+    ...settings,
+    libraryId,
+    libraryPeers: [],
+    libraryForgotten: [],
+    webdav: { ...settings.webdav, ignoreDeletionsBefore: Date.now() },
+  }));
+};
+
+/**
  * Connect to the first of the code's addresses that answers. An `automatic`
  * switch (the device in use has gone away) stays on VPN addresses, so a password
  * is never offered to whatever holds an address on some other network, leaves a
@@ -251,7 +328,7 @@ export const isVpnUrl = (url: string): boolean => {
 export const joinDevice = async (
   envConfig: EnvConfigType,
   pairing: Pairing,
-  options: { automatic?: boolean } = {},
+  options: { automatic?: boolean; keepHosting?: boolean; existing?: boolean } = {},
 ): Promise<JoinResult> => {
   let wrongPassword = false;
   for (const serverUrl of pairing.urls) {
@@ -264,10 +341,22 @@ export const joinDevice = async (
         const server = await readServerLibraryId(config).catch(() => null);
         if (!device || server !== device) continue;
       }
-      await connect(envConfig, serverUrl, pairing, { automatic: options.automatic });
-      await rememberPeer(envConfig, {
+      const ordered = {
         ...pairing,
         urls: [serverUrl, ...pairing.urls.filter((u) => u !== serverUrl)],
+      };
+      if (options.keepHosting) {
+        // This device keeps its own server and syncs with the other one on the side.
+        const theirs = await readServerLibraryId(config).catch(() => null);
+        if (!theirs) continue;
+        await adoptLibrary(envConfig, theirs);
+        await rememberPeer(envConfig, ordered, { existing: options.existing });
+        return { success: true, serverUrl };
+      }
+      await connect(envConfig, serverUrl, pairing, { automatic: options.automatic });
+      await rememberPeer(envConfig, ordered, {
+        automatic: options.automatic,
+        existing: options.existing,
       });
       return { success: true, serverUrl };
     }

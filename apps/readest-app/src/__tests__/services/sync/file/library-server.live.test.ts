@@ -219,4 +219,94 @@ describe.skipIf(!url)('the built-in library server', () => {
     expect(await provider.head('/cut.bin')).toBeNull();
     expect((await provider.list('/')).map((e) => e.name)).not.toContain('cut.bin');
   });
+
+  test('a conditional write is refused when the file changed, and only one of two racing writers wins', async () => {
+    const provider = createWebDAVProvider(settings(), { conditionalWrites: true });
+    await provider.ensureDir(['/cond-test']);
+    const path = '/cond-test/library.json';
+    await provider.writeText(path, '{"v":0}');
+    const read = (await provider.head(path))!.etag!;
+
+    // The version that was read is replaced.
+    await provider.writeText(path, '{"v":1}', undefined, { ifMatch: read });
+    // The same ETag again is now stale.
+    await expect(
+      provider.writeText(path, '{"v":2}', undefined, { ifMatch: read }),
+    ).rejects.toMatchObject({ code: 'PRECONDITION', status: 412 });
+    expect(await provider.readText(path)).toBe('{"v":1}');
+
+    // Two writers that both read the same version: exactly one gets in.
+    const current = (await provider.head(path))!.etag!;
+    const outcomes = await Promise.allSettled(
+      ['a', 'b', 'c', 'd'].map((who) =>
+        provider.writeText(path, JSON.stringify({ who }), undefined, { ifMatch: current }),
+      ),
+    );
+    expect(outcomes.filter((o) => o.status === 'fulfilled')).toHaveLength(1);
+    expect(outcomes.filter((o) => o.status === 'rejected')).toHaveLength(3);
+
+    // A server that is not one of this app's devices is never sent the header.
+    const plain = createWebDAVProvider(settings());
+    await plain.writeText(path, '{"plain":true}', undefined, { ifMatch: '"stale"' });
+    expect(await plain.readText(path)).toBe('{"plain":true}');
+
+    // Nothing to compare with: a missing file is not "unchanged".
+    await expect(
+      provider.writeText('/cond-test/none.json', '{}', undefined, { ifMatch: '"x"' }),
+    ).rejects.toMatchObject({ code: 'PRECONDITION' });
+    await provider.deleteDir('/cond-test');
+  });
+
+  test('two devices syncing this server at the same moment lose nothing', async () => {
+    const provider = () => createWebDAVProvider(settings(), { conditionalWrites: true });
+    const device = (hash: string, title: string) => {
+      const mine = { ...book({ hash, title, sourceTitle: title }), updatedAt: 200 };
+      const engine = new FileSyncEngine(provider(), store(true));
+      return () =>
+        engine.syncLibrary([mine], {
+          strategy: 'silent',
+          syncBooks: true,
+          fullSync: false,
+          concurrency: 2,
+          deviceId: `device-${hash}`,
+        });
+    };
+    const runs = [
+      device('race0001', 'One'),
+      device('race0002', 'Two'),
+      device('race0003', 'Three'),
+    ];
+    // Conflicts are refused, then each runs again, as a pass does.
+    const first = await Promise.all(runs.map((run) => run()));
+    for (let i = 0; i < runs.length; i++) {
+      if (first[i]!.indexConflict) await runs[i]!();
+    }
+    await runs[0]!();
+    const index = JSON.parse((await provider().readText('/Readest/library.json'))!);
+    const titles = index.books.map((b: Book) => b.title);
+    for (const title of ['One', 'Two', 'Three']) expect(titles).toContain(title);
+  });
+
+  test('device entries are written, listed and read back through the real server', async () => {
+    const { parseMeshEntry, serializeMeshEntry, MESH_DIR, meshEntryPath } = await import(
+      '@/services/sync/host/meshEntry'
+    );
+    const { listDirectory, getFile, putFile, ensureDirectory } = await import(
+      '@/services/sync/providers/webdav/client'
+    );
+    const config = { serverUrl: url!, username: 'bookcubby', password };
+    const entry = {
+      id: 'device-live-0001',
+      name: 'Live “device” 100%',
+      urls: ['http://100.64.0.5:47321'],
+      username: 'bookcubby',
+      password: 'live-password-123',
+      updatedAt: 42,
+    };
+    await ensureDirectory(config, ['/Readest', MESH_DIR]);
+    await putFile(config, meshEntryPath(entry.id), serializeMeshEntry(entry));
+    const names = (await listDirectory(config, MESH_DIR)).map((e) => e.name);
+    expect(names).toContain('device-live-0001.json');
+    expect(parseMeshEntry(await getFile(config, meshEntryPath(entry.id)))).toEqual(entry);
+  });
 });

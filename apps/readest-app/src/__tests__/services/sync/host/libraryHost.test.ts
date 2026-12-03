@@ -17,6 +17,10 @@ vi.mock('@/services/sync/providers/webdav/client', () => ({
   putFile: async (config: { serverUrl: string }, path: string, body: string) =>
     void serverFiles.set(config.serverUrl + path, body),
   ensureDirectory: async () => {},
+  deleteDirectory: async (config: { serverUrl: string }, path: string) => {
+    for (const key of [...serverFiles.keys()])
+      if (key.startsWith(`${config.serverUrl}${path}/`)) serverFiles.delete(key);
+  },
 }));
 vi.mock('@/services/localsend/devicePrefs', () => ({ getLocalSendAlias: () => 'Test device' }));
 vi.mock('@/services/sync/cloudSyncActivation', () => ({
@@ -339,5 +343,227 @@ describe('hosting', () => {
     await expect(host.startHosting(env, { allowLan: false })).rejects.toThrow('already in use');
     expect(settings['libraryHost']).toBeUndefined();
     expect(persisted).toEqual([]);
+  });
+});
+
+describe('syncing with several devices at once', () => {
+  const OWN = 'http://127.0.0.1:47321';
+  const hosting = (libraryId = 'library-0001') => {
+    settings = {
+      libraryId,
+      libraryHost: {
+        enabled: true,
+        deviceId: 'device-a-0001',
+        password: 'pw',
+        port: 47321,
+        allowLan: false,
+      },
+      webdav: { enabled: true, serverUrl: OWN, username: 'bookcubby', password: 'pw' },
+      libraryPeers: [],
+    };
+  };
+
+  test('a device that is serving keeps its own connection when it joins another', async () => {
+    hosting();
+    serverFiles.set(
+      'http://100.64.0.2:47321/Readest/library-id.json',
+      JSON.stringify({ id: 'library-0001' }),
+    );
+    checkConnection.mockResolvedValue({ success: true });
+
+    const result = await host.joinDevice(
+      env,
+      { ...pairing, deviceId: 'device-b-0002', name: 'Tablet' },
+      { keepHosting: true },
+    );
+
+    expect(result.success).toBe(true);
+    const next = settings as {
+      webdav: { serverUrl: string };
+      libraryPeers: { id: string; source: string }[];
+    };
+    expect(next.webdav.serverUrl).toBe(OWN);
+    expect(next.libraryPeers).toMatchObject([{ id: 'device-b-0002', source: 'code' }]);
+    expect(persisted).toHaveLength(0);
+    expect(forgetServerCopies).not.toHaveBeenCalled();
+  });
+
+  test('joining a different library moves this device and its own copy to it, and drops the old devices', async () => {
+    hosting('library-0001');
+    (settings as { libraryPeers: unknown[] }).libraryPeers = [
+      {
+        id: 'device-z-0009',
+        name: 'Old',
+        urls: ['http://100.64.0.9:47321'],
+        username: 'b',
+        password: 'p',
+        addedAt: 1,
+      },
+    ];
+    serverFiles.set(
+      'http://100.64.0.2:47321/Readest/library-id.json',
+      JSON.stringify({ id: 'library-0002' }),
+    );
+    serverFiles.set(`${OWN}/Readest/library.json`, '{"old":"tombstones"}');
+    checkConnection.mockResolvedValue({ success: true });
+
+    await host.joinDevice(env, { ...pairing, deviceId: 'device-b-0002' }, { keepHosting: true });
+
+    const next = settings as {
+      libraryId: string;
+      libraryPeers: { id: string }[];
+      webdav: { ignoreDeletionsBefore?: number };
+    };
+    expect(next.libraryId).toBe('library-0002');
+    expect(next.libraryPeers.map((p) => p.id)).toEqual(['device-b-0002']);
+    expect(next.webdav.ignoreDeletionsBefore).toEqual(expect.any(Number));
+    expect(JSON.parse(serverFiles.get(`${OWN}/Readest/library-id.json`)!)).toEqual({
+      id: 'library-0002',
+    });
+    // Nothing of the old library stays on the served copy.
+    expect(serverFiles.has(`${OWN}/Readest/library.json`)).toBe(false);
+    expect(forgetServerCopies).toHaveBeenCalledTimes(1);
+  });
+
+  test('a server with no library of its own is not joined while serving', async () => {
+    hosting();
+    checkConnection.mockResolvedValue({ success: true });
+    const result = await host.joinDevice(env, pairing, { keepHosting: true });
+    expect(result).toEqual({ success: false, reason: 'unreachable' });
+  });
+
+  test('forgetting a device keeps it off the list, until its code is entered again', async () => {
+    hosting();
+    (settings as { libraryPeers: unknown[] }).libraryPeers = [
+      {
+        id: 'device-b-0002',
+        name: 'Tablet',
+        urls: ['http://100.64.0.2:47321'],
+        username: 'b',
+        password: 'p',
+        addedAt: 1,
+      },
+    ];
+    await host.forgetPeer(env, 'device-b-0002');
+    let next = settings as { libraryPeers: unknown[]; libraryForgotten: string[] };
+    expect(next.libraryPeers).toEqual([]);
+    expect(next.libraryForgotten).toEqual(['device-b-0002']);
+
+    serverFiles.set(
+      'http://100.64.0.2:47321/Readest/library-id.json',
+      JSON.stringify({ id: 'library-0001' }),
+    );
+    checkConnection.mockResolvedValue({ success: true });
+    await host.joinDevice(env, { ...pairing, deviceId: 'device-b-0002' }, { keepHosting: true });
+    next = settings as { libraryPeers: unknown[]; libraryForgotten: string[] };
+    expect(next.libraryForgotten).toEqual([]);
+    expect(next.libraryPeers).toHaveLength(1);
+  });
+
+  test('an automatic switch keeps what is known about a device found through another', async () => {
+    settings = {
+      libraryId: 'library-0001',
+      webdav: { enabled: true, serverUrl: 'http://100.64.0.9:47321' },
+      libraryPeers: [
+        {
+          id: 'device-b-0002',
+          name: 'Tablet',
+          urls: ['http://100.64.0.2:47321', 'http://192.168.9.9:47321'],
+          username: 'b',
+          password: 'p',
+          addedAt: 7,
+          source: 'gossip',
+        },
+      ],
+    };
+    serverFiles.set(
+      'http://100.64.0.2:47321/Readest/library-id.json',
+      JSON.stringify({ id: 'library-0001' }),
+    );
+    checkConnection.mockResolvedValue({ success: true });
+
+    await host.joinDevice(
+      env,
+      {
+        urls: ['http://100.64.0.2:47321'],
+        username: 'b',
+        password: 'p',
+        deviceId: 'device-b-0002',
+      },
+      { automatic: true },
+    );
+
+    const next = settings as { libraryPeers: { source: string; addedAt: number }[] };
+    expect(next.libraryPeers[0]).toMatchObject({ source: 'gossip', addedAt: 7 });
+  });
+
+  test('choosing a device found through another approves it, and keeps it a found device', async () => {
+    settings = {
+      libraryId: 'library-0001',
+      webdav: { enabled: true, serverUrl: 'http://100.64.0.9:47321' },
+      libraryPeers: [
+        {
+          id: 'device-b-0002',
+          name: 'Tablet',
+          urls: ['http://100.64.0.2:47321'],
+          username: 'b',
+          password: 'p',
+          addedAt: 7,
+          source: 'gossip',
+          approved: false,
+          updatedAt: 5,
+        },
+      ],
+    };
+    serverFiles.set(
+      'http://100.64.0.2:47321/Readest/library-id.json',
+      JSON.stringify({ id: 'library-0001' }),
+    );
+    checkConnection.mockResolvedValue({ success: true });
+
+    await host.joinDevice(
+      env,
+      {
+        urls: ['http://100.64.0.2:47321'],
+        username: 'b',
+        password: 'p',
+        deviceId: 'device-b-0002',
+      },
+      { existing: true },
+    );
+
+    const next = settings as {
+      libraryPeers: { source: string; approved: boolean; updatedAt: number }[];
+    };
+    expect(next.libraryPeers[0]).toMatchObject({ source: 'gossip', approved: true, updatedAt: 5 });
+  });
+
+  test('approving a device found through another allows it', async () => {
+    settings = {
+      libraryPeers: [
+        {
+          id: 'device-b-0002',
+          name: 'T',
+          urls: ['http://100.64.0.2:1'],
+          username: 'b',
+          password: 'p',
+          addedAt: 1,
+          source: 'gossip',
+          approved: false,
+        },
+      ],
+    };
+    await host.approvePeer(env, 'device-b-0002');
+    expect((settings as { libraryPeers: { approved: boolean }[] }).libraryPeers[0]!.approved).toBe(
+      true,
+    );
+  });
+
+  test('only numeric VPN addresses count for a device found through another', () => {
+    expect(host.isVpnAddress('http://100.64.1.2:47321')).toBe(true);
+    expect(host.isVpnAddress('http://[fd7a:115c:a1e0::1]:47321')).toBe(true);
+    expect(host.isVpnAddress('https://anyone.tail1234.ts.net')).toBe(false);
+    expect(host.isVpnAddress('http://100.64.evil.com')).toBe(false);
+    expect(host.isVpnAddress('http://192.168.1.2:47321')).toBe(false);
   });
 });

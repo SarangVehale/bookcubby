@@ -15,6 +15,7 @@ import { takePendingPairing } from '@/services/sync/host/pendingPairing';
 import {
   getHostStatus,
   hostPairingCode,
+  approvePeer,
   forgetPeer,
   isOwnServer,
   isPeerUrl,
@@ -23,10 +24,10 @@ import {
   reachableUrls,
   startHosting,
   stopHosting,
-  stopServingOnly,
   type HostStatus,
 } from '@/services/sync/host/libraryHost';
 import { BoxedList, SettingsSwitchRow } from '../primitives';
+import type { LibraryPeer } from '@/types/settings';
 import QRCode from './QRCode';
 
 const buttonClass = clsx(
@@ -93,7 +94,10 @@ const DeviceSyncForm: React.FC = () => {
 
   // The library's own sync waits for the library to change, or for sync to be
   // switched on. Moving between servers with it already on is neither.
-  const syncNow = () => void runFileLibrarySyncPass(envConfig, _);
+  const syncNow = () => {
+    void import('@/services/sync/host/mesh').then((m) => m.resetMeshBackoff());
+    void runFileLibrarySyncPass(envConfig, _);
+  };
 
   const start = (options: { allowLan: boolean; newPassword?: boolean }) =>
     run(async () => {
@@ -138,10 +142,11 @@ const DeviceSyncForm: React.FC = () => {
     }
     if (!(await mayReplaceServer())) return;
     await run(async () => {
-      const result = await joinDevice(envConfig, pairing);
+      // A device that is serving keeps serving: it syncs with the other one on the side.
+      const result = await joinDevice(envConfig, pairing, {
+        keepHosting: !!host?.enabled,
+      });
       if (result.success) {
-        // A device cannot serve its own library and follow another at once.
-        if (status?.running) setStatus(await stopServingOnly(envConfig));
         setCode('');
         toast('info', _('Connected. Syncing now.'));
         syncNow();
@@ -159,7 +164,27 @@ const DeviceSyncForm: React.FC = () => {
     });
   };
 
-  const peers = settings.libraryPeers ?? [];
+  const peers = (settings.libraryPeers ?? []).filter(
+    (p) => p.id !== host?.deviceId && !(settings.libraryForgotten ?? []).includes(p.id),
+  );
+
+  const waiting = (peer: LibraryPeer) => peer.source === 'gossip' && peer.approved !== true;
+
+  const peerStatus = (peer: LibraryPeer, current: boolean): string => {
+    if (waiting(peer))
+      return _(
+        'Found through another device. Allow it only if it is yours: it will receive this library and this device’s password.',
+      );
+    if (current) return _('Syncing with this one');
+    if (peer.lastError === 'password')
+      return _('Its password changed. Enter its new code under Join another device.');
+    if (peer.lastError === 'other-library') return _('Belongs to a different library');
+    if (peer.lastError === 'unreachable') return _('Not reachable right now');
+    if (peer.lastError) return _('The last sync had problems');
+    if (peer.lastSyncedAt)
+      return _('Synced {{time}}', { time: new Date(peer.lastSyncedAt).toLocaleString() });
+    return peer.source === 'gossip' ? _('Found through another device') : _('Paired');
+  };
 
   /** Use one of the paired devices now; the library is the same on all of them. */
   const handleUsePeer = async (id: string) => {
@@ -167,7 +192,7 @@ const DeviceSyncForm: React.FC = () => {
     if (!peer) return;
     if (!(await mayReplaceServer())) return;
     await run(async () => {
-      const result = await joinDevice(envConfig, peerPairing(peer));
+      const result = await joinDevice(envConfig, peerPairing(peer), { existing: true });
       if (!result.success) {
         toast(
           'error',
@@ -178,14 +203,20 @@ const DeviceSyncForm: React.FC = () => {
         );
         return;
       }
-      if (status?.running) setStatus(await stopServingOnly(envConfig));
       toast('info', _('Now syncing with {{name}}.', { name: peer.name }));
       syncNow();
     });
   };
 
   const handleForgetPeer = async (id: string, name: string) => {
-    if (await confirmed(_('Forget {{name}}? You can pair it again with a new code.', { name }))) {
+    if (
+      await confirmed(
+        _(
+          'Forget {{name}} on this device? It can still sync with any device that knows its password. To lock it out, make a new code on the devices that host.',
+          { name },
+        ),
+      )
+    ) {
       await run(() => forgetPeer(envConfig, id));
     }
   };
@@ -302,7 +333,7 @@ const DeviceSyncForm: React.FC = () => {
           <h3 className='font-semibold'>{_('Your devices')}</h3>
           <p className='text-base-content/70 leading-relaxed'>
             {_(
-              'Each of these keeps its own copy of your library, and they catch up with each other through the device you sync with. Pick any of them, now or later. If the one you use goes away, {{app}} moves to another of them by itself, but only over Tailscale.',
+              'Each of these keeps its own copy of your library. {{app}} syncs with every one it can reach, directly, so a change made on one gets to the rest even when some are switched off. Devices you pair learn about each other through the ones they connect to.',
               { app },
             )}
           </p>
@@ -315,11 +346,21 @@ const DeviceSyncForm: React.FC = () => {
                   <div className='min-w-0'>
                     <div className='truncate font-medium'>{peer.name}</div>
                     <div className='text-base-content/65 text-[0.85em]'>
-                      {current ? _('Syncing with this one') : _('Paired')}
+                      {peerStatus(peer, current)}
                     </div>
                   </div>
                   <div className='flex shrink-0 gap-2'>
-                    {!current && (
+                    {waiting(peer) && (
+                      <button
+                        type='button'
+                        className={clsx(buttonClass, 'btn-primary')}
+                        disabled={busy}
+                        onClick={() => run(() => approvePeer(envConfig, peer.id)).then(syncNow)}
+                      >
+                        {_('Allow')}
+                      </button>
+                    )}
+                    {!current && !host?.enabled && !waiting(peer) && (
                       <button
                         type='button'
                         className={buttonClass}
@@ -349,7 +390,7 @@ const DeviceSyncForm: React.FC = () => {
         <h3 className='font-semibold'>{_('Join another device')}</h3>
         <p className='text-base-content/70 leading-relaxed'>
           {_(
-            'Paste the setup code shown on the device that is the server. Books you deleted before connecting are not removed from the other side.',
+            'Paste the setup code shown on one of your devices that is hosting. You only need one: the rest of your devices are found through it. Books you deleted before connecting are not removed from the other side.',
           )}
         </p>
         <textarea

@@ -19,7 +19,9 @@ use futures_util::StreamExt;
 use http_body_util::combinators::BoxBody;
 use http_body_util::{BodyExt, Empty, Full, StreamBody};
 use hyper::body::{Body, Frame, Incoming};
-use hyper::header::{AUTHORIZATION, CONTENT_LENGTH, CONTENT_TYPE, ETAG, HOST, LAST_MODIFIED};
+use hyper::header::{
+    AUTHORIZATION, CONTENT_LENGTH, CONTENT_TYPE, ETAG, HOST, IF_MATCH, LAST_MODIFIED,
+};
 use hyper::server::conn::http1;
 use hyper::service::service_fn;
 use hyper::{Method, Request, Response, StatusCode};
@@ -34,7 +36,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
-use tokio::sync::{watch, Semaphore};
+use tokio::sync::{watch, Mutex as AsyncMutex, Semaphore};
 
 type ServerBody = BoxBody<Bytes, io::Error>;
 
@@ -61,6 +63,9 @@ struct Shared {
     generations: Mutex<HashMap<PathBuf, u64>>,
     started: u64,
     next_upload: AtomicU64,
+    /// Held while a finished upload is checked against `If-Match` and moved into
+    /// place, so two writers of one file cannot both pass the check.
+    commit: AsyncMutex<()>,
 }
 
 /// A running server. Dropping it stops it.
@@ -178,6 +183,7 @@ pub async fn start(config: Config, port: u16) -> io::Result<Handle> {
             .map(|d| d.as_nanos() as u64)
             .unwrap_or(0),
         next_upload: AtomicU64::new(0),
+        commit: AsyncMutex::new(()),
     });
     let (stop, stopped) = watch::channel(false);
     let slots = Arc::new(Semaphore::new(MAX_CONNECTIONS));
@@ -400,6 +406,18 @@ async fn handle(shared: &Shared, request: Request<Incoming>) -> Response<ServerB
     }
 }
 
+/// Whether an `If-Match` header allows replacing the file whose current ETag is
+/// `current` (`None` when there is no file). `*` means "any existing file".
+pub fn if_match_allows(header: &str, current: Option<&str>) -> bool {
+    let Some(current) = current else {
+        return false;
+    };
+    header
+        .split(',')
+        .map(str::trim)
+        .any(|wanted| wanted == "*" || wanted == current)
+}
+
 fn etag(shared: &Shared, path: &Path, metadata: &std::fs::Metadata) -> String {
     let generation = shared
         .generations
@@ -507,12 +525,27 @@ async fn put(
     if path.is_dir() {
         return status(StatusCode::METHOD_NOT_ALLOWED);
     }
+    let if_match = request
+        .headers()
+        .get(IF_MATCH)
+        .and_then(|v| v.to_str().ok())
+        .map(str::to_owned);
     let upload = shared.config.staging.join(format!(
         "upload-{}",
         shared.next_upload.fetch_add(1, Ordering::Relaxed)
     ));
     let code = match receive(&upload, request.into_body()).await {
         Ok(()) => {
+            let _commit = shared.commit.lock().await;
+            if let Some(wanted) = &if_match {
+                let current = std::fs::metadata(path)
+                    .ok()
+                    .map(|m| etag(shared, path, &m));
+                if !if_match_allows(wanted, current.as_deref()) {
+                    let _ = tokio::fs::remove_file(&upload).await;
+                    return status(StatusCode::PRECONDITION_FAILED);
+                }
+            }
             let existed = path.exists();
             match tokio::fs::rename(&upload, path).await {
                 Ok(()) => {
@@ -812,6 +845,17 @@ mod tests {
         assert!(!interface_allows("eth0", Network::Vpn, false));
         assert!(interface_allows("wlan0", Network::Lan, false));
         assert!(interface_allows("Tailscale", Network::Vpn, true));
+    }
+
+    #[test]
+    fn if_match_only_replaces_the_version_that_was_read() {
+        assert!(if_match_allows("\"a\"", Some("\"a\"")));
+        assert!(if_match_allows("\"x\", \"a\"", Some("\"a\"")));
+        assert!(if_match_allows("*", Some("\"a\"")));
+        assert!(!if_match_allows("\"b\"", Some("\"a\"")));
+        // A file that was there when read but is gone now, and `*` with no file.
+        assert!(!if_match_allows("\"a\"", None));
+        assert!(!if_match_allows("*", None));
     }
 
     #[test]
