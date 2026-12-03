@@ -90,6 +90,11 @@ class RenderPdfCoverArgs {
 }
 
 @InvokeArg
+class LibraryHostServiceArgs {
+    var enabled: Boolean = false
+}
+
+@InvokeArg
 class MulticastLockArgs {
     var acquire: Boolean = false
 }
@@ -634,6 +639,25 @@ class NativeBridgePlugin(private val activity: Activity): Plugin(activity) {
         pendingInvoke = invoke
         pendingAuthCallbackTarget = callbackTarget
         customTabsIntent.launchUrl(activity, uri)
+    }
+
+    @Command
+    fun set_library_host_service(invoke: Invoke) {
+        val args = invoke.parseArgs(LibraryHostServiceArgs::class.java)
+        try {
+            val intent = Intent(activity.applicationContext, LibraryHostService::class.java)
+            if (args.enabled) {
+                androidx.core.content.ContextCompat.startForegroundService(
+                    activity.applicationContext,
+                    intent,
+                )
+            } else {
+                activity.applicationContext.stopService(intent)
+            }
+            invoke.resolve()
+        } catch (e: Exception) {
+            invoke.reject(e.message ?: "library host service failed")
+        }
     }
 
     @Command

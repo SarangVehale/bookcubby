@@ -359,6 +359,31 @@ describe('hosting', () => {
     expect((settings['libraryHost'] as { name: string }).name).toBe('Kitchen tablet');
   });
 
+  test('keeps the server alive in the background while hosting, and stops that when hosting stops', async () => {
+    invoke.mockImplementation(async (command: string) =>
+      command === 'library_server_new_password' ? 'generated' : status,
+    );
+    const service = () =>
+      invoke.mock.calls
+        .filter(([c]) => c === 'plugin:native-bridge|set_library_host_service')
+        .map(([, args]) => (args as { payload: { enabled: boolean } }).payload.enabled);
+
+    await host.startHosting(env, { allowLan: false });
+    expect(service()).toEqual([true]);
+
+    await host.stopHosting(env);
+    expect(service()).toEqual([true, false]);
+  });
+
+  test('a background service that cannot start does not stop hosting', async () => {
+    invoke.mockImplementation(async (command: string) => {
+      if (command === 'plugin:native-bridge|set_library_host_service') throw new Error('refused');
+      return command === 'library_server_new_password' ? 'generated' : status;
+    });
+    await expect(host.startHosting(env, { allowLan: false })).resolves.toBeDefined();
+    expect((settings['libraryHost'] as { enabled: boolean }).enabled).toBe(true);
+  });
+
   test('saves nothing when the server cannot start', async () => {
     invoke.mockImplementation(async (command: string) => {
       if (command === 'library_server_new_password') return 'generated';

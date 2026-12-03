@@ -78,6 +78,14 @@ impl<R: Runtime> NativeBridge<R> {
         Err(crate::Error::UnsupportedPlatformError)
     }
 
+    pub fn set_library_host_service(
+        &self,
+        _payload: LibraryHostServiceRequest,
+    ) -> crate::Result<()> {
+        // Only Android needs a service to keep serving in the background.
+        Ok(())
+    }
+
     pub fn set_multicast_lock(&self, _payload: MulticastLockRequest) -> crate::Result<()> {
         Err(crate::Error::UnsupportedPlatformError)
     }

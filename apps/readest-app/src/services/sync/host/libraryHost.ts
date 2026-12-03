@@ -34,6 +34,18 @@ export interface HostStatus {
 
 export const getHostStatus = () => invoke<HostStatus>('library_server_status');
 
+/**
+ * On Android, keep the process alive while serving, so the other devices can
+ * still sync when the app is not in front. Other platforms ignore this.
+ */
+const keepServing = async (enabled: boolean): Promise<void> => {
+  try {
+    await invoke('plugin:native-bridge|set_library_host_service', { payload: { enabled } });
+  } catch (error) {
+    console.warn('library host: background service failed', error);
+  }
+};
+
 const startServer = (host: LibraryHostSettings) =>
   invoke<HostStatus>('library_server_start', {
     password: host.password,
@@ -210,6 +222,7 @@ export const startHosting = async (
     allowLan: options.allowLan,
   };
   const status = await startServer(host);
+  void keepServing(true);
   await saveHostSettings(envConfig, host);
   await connect(
     envConfig,
@@ -222,6 +235,7 @@ export const startHosting = async (
 
 export const stopHosting = async (envConfig: EnvConfigType): Promise<HostStatus> => {
   const status = await invoke<HostStatus>('library_server_stop');
+  void keepServing(false);
   const { settings } = useSettingsStore.getState();
   if (settings.libraryHost) {
     await saveHostSettings(envConfig, { ...settings.libraryHost, enabled: false });
@@ -237,8 +251,12 @@ export const restoreHosting = async (settings: SystemSettings): Promise<void> =>
   const host = settings.libraryHost;
   if (!host?.enabled) return;
   // Another window of this app may already be serving.
-  if ((await getHostStatus()).running) return;
+  if ((await getHostStatus()).running) {
+    void keepServing(true);
+    return;
+  }
   await startServer(host);
+  void keepServing(true);
 };
 
 export type JoinResult =
@@ -251,6 +269,7 @@ export type JoinResult =
  */
 export const stopServingOnly = async (envConfig: EnvConfigType): Promise<HostStatus> => {
   const status = await invoke<HostStatus>('library_server_stop');
+  void keepServing(false);
   const { settings } = useSettingsStore.getState();
   if (settings.libraryHost) {
     await saveHostSettings(envConfig, { ...settings.libraryHost, enabled: false });

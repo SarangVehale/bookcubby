@@ -55,6 +55,14 @@ pub(crate) async fn use_background_audio<R: Runtime>(
 }
 
 #[command]
+pub(crate) async fn set_library_host_service<R: Runtime>(
+    app: AppHandle<R>,
+    payload: LibraryHostServiceRequest,
+) -> Result<()> {
+    app.native_bridge().set_library_host_service(payload)
+}
+
+#[command]
 pub(crate) async fn set_multicast_lock<R: Runtime>(
     app: AppHandle<R>,
     payload: MulticastLockRequest,

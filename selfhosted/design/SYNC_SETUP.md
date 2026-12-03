@@ -259,8 +259,10 @@ What was left out on purpose, so the above is not read as more than it is:
   in 100.64.0.0/10) connects them.
 - **Moving a device into a different library** moves its own served copy with it
   and drops its list of devices. Devices that had joined it must join again.
-- **Phones serve only while the app is open.** A foreground service for hosting
-  is not built.
+- **Phones serve in the background through an Android foreground service**
+  (data sync) with a visible notification. Android 15 limits that to six hours
+  in 24, after which it stops until the app is opened again. iPhone and iPad
+  cannot host.
 
 ## Pairing by camera
 

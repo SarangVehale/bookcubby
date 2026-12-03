@@ -5,6 +5,10 @@
   falling back to this file when no match is found.
 -->
 <resources>
+    <string name="library_host_channel">Sharing your library</string>
+    <string name="library_host_title">Sharing your library</string>
+    <string name="library_host_text">Your other devices can sync with this one.</string>
+    <string name="library_host_stop">Stop</string>
     <string name="widget_label">Bookshelf</string>
     <string name="widget_description">Showcase a customizable bookshelf</string>
     <string name="widget_configure_title">Widget settings</string>

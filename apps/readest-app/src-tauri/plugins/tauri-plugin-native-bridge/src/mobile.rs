@@ -77,6 +77,24 @@ impl<R: Runtime> NativeBridge<R> {
 }
 
 impl<R: Runtime> NativeBridge<R> {
+    /// A foreground service keeps the library server alive on Android; other
+    /// platforms keep running without one.
+    pub fn set_library_host_service(&self, payload: LibraryHostServiceRequest) -> crate::Result<()> {
+        #[cfg(target_os = "android")]
+        {
+            self.0
+                .run_mobile_plugin("set_library_host_service", payload)
+                .map_err(Into::into)
+        }
+        #[cfg(not(target_os = "android"))]
+        {
+            let _ = payload;
+            Ok(())
+        }
+    }
+}
+
+impl<R: Runtime> NativeBridge<R> {
     /// The MulticastLock is an Android concept; iOS delivers multicast
     /// without one (entitlements permitting), so this is a no-op there.
     pub fn set_multicast_lock(&self, payload: MulticastLockRequest) -> crate::Result<()> {

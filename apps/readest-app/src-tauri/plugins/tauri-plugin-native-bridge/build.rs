@@ -21,6 +21,7 @@ const COMMANDS: &[&str] = &[
     "get_screen_brightness",
     "set_screen_brightness",
     "set_screen_wake_lock",
+    "set_library_host_service",
     "has_ambient_light_sensor",
     "start_ambient_light_updates",
     "stop_ambient_light_updates",

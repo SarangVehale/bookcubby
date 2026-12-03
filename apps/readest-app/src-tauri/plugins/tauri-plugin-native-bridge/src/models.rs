@@ -80,6 +80,14 @@ pub struct MulticastLockRequest {
     pub acquire: bool,
 }
 
+/// Keep this device serving its library while the app is in the background:
+/// an Android foreground service with a notification the person can see.
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LibraryHostServiceRequest {
+    pub enabled: bool,
+}
+
 /// Which piece of the OS selection UI to gate: "gesture" suppresses the
 /// long-press text-selection gesture (iOS, instant highlight), "menu"
 /// suppresses the floating selection toolbar (Android, #5427).

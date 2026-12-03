@@ -85,12 +85,18 @@ for new apps and updates since 31 August 2026.
     chooses.
   - Content rating questionnaire and target audience.
   - [Foreground service declaration](https://support.google.com/googleplay/android-developer/answer/13392821):
-    type **media playback**, used for read-aloud. Google asks for a
-    description, what happens if it is interrupted, and a **demo video**:
-    record read-aloud continuing with the screen off, with its notification.
-
-Hosting a library on a phone runs only while the app is open and adds no
-background service. Mention it to testers, and answer honestly if asked.
+    two types. **Media playback**, used for read-aloud. **Data sync**, used
+    only while the person has switched on "Let other devices sync with this
+    one": it keeps the built-in library server running so their other devices
+    can sync with the phone, shows a notification with a Stop button, and holds
+    the CPU awake while it runs (released after six hours, and when stopped).
+    Google asks for a description, what happens if it is interrupted (the other
+    devices cannot sync with this phone until the app is opened again), and a
+    **demo video** for each type: for read-aloud, audio continuing with the
+    screen off; for data sync, switching hosting on, leaving the app, and the
+    notification staying. Android 15 limits a data-sync service to six hours in
+    24; the app stops it cleanly at the limit and hosting resumes when the app
+    is next opened.
 
 ## 7. Closed test (usually the slowest part)
 
