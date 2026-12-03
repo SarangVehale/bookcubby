@@ -29,7 +29,7 @@ const SyncSetup: React.FC<SyncSetupProps> = ({ googleAvailable, onChoose }) => {
         <NavigationRow
           icon={RiComputerLine}
           title={_('Your own devices')}
-          status={_('One serves, the others join')}
+          status={_('Every device syncs with the others')}
           onClick={() => onChoose('devices')}
         />
         <NavigationRow

@@ -238,7 +238,7 @@ const DeviceSyncForm: React.FC = () => {
     <div className='space-y-6 px-4'>
       {canHost && (
         <section className='space-y-3'>
-          <h3 className='font-semibold'>{_('Use this device as the server')}</h3>
+          <h3 className='font-semibold'>{_('Let other devices sync with this one')}</h3>
           <p className='text-base-content/70 leading-relaxed'>
             {appService?.isMobileApp
               ? _(
