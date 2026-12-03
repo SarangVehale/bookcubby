@@ -51,7 +51,7 @@ describe('joining a device', () => {
     join();
 
     await waitFor(() => expect(runFileLibrarySyncPass).toHaveBeenCalledTimes(1));
-    expect(ask.mock.calls[0]![0]).toContain('serving its own library');
+    expect(ask.mock.calls[0]![0]).toContain('keep serving');
     // No books would be left behind, so nothing is said about it.
     expect(ask.mock.calls[0]![0]).not.toContain('will not move');
   });

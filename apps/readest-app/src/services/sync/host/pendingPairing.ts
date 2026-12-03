@@ -4,9 +4,17 @@
  * connect anything by itself.
  */
 let pending: string | null = null;
+const listeners = new Set<() => void>();
 
 export const setPendingPairing = (code: string) => {
   pending = code;
+  listeners.forEach((listener) => listener());
+};
+
+/** For a screen that is already open when a link arrives. Returns how to stop listening. */
+export const onPendingPairing = (listener: () => void): (() => void) => {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
 };
 
 /** Returns the waiting code once, then forgets it. */

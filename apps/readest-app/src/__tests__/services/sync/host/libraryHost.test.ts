@@ -334,6 +334,31 @@ describe('hosting', () => {
     expect(persisted.at(-1)!.webdav['serverUrl']).toBe('http://127.0.0.1:47321');
   });
 
+  test('a device keeps its own name, and the generic one is replaced by one that tells devices apart', async () => {
+    invoke.mockImplementation(async (command: string) =>
+      command === 'library_server_new_password' ? 'generated' : status,
+    );
+    settings = {
+      webdav: {},
+      libraryHost: { deviceId: 'abcd1234-0000', name: 'This device', password: 'p', port: 47321 },
+    };
+    await host.startHosting(env, { allowLan: false });
+    // The test alias stands in for a name the person chose.
+    expect((settings['libraryHost'] as { name: string }).name).toBe('Test device');
+
+    settings = {
+      webdav: {},
+      libraryHost: {
+        deviceId: 'abcd1234-0000',
+        name: 'Kitchen tablet',
+        password: 'p',
+        port: 47321,
+      },
+    };
+    await host.startHosting(env, { allowLan: false });
+    expect((settings['libraryHost'] as { name: string }).name).toBe('Kitchen tablet');
+  });
+
   test('saves nothing when the server cannot start', async () => {
     invoke.mockImplementation(async (command: string) => {
       if (command === 'library_server_new_password') return 'generated';

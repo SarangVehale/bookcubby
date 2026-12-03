@@ -180,6 +180,16 @@ const connect = async (
   }));
 };
 
+const GENERIC_NAME = 'This device';
+
+/** The name other devices list this one by: the person's own, or one that tells devices apart. */
+const hostName = (previous: LibraryHostSettings | undefined, deviceId: string): string => {
+  if (previous?.name && previous.name !== GENERIC_NAME) return previous.name;
+  const alias = getLocalSendAlias();
+  if (alias && alias !== GENERIC_NAME) return alias;
+  return `Device ${deviceId.slice(0, 4)}`;
+};
+
 /** Start hosting, or restart it with new options, and sync this device with it. */
 export const startHosting = async (
   envConfig: EnvConfigType,
@@ -190,9 +200,10 @@ export const startHosting = async (
     !options.newPassword && previous?.password
       ? previous.password
       : await invoke<string>('library_server_new_password');
+  const deviceId = previous?.deviceId ?? crypto.randomUUID();
   const host: LibraryHostSettings = {
-    deviceId: previous?.deviceId ?? crypto.randomUUID(),
-    name: previous?.name ?? (getLocalSendAlias() || 'This device'),
+    deviceId,
+    name: hostName(previous, deviceId),
     enabled: true,
     password,
     port: previous?.port || DEFAULT_HOST_PORT,

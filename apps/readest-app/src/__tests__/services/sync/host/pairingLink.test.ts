@@ -5,7 +5,11 @@ import {
   pairingLinkFromCode,
   parsePairingLink,
 } from '@/services/sync/host/pairingCode';
-import { setPendingPairing, takePendingPairing } from '@/services/sync/host/pendingPairing';
+import {
+  onPendingPairing,
+  setPendingPairing,
+  takePendingPairing,
+} from '@/services/sync/host/pendingPairing';
 
 const pairing = {
   urls: ['http://100.64.0.9:7421'],
@@ -54,5 +58,19 @@ describe('pairing links', () => {
     setPendingPairing(code);
     expect(takePendingPairing()).toBe(code);
     expect(takePendingPairing()).toBeNull();
+  });
+
+  it('tells a screen that is already open when a link arrives', () => {
+    let seen: string | null = null;
+    const stop = onPendingPairing(() => {
+      seen = takePendingPairing();
+    });
+    setPendingPairing(code);
+    expect(seen).toBe(code);
+    stop();
+    seen = null;
+    setPendingPairing(code);
+    expect(seen).toBeNull();
+    takePendingPairing();
   });
 });

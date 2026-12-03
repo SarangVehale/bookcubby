@@ -221,6 +221,22 @@ Built. What it means, and what it does not:
 - **Books**: a device that does not have a book's file fetches it from whichever
   paired device does.
 
+Tested on two real phones (an Android 10 phone and a newer Android phone, both
+hosting, on one Wi-Fi network with Tailscale on only one of them):
+
+- Pairing by `readest://pair` link filled in the code; Connect joined while
+  still hosting.
+- The second phone learned the first one by itself from its entry file and
+  listed it as "Found through another device" with Allow, as designed.
+- A book whose file only the second phone held was downloaded on the first
+  phone from it (opened at page 1 of 758).
+- Reading position moved from the first phone to the second (page 12 showed as
+  2% on both).
+- Not exercised on the phones: deletion across devices (covered by the
+  three-replica engine tests; not run on real books because the test library
+  was a copy of a real one), a device switched off and back on, and Tailscale
+  between the two phones.
+
 What was left out on purpose, so the above is not read as more than it is:
 
 - **No per-device operation log.** Changes are reconciled by comparing each

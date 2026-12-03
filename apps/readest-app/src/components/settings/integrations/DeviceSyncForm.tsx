@@ -11,7 +11,7 @@ import { eventDispatcher } from '@/utils/event';
 import { getAppDisplayName } from '@/utils/forkBuild';
 import { isTauriAppPlatform } from '@/services/environment';
 import { decodePairingCode, pairingLinkFromCode } from '@/services/sync/host/pairingCode';
-import { takePendingPairing } from '@/services/sync/host/pendingPairing';
+import { onPendingPairing, takePendingPairing } from '@/services/sync/host/pendingPairing';
 import {
   getHostStatus,
   hostPairingCode,
@@ -48,6 +48,16 @@ const DeviceSyncForm: React.FC = () => {
   const [code, setCode] = useState(() => takePendingPairing() ?? '');
   const [busy, setBusy] = useState(false);
 
+  // A link that arrives while this screen is already open.
+  useEffect(
+    () =>
+      onPendingPairing(() => {
+        const waiting = takePendingPairing();
+        if (waiting) setCode(waiting);
+      }),
+    [],
+  );
+
   useEffect(() => {
     if (!canHost) return;
     getHostStatus()
@@ -77,7 +87,9 @@ const DeviceSyncForm: React.FC = () => {
     const webdav = settings.webdav;
     if (!webdav?.enabled || !webdav.serverUrl) return true;
     const question = isOwnServer(webdav.serverUrl)
-      ? _('This device is serving its own library. Stop serving it and join the other device?')
+      ? _(
+          'This device will join the other device’s library and keep serving. Devices that joined this one before may need to join again.',
+        )
       : _('This device now syncs with {{server}}. Replace that connection?', {
           server: webdav.serverUrl,
         });
