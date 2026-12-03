@@ -232,10 +232,20 @@ hosting, on one Wi-Fi network with Tailscale on only one of them):
   phone from it (opened at page 1 of 758).
 - Reading position moved from the first phone to the second (page 12 showed as
   2% on both).
-- Not exercised on the phones: deletion across devices (covered by the
-  three-replica engine tests; not run on real books because the test library
-  was a copy of a real one), a device switched off and back on, and Tailscale
-  between the two phones.
+- A book created on one phone appeared on the other; deleting it on the second
+  removed it from the first and it stayed deleted; a book added on one phone
+  while the other had Wi-Fi switched off reached it after Wi-Fi came back (and
+  the app was brought to the front).
+- With the foreground service, the first phone answered the laptop's requests
+  after six minutes in the background with the screen off (the notification and
+  the CPU wake lock were present on both phones). The second phone could not be
+  reached over Wi-Fi at that point because a VPN app on it was blocking the local
+  network; its server answered correctly through `adb forward`.
+- Android lets only one VPN run at a time. A phone that keeps another VPN on
+  cannot also run Tailscale, and may be unable to reach local addresses. Devices
+  in that situation sync over the local network only when the VPN lets it through.
+- Not exercised on the phones: Tailscale between the two phones, and the
+  six-hour limit of the foreground service on Android 15.
 
 What was left out on purpose, so the above is not read as more than it is:
 
