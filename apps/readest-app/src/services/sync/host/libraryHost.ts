@@ -255,9 +255,18 @@ export const stopHosting = async (envConfig: EnvConfigType): Promise<HostStatus>
 };
 
 /** Restart hosting after the app starts, if it was left on. */
-export const restoreHosting = async (settings: SystemSettings): Promise<void> => {
+export const restoreHosting = async (
+  settings: SystemSettings,
+  store?: { saveSettings: (settings: SystemSettings) => Promise<void> },
+): Promise<void> => {
   const host = settings.libraryHost;
   if (!host?.enabled) return;
+  // A device still carrying the old generic name gets one that tells devices apart.
+  if (store && host.deviceId && host.name === GENERIC_NAME) {
+    const next = { ...settings, libraryHost: { ...host, name: hostName(host, host.deviceId) } };
+    await store.saveSettings(next).catch(() => {});
+    useSettingsStore.getState().setSettings(next);
+  }
   // Another window of this app may already be serving.
   if ((await getHostStatus()).running) {
     void keepServing(true);

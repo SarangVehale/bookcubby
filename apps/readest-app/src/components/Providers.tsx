@@ -192,9 +192,9 @@ const Providers = ({ children }: { children: React.ReactNode }) => {
           onShowPrompt: () => setShowTelemetryConsent(true),
         });
         if (isTauriAppPlatform() && isStandaloneBuild()) {
-          restoreHosting(settings).catch((error) =>
-            console.warn('library host: could not restart', error),
-          );
+          restoreHosting(settings, {
+            saveSettings: (next) => appService.saveSettings(next),
+          }).catch((error) => console.warn('library host: could not restart', error));
         }
         // Consent is final now, so PostHog may start.
         initPostHog();

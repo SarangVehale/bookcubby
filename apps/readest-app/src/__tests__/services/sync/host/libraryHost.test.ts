@@ -714,4 +714,33 @@ describe('syncing with several devices at once', () => {
     await host.setPeerLanTrust(env, 'device-b-0002', true, []);
     expect(first()).toMatchObject({ trustLan: false });
   });
+
+  test('a device still named generically gets a name that tells devices apart when hosting is restored', async () => {
+    invoke.mockImplementation(async () => status);
+    const saved: Record<string, unknown>[] = [];
+    const store = {
+      saveSettings: async (next: unknown) => void saved.push(next as Record<string, unknown>),
+    };
+    const generic = {
+      libraryHost: {
+        enabled: true,
+        deviceId: 'abcd1234-0000',
+        name: 'This device',
+        password: 'p',
+        port: 47321,
+      },
+    };
+    settings = generic;
+    await host.restoreHosting(generic as never, store);
+    expect(saved).toHaveLength(1);
+    expect((saved[0]!['libraryHost'] as { name: string }).name).toMatch(
+      /^(Test device|Device abcd)$/,
+    );
+
+    saved.length = 0;
+    const named = { libraryHost: { ...generic.libraryHost, name: 'Kitchen tablet' } };
+    settings = named;
+    await host.restoreHosting(named as never, store);
+    expect(saved).toHaveLength(0);
+  });
 });
