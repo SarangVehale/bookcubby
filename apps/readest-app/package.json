@@ -266,7 +266,7 @@
     "postcss-cli": "^11.0.0",
     "postcss-nested": "^7.0.2",
     "raw-loader": "^4.0.2",
-    "react-server-dom-webpack": "^19.2.8",
+    "react-server-dom-webpack": "^19.2.9",
     "serwist": "^9.3.0",
     "tailwindcss": "^4.3.3",
     "tsx": "4.21.0",
