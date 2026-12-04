@@ -35,6 +35,15 @@
             android:exported="false"
             android:process=":restart"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <provider
+            android:name="com.readest.native_bridge.RestartFileProvider"
+            android:authorities="${applicationId}.restartfiles"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/restart_file_paths" />
+        </provider>
         <!-- Receives the EXTRA_CHOSEN_COMPONENT callback from the
              browser-excluding dictionary chooser so the user's pick is
              remembered and launched directly on subsequent lookups. -->
