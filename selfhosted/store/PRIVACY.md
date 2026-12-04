@@ -42,7 +42,7 @@ of it passes through any server of ours.
 **Free Library.** Opening "Free Library" from the menu loads cover pictures from
 Project Gutenberg's official mirrors (gutenberg.pglaf.org, aleph.pglaf.org), and a
 book is downloaded from them when you tap Add. Some books come instead from where
-their authors or publishers give them away (for example openstax.org, github.com,
+their authors or publishers give them away (for example craphound.com,
 archive.org); that site is contacted only when you tap Add. Nothing is contacted if
 you never open it, and nothing about you is sent beyond what any web request carries.
 

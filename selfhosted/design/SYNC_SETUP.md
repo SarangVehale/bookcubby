@@ -326,12 +326,12 @@ What was left out on purpose, so the above is not read as more than it is:
   (Open / Quit). macOS already keeps running with its window closed. On Linux the
   runtime offers no tray, so closing the window stops sharing.
 
-- **Free Library** (menu → Free Library): 76 free books across 15 subjects. Most are
-  public-domain books from Project Gutenberg's mirrors (ids checked against the
-  mirrors, fallback between them, a lighter edition for the huge illustrated ones);
-  13 are books their authors or publishers give away (textbooks, programming,
-  a grammar guide, a novel, a comic), fetched from where they publish them, with
-  the licence and size shown. Those links can move; a failed one offers another try.
+- **Free Library** (menu → Free Library): 75 free books across 21 genres, no
+  textbooks. Nearly all are public-domain books from Project Gutenberg's mirrors
+  (ids checked against the mirrors, fallback between them, a lighter edition for the
+  huge illustrated ones); three are given away by their authors and fetched from
+  where they publish them, with the licence and size shown. Those links can move; a
+  failed one offers another try.
 - **Automatic backups**: a daily zip to a folder the person chooses (computers and
   Android), the newest 3 to 30 kept, written under a temporary name and renamed only
   when complete; failure is reported once and retried next start. Not on iPhone,

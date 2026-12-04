@@ -73,9 +73,9 @@ describe('Free Library', () => {
 
   it('lists one subject when asked, with the licence of books from elsewhere', () => {
     render(<PopularClassics />);
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'Programming' } });
-    expect(screen.getByText('Pro Git')).toBeTruthy();
-    expect(screen.getByText(/CC BY-NC-SA 3.0/)).toBeTruthy();
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'Self-help' } });
+    expect(screen.getByText('Focus')).toBeTruthy();
+    expect(screen.getByText(/Uncopyrighted/)).toBeTruthy();
     expect(screen.queryByText('Frankenstein')).toBeNull();
   });
 
