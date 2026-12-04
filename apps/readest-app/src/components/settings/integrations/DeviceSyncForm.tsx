@@ -16,6 +16,8 @@ import {
   getHostStatus,
   hostPairingCode,
   approvePeer,
+  sharedLanPrefixes,
+  setPeerLanTrust,
   forgetPeer,
   isOwnServer,
   isPeerUrl,
@@ -28,7 +30,16 @@ import {
 } from '@/services/sync/host/libraryHost';
 import { BoxedList, SettingsSwitchRow } from '../primitives';
 import type { LibraryPeer } from '@/types/settings';
+import { diagnoseSync, HEALTH_CHECKLIST, type HealthLevel } from '@/services/sync/host/health';
+import { formatBytes } from '@/utils/book';
 import QRCode from './QRCode';
+
+const DOT: Record<HealthLevel, string> = {
+  ok: 'bg-success',
+  info: 'bg-info',
+  warning: 'bg-warning',
+  problem: 'bg-error',
+};
 
 const buttonClass = clsx(
   'btn btn-sm eink-bordered h-10 min-h-10 rounded-lg px-4 text-sm font-medium normal-case',
@@ -176,6 +187,21 @@ const DeviceSyncForm: React.FC = () => {
     });
   };
 
+  /** Look again now: refresh whether this device is sharing, and run a sync pass. */
+  const checkNow = () =>
+    run(async () => {
+      if (canHost) setStatus(await getHostStatus().catch(() => null));
+      syncNow();
+    });
+
+  const rules = settings.storageRules ?? { enabled: false, keepRecent: 10 };
+  const saveRules = async (next: { enabled: boolean; keepRecent: number }) => {
+    const { settings: current, setSettings: set, saveSettings: save } = useSettingsStore.getState();
+    const merged = { ...current, storageRules: next };
+    set(merged);
+    await save(envConfig, merged);
+  };
+
   const peers = (settings.libraryPeers ?? []).filter(
     (p) => p.id !== host?.deviceId && !(settings.libraryForgotten ?? []).includes(p.id),
   );
@@ -183,10 +209,14 @@ const DeviceSyncForm: React.FC = () => {
   const waiting = (peer: LibraryPeer) => peer.source === 'gossip' && peer.approved !== true;
 
   const peerStatus = (peer: LibraryPeer, current: boolean): string => {
-    if (waiting(peer))
-      return _(
+    if (waiting(peer)) {
+      const base = _(
         'Found through another device. Allow it only if it is yours: it will receive this library and this device’s password.',
       );
+      return sharedLanPrefixes(peer.lanUrls, status?.addresses ?? []).length > 0
+        ? `${base} ${_('“Also on Wi-Fi” sends that password over this network without encryption, and to anyone who uses the same addresses on another network (a café or hotel). Use it only at home.')}`
+        : base;
+    }
     if (current) return _('Syncing with this one');
     if (peer.lastError === 'password')
       return _('Its password changed. Enter its new code under Join another device.');
@@ -196,6 +226,15 @@ const DeviceSyncForm: React.FC = () => {
     if (peer.lastSyncedAt)
       return _('Synced {{time}}', { time: new Date(peer.lastSyncedAt).toLocaleString() });
     return peer.source === 'gossip' ? _('Found through another device') : _('Paired');
+  };
+
+  /** What a device says it holds, when it has said. */
+  const peerHolds = (peer: LibraryPeer): string | null => {
+    if (peer.held === undefined) return null;
+    return _('{{count}} books on it, {{size}}', {
+      count: peer.held,
+      size: formatBytes(peer.bytes ?? 0),
+    });
   };
 
   /** Use one of the paired devices now; the library is the same on all of them. */
@@ -342,6 +381,67 @@ const DeviceSyncForm: React.FC = () => {
 
       {peers.length > 0 && (
         <section className='space-y-3'>
+          <h3 className='font-semibold'>{_('Free space on this device')}</h3>
+          <p className='text-base-content/70 leading-relaxed'>
+            {_(
+              'Keep only the books you read most recently on this device. The others stay in your library and download again from another of your devices when you open them. A file is only removed when another device has been checked just now to hold the same file.',
+            )}
+          </p>
+          <BoxedList innerClassName='pe-4'>
+            <SettingsSwitchRow
+              label={_('Free space automatically')}
+              checked={rules.enabled}
+              onChange={() => void saveRules({ ...rules, enabled: !rules.enabled })}
+            />
+            {rules.enabled && (
+              <div className='flex items-center justify-between gap-2 py-3'>
+                <span>{_('Books to keep')}</span>
+                <select
+                  className='select select-bordered select-sm eink-bordered'
+                  aria-label={_('Books to keep')}
+                  value={rules.keepRecent}
+                  onChange={(e) => void saveRules({ ...rules, keepRecent: Number(e.target.value) })}
+                >
+                  {[5, 10, 20, 50, 100].map((n) => (
+                    <option key={n} value={n}>
+                      {n}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </BoxedList>
+        </section>
+      )}
+
+      <section className='space-y-3'>
+        <h3 className='font-semibold'>{_('Sync health')}</h3>
+        <ul className='space-y-2'>
+          {diagnoseSync({ settings, hostStatus: status, canHost }).map((item) => (
+            <li key={item.id} className='flex items-start gap-2 leading-relaxed'>
+              <span
+                aria-hidden
+                className={clsx('mt-[0.45em] h-2 w-2 shrink-0 rounded-full', DOT[item.level])}
+              />
+              <span>{_(item.text, item.params)}</span>
+            </li>
+          ))}
+        </ul>
+        <details className='text-base-content/80 text-[0.9em]'>
+          <summary className='cursor-pointer'>{_('A device does not show up?')}</summary>
+          <ul className='ms-4 mt-2 list-disc space-y-1 leading-relaxed'>
+            {HEALTH_CHECKLIST.map((line) => (
+              <li key={line}>{_(line)}</li>
+            ))}
+          </ul>
+        </details>
+        <button type='button' className={buttonClass} disabled={busy} onClick={checkNow}>
+          {_('Check now')}
+        </button>
+      </section>
+
+      {peers.length > 0 && (
+        <section className='space-y-3'>
           <h3 className='font-semibold'>{_('Your devices')}</h3>
           <p className='text-base-content/70 leading-relaxed'>
             {_(
@@ -360,6 +460,9 @@ const DeviceSyncForm: React.FC = () => {
                     <div className='text-base-content/65 text-[0.85em]'>
                       {peerStatus(peer, current)}
                     </div>
+                    {peerHolds(peer) && (
+                      <div className='text-base-content/65 text-[0.85em]'>{peerHolds(peer)}</div>
+                    )}
                   </div>
                   <div className='flex shrink-0 gap-2'>
                     {waiting(peer) && (
@@ -372,6 +475,62 @@ const DeviceSyncForm: React.FC = () => {
                         {_('Allow')}
                       </button>
                     )}
+                    {waiting(peer) &&
+                      sharedLanPrefixes(peer.lanUrls, status?.addresses ?? []).length > 0 && (
+                        <button
+                          type='button'
+                          className={buttonClass}
+                          disabled={busy}
+                          title={_(
+                            'Also use this device’s Wi-Fi addresses. Only on a network you trust: the connection is not encrypted.',
+                          )}
+                          onClick={() =>
+                            run(() =>
+                              approvePeer(envConfig, peer.id, {
+                                trustLan: true,
+                                lanPrefixes: sharedLanPrefixes(
+                                  peer.lanUrls,
+                                  status?.addresses ?? [],
+                                ),
+                              }),
+                            ).then(syncNow)
+                          }
+                        >
+                          {_('Allow, also on Wi-Fi')}
+                        </button>
+                      )}
+                    {!waiting(peer) && peer.source === 'gossip' && peer.trustLan && (
+                      <button
+                        type='button'
+                        className={buttonClass}
+                        disabled={busy}
+                        onClick={() => run(() => setPeerLanTrust(envConfig, peer.id, false))}
+                      >
+                        {_('Stop using Wi-Fi')}
+                      </button>
+                    )}
+                    {!waiting(peer) &&
+                      peer.source === 'gossip' &&
+                      !peer.trustLan &&
+                      sharedLanPrefixes(peer.lanUrls, status?.addresses ?? []).length > 0 && (
+                        <button
+                          type='button'
+                          className={buttonClass}
+                          disabled={busy}
+                          onClick={() =>
+                            run(() =>
+                              setPeerLanTrust(
+                                envConfig,
+                                peer.id,
+                                true,
+                                sharedLanPrefixes(peer.lanUrls, status?.addresses ?? []),
+                              ),
+                            ).then(syncNow)
+                          }
+                        >
+                          {_('Also use Wi-Fi')}
+                        </button>
+                      )}
                     {!current && !host?.enabled && !waiting(peer) && (
                       <button
                         type='button'

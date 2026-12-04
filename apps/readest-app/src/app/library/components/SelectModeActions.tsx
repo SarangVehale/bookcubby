@@ -10,6 +10,8 @@ import {
   MdWifiTethering,
   MdLabelOutline,
   MdOutlineArchive,
+  MdOutlineDevices,
+  MdOutlineStickyNote2,
 } from 'react-icons/md';
 import { IoShareSocialOutline } from 'react-icons/io5';
 import { LuFolderPlus } from 'react-icons/lu';
@@ -50,6 +52,10 @@ interface SelectModeActionsProps {
   sendNearbyEnabled?: boolean;
   onSendNearby?: () => void;
   onPack?: () => void;
+  // Hidden unless this device has paired devices it can send to.
+  onSendToDevice?: () => void;
+  // Export the selected books' notes and highlights as Markdown and JSON.
+  onExportNotes?: () => void;
   onDelete: () => void;
   onCancel: () => void;
   // Reports the popup's rendered height (including its safe-area padding) so the
@@ -74,6 +80,8 @@ const SelectModeActions: React.FC<SelectModeActionsProps> = ({
   sendNearbyEnabled = false,
   onSendNearby,
   onPack,
+  onSendToDevice,
+  onExportNotes,
   onDelete,
   onCancel,
   onHeightChange,
@@ -207,6 +215,30 @@ const SelectModeActions: React.FC<SelectModeActionsProps> = ({
           >
             <MdWifiTethering />
             <div>{_('Nearby')}</div>
+          </button>
+        )}
+        {onSendToDevice && (
+          <button
+            onClick={onSendToDevice}
+            className={clsx(
+              'flex flex-col items-center justify-center gap-1',
+              (!hasSelection || !hasValidBooks) && 'btn-disabled opacity-50',
+            )}
+          >
+            <MdOutlineDevices />
+            <div>{_('Devices')}</div>
+          </button>
+        )}
+        {onExportNotes && (
+          <button
+            onClick={onExportNotes}
+            className={clsx(
+              'flex flex-col items-center justify-center gap-1',
+              (!hasSelection || !hasValidBooks) && 'btn-disabled opacity-50',
+            )}
+          >
+            <MdOutlineStickyNote2 />
+            <div>{_('Notes')}</div>
           </button>
         )}
         {onPack && (

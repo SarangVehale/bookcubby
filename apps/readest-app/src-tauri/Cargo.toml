@@ -197,6 +197,8 @@ tauri-plugin-window-state = "2"
 discord-rich-presence = "1.0.0"
 
 [target.'cfg(windows)'.dependencies]
+# The tray icon that stays when a sharing computer's window is closed (src/background.rs).
+tauri = { version = "2", default-features = false, features = ["tray-icon"] }
 # Registry reads for the default-browser lookup in the cold-browser
 # OAuth-redirect fallback (see src/spawn_fresh_browser.rs) and the OS build
 # check behind the Windows 10 shadow workaround (see src/lib.rs).

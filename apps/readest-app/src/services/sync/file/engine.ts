@@ -537,6 +537,22 @@ export class FileSyncEngine {
     return true;
   }
 
+  /**
+   * Whether this server holds the same bytes of the book as this device, judged
+   * by the file's size. Any doubt (no size, a failed request, no local file) is
+   * "no": the answer is used to decide a local copy may be freed.
+   */
+  async remoteHoldsBookFile(book: Book): Promise<boolean> {
+    try {
+      const head = await this.provider.head(buildBookFilePath(this.provider.rootPath, book));
+      if (!head || head.size === undefined) return false;
+      const local = await this.store.resolveLocalBookPath(book);
+      return !!local && local.size === head.size && head.size > 0;
+    } catch {
+      return false;
+    }
+  }
+
   /** GET + parse the shared library.json index, or null when absent/malformed. */
   async pullLibraryIndex(): Promise<RemoteLibraryIndex | null> {
     const path = buildLibraryPath(this.provider.rootPath);

@@ -140,6 +140,20 @@ class Device {
     this.held.delete(hash);
   }
 
+  /** Move a book into a shelf (group) or rename its tags, as the library menu does. */
+  regroup(hash: string, groupName: string, at: number, tags: string[] = []) {
+    this.library = this.library.map((b) =>
+      b.hash === hash
+        ? { ...b, groupId: `g-${groupName}`, groupName, groupUpdatedAt: at, tags, updatedAt: at }
+        : b,
+    );
+  }
+
+  shelfOf(hash: string) {
+    const b = this.library.find((x) => x.hash === hash);
+    return { groupName: b?.groupName, tags: b?.tags };
+  }
+
   progress(hash: string, location: string, at: number) {
     this.configs.set(hash, { updatedAt: at, booknotes: [], location } as unknown as BookConfig);
     this.library = this.library.map((b) => (b.hash === hash ? { ...b, updatedAt: at } : b));
@@ -278,6 +292,41 @@ describe('three devices syncing with each other', () => {
         'chapter-9',
       );
     }
+  });
+});
+
+describe('shelves', () => {
+  test('a book moved to a shelf, with its tags, shows there on every device', async () => {
+    const { a, b, c, round } = setup();
+    a.add('hash-aaaa', 'Sorted', 10);
+    await round();
+    await round();
+
+    a.regroup('hash-aaaa', 'Sci-fi', 100, ['space', 'favourite']);
+    await round();
+    await round();
+
+    for (const device of [b, c]) {
+      expect(device.shelfOf('hash-aaaa')).toEqual({
+        groupName: 'Sci-fi',
+        tags: ['space', 'favourite'],
+      });
+    }
+  });
+
+  test('the newest regrouping wins when two devices disagree', async () => {
+    const { a, b, c, round } = setup();
+    a.add('hash-aaaa', 'Sorted', 10);
+    await round();
+    await round();
+
+    a.regroup('hash-aaaa', 'Old shelf', 100);
+    b.regroup('hash-aaaa', 'New shelf', 200);
+    await round();
+    await round();
+    await round();
+
+    for (const device of [a, b, c]) expect(device.shelfOf('hash-aaaa').groupName).toBe('New shelf');
   });
 });
 

@@ -5,7 +5,14 @@ import { useAuth } from '@/context/AuthContext';
 import { useTranslation } from '@/hooks/useTranslation';
 import { StatisticsDb } from '@/services/statistics/statisticsDb';
 import { isSyncCategoryEnabled } from '@/services/sync/syncCategories';
-import { getDailySeconds, getStreaks, toDateKey } from '@/services/statistics/readingStats';
+import {
+  combineDaily,
+  getDailySeconds,
+  getGoalStreaks,
+  getStreaks,
+  toDateKey,
+} from '@/services/statistics/readingStats';
+import { useSettingsStore } from '@/store/settingsStore';
 import { BoxedList, SettingsRow } from '@/components/settings/primitives';
 import { formatDuration } from '@/utils/duration';
 import { getLocale } from '@/utils/misc';
@@ -29,8 +36,9 @@ interface ReadingStats {
 
 const ReadingStatsContent: React.FC = () => {
   const _ = useTranslation();
-  const { appService } = useEnv();
+  const { appService, envConfig } = useEnv();
   const { user } = useAuth();
+  const { settings, setSettings, saveSettings } = useSettingsStore();
   const [stats, setStats] = useState<ReadingStats | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -80,8 +88,19 @@ const ReadingStatsContent: React.FC = () => {
   }
   if (!stats) return null;
 
-  const { daily, totals } = stats;
+  const { totals } = stats;
+  // Reading on the person's other devices counts toward the days and streaks.
+  const others = Object.keys(settings.peerReading ?? {}).length;
+  const daily = combineDaily(stats.daily, settings.peerReading);
   const streaks = getStreaks(daily);
+  const goalMinutes = settings.readingGoalMinutes ?? 0;
+  const goalStreaks = getGoalStreaks(daily, goalMinutes * 60);
+  const todaySeconds = daily.get(toDateKey(new Date())) ?? 0;
+  const setGoal = async (minutes: number) => {
+    const next = { ...settings, readingGoalMinutes: minutes };
+    setSettings(next);
+    await saveSettings(envConfig, next);
+  };
   const time = (seconds: number) => formatDuration(Math.floor(seconds / 60), _);
   const days = (count: number) => _('{{count}} days', { count });
 
@@ -97,6 +116,44 @@ const ReadingStatsContent: React.FC = () => {
         <SettingsRow label={_('Today')}>
           <span className='tabular-nums'>{time(daily.get(toDateKey(new Date())) ?? 0)}</span>
         </SettingsRow>
+        {others > 0 && (
+          <SettingsRow label={_('Other devices')}>
+            <span className='text-base-content/70 text-sm'>
+              {_('Reading on {{count}} other device(s) is included', { count: others })}
+            </span>
+          </SettingsRow>
+        )}
+        <SettingsRow label={_('Daily goal')}>
+          <select
+            className='select select-bordered select-sm eink-bordered'
+            value={goalMinutes}
+            aria-label={_('Daily goal')}
+            onChange={(e) => void setGoal(Number(e.target.value))}
+          >
+            <option value={0}>{_('Off')}</option>
+            {[10, 15, 20, 30, 45, 60, 90, 120].map((m) => (
+              <option key={m} value={m}>
+                {_('{{count}} min', { count: m })}
+              </option>
+            ))}
+          </select>
+        </SettingsRow>
+        {goalMinutes > 0 && (
+          <>
+            <SettingsRow label={_('Goal today')}>
+              <span className='tabular-nums'>
+                {_('{{done}} of {{goal}} min', {
+                  done: Math.floor(todaySeconds / 60),
+                  goal: goalMinutes,
+                })}
+                {todaySeconds >= goalMinutes * 60 ? ' ✓' : ''}
+              </span>
+            </SettingsRow>
+            <SettingsRow label={_('Goal streak')}>
+              <span className='tabular-nums'>{days(goalStreaks.current)}</span>
+            </SettingsRow>
+          </>
+        )}
         <SettingsRow label={_('Current Streak')}>
           <span className='tabular-nums'>{days(streaks.current)}</span>
         </SettingsRow>

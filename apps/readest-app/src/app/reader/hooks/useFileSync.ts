@@ -515,6 +515,32 @@ export const useFileSync = (bookKey: string) => {
       }
     }
 
+    // The person's other devices too: a position read there is found now, not
+    // after the next library pass. Names the device it came from.
+    let handedOffFrom: string | null = null;
+    if (settings.libraryId) {
+      try {
+        const { meshBookEngines } = await import('@/services/sync/host/mesh');
+        for (const { peer, engine } of await meshBookEngines(envConfig)) {
+          try {
+            const before = working;
+            const result = await engine.pullBookConfig(book, working);
+            if (!result.applied || !result.mergedConfig) continue;
+            applied = true;
+            working = result.mergedConfig;
+            if (result.mergedNotes) mergedNotes = result.mergedNotes;
+            if (remoteProgressApplied(before.location, working.location)) {
+              handedOffFrom = peer.name;
+            }
+          } catch (e) {
+            console.warn('file sync: pulling from another device failed', peer.name, e);
+          }
+        }
+      } catch (e) {
+        console.warn('file sync: other devices unavailable', e);
+      }
+    }
+
     if (pulledKinds.length > 0) await updateLastSyncedAt(pulledKinds, Date.now());
     if (!applied) return false;
 
@@ -560,7 +586,9 @@ export const useFileSync = (bookKey: string) => {
         // never lies about what the user is looking at.
         eventDispatcher.dispatch('hint', {
           bookKey,
-          message: _('Reading Progress Synced'),
+          message: handedOffFrom
+            ? _('Continued from {{device}}', { device: handedOffFrom })
+            : _('Reading Progress Synced'),
         });
       }
     }

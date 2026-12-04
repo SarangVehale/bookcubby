@@ -262,8 +262,19 @@ export interface LibraryPeer {
   source?: 'code' | 'gossip';
   /** A device learned through another is never contacted until the user allows it. */
   approved?: boolean;
+  /**
+   * Local-network addresses a device learned through another announced. Kept
+   * unused unless the person chose "also on this Wi-Fi" for that device.
+   */
+  lanUrls?: string[];
+  trustLan?: boolean;
+  /** The home networks (first three parts of an address) the person trusted that device on. */
+  lanPrefixes?: string[];
   /** When the device itself last published these details (its clock). */
   updatedAt?: number;
+  /** What it says it holds: books with a file on it, and their size in bytes. */
+  held?: number;
+  bytes?: number;
   /** The last pass with it: when it finished, and what went wrong (never a password). */
   lastSyncedAt?: number;
   lastError?: string;
@@ -677,6 +688,12 @@ export interface SystemSettings {
   /** Which library this device belongs to; see services/sync/host/libraryIdentity.ts. */
   libraryId?: string;
   libraryPeers?: LibraryPeer[];
+  /** Minutes of reading a day the person aims for. 0 or absent: no goal. */
+  readingGoalMinutes?: number;
+  /** Reading time each other device reported, by day, for combined streaks. Not synced anywhere. */
+  peerReading?: Record<string, { at: number; days: Record<string, number> }>;
+  /** Free room on this device by dropping the files of books read long ago, when another device holds them. */
+  storageRules?: { enabled: boolean; keepRecent: number };
   /** Devices the user removed: other devices' lists must not bring them back. */
   libraryForgotten?: string[];
   googleDrive: GoogleDriveSettings;

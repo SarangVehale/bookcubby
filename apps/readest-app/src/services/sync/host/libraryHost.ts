@@ -39,10 +39,18 @@ export const getHostStatus = () => invoke<HostStatus>('library_server_status');
  * still sync when the app is not in front. Other platforms ignore this.
  */
 const keepServing = async (enabled: boolean): Promise<void> => {
-  try {
-    await invoke('plugin:native-bridge|set_library_host_service', { payload: { enabled } });
-  } catch (error) {
-    console.warn('library host: background service failed', error);
+  // Two independent helpers, so one failing does not stop the other.
+  const attempts: [string, Record<string, unknown>][] = [
+    ['plugin:native-bridge|set_library_host_service', { payload: { enabled } }],
+    // On Windows, a tray icon keeps the app running when its window is closed.
+    ['set_background_hosting', { enabled }],
+  ];
+  for (const [command, args] of attempts) {
+    try {
+      await invoke(command, args);
+    } catch (error) {
+      console.warn('library host: background helper failed', command, error);
+    }
   }
 };
 
@@ -309,13 +317,94 @@ export const isVpnAddress = (url: string): boolean => {
   }
 };
 
-/** Let a device that was learned through another sync with this one. */
-export const approvePeer = async (envConfig: EnvConfigType, id: string) => {
+/** An address on a private network (home Wi-Fi), never a public one. */
+export const isLocalAddress = (url: string): boolean => {
+  try {
+    const host = new URL(url).hostname.replace(/^\[|\]$/g, '').toLowerCase();
+    // A name or a link-local address can be claimed by anyone on a network: not trusted.
+    if (/^f[cd][0-9a-f]{2}:/.test(host) && !host.startsWith('fd7a:115c:a1e0:')) return true;
+    const o = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host)?.slice(1).map(Number);
+    if (!o || o.some((n) => n > 255)) return false;
+    return (
+      o[0] === 10 || (o[0] === 192 && o[1] === 168) || (o[0] === 172 && o[1]! >= 16 && o[1]! <= 31)
+    );
+  } catch {
+    return false;
+  }
+};
+
+/** `192.168.1.` for `http://192.168.1.7:47321`, and `null` for anything that is not a dotted address. */
+export const lanPrefix = (url: string): string | null => {
+  try {
+    const m = /^(\d{1,3}\.\d{1,3}\.\d{1,3})\.\d{1,3}$/.exec(new URL(url).hostname);
+    return m ? `${m[1]}.` : null;
+  } catch {
+    return null;
+  }
+};
+
+/** The home networks this device is on right now that a device's announced addresses are also on. */
+export const sharedLanPrefixes = (
+  peerLanUrls: string[] | undefined,
+  ownAddresses: { ip: string; kind: string }[],
+): string[] => {
+  const mine = new Set(
+    ownAddresses
+      .filter((a) => a.kind === 'lan')
+      .map((a) => lanPrefix(`http://${a.ip}`))
+      .filter((p): p is string => !!p),
+  );
+  const shared = new Set<string>();
+  for (const url of peerLanUrls ?? []) {
+    const prefix = lanPrefix(url);
+    if (prefix && mine.has(prefix)) shared.add(prefix);
+  }
+  return [...shared];
+};
+
+/** Turn Wi-Fi use on or off for a device the person already allowed. */
+export const setPeerLanTrust = async (
+  envConfig: EnvConfigType,
+  id: string,
+  trust: boolean,
+  lanPrefixes: string[] = [],
+) => {
   const { settings, setSettings, saveSettings } = useSettingsStore.getState();
   const next = {
     ...settings,
     libraryPeers: (settings.libraryPeers ?? []).map((p) =>
-      p.id === id ? { ...p, approved: true } : p,
+      p.id === id
+        ? {
+            ...p,
+            trustLan: trust && lanPrefixes.length > 0,
+            lanPrefixes: trust && lanPrefixes.length > 0 ? lanPrefixes : undefined,
+          }
+        : p,
+    ),
+  };
+  setSettings(next);
+  await saveSettings(envConfig, next);
+};
+
+/** Let a device that was learned through another sync with this one. */
+export const approvePeer = async (
+  envConfig: EnvConfigType,
+  id: string,
+  options: { trustLan?: boolean; lanPrefixes?: string[] } = {},
+) => {
+  const { settings, setSettings, saveSettings } = useSettingsStore.getState();
+  const next = {
+    ...settings,
+    libraryPeers: (settings.libraryPeers ?? []).map((p) =>
+      p.id === id
+        ? {
+            ...p,
+            approved: true,
+            // Trusted only on the networks the person was on when they chose it.
+            trustLan: !!options.trustLan && (options.lanPrefixes?.length ?? 0) > 0,
+            lanPrefixes: options.trustLan ? options.lanPrefixes : undefined,
+          }
+        : p,
     ),
   };
   setSettings(next);

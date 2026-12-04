@@ -68,6 +68,7 @@ import { useAuth } from '@/context/AuthContext';
 import GroupingModal from './GroupingModal';
 import TaggingModal from './TaggingModal';
 import SetStatusAlert from './SetStatusAlert';
+import SendToDeviceAlert from './SendToDeviceAlert';
 import { useOpenBook } from '../hooks/useOpenBook';
 import LibrarySearchResults from './LibrarySearchResults';
 
@@ -200,6 +201,7 @@ const Bookshelf: React.FC<BookshelfProps> = ({
   const [bookIdsToDelete, setBookIdsToDelete] = useState<string[]>([]);
   const [showDeleteAlert, setShowDeleteAlert] = useState(false);
   const [showStatusAlert, setShowStatusAlert] = useState(false);
+  const [showSendToDevice, setShowSendToDevice] = useState(false);
   const [showGroupingModal, setShowGroupingModal] = useState(false);
   const [tagBookHashes, setTagBookHashes] = useState<string[] | null>(null);
   const [importBookUrl] = useState(searchParams?.get('url') || '');
@@ -546,6 +548,90 @@ const Bookshelf: React.FC<BookshelfProps> = ({
   const tagSelectedBooks = () => {
     setTagBookHashes(expandBookshelfSelection(getSelectedBooks(), sortedBookshelfItems));
     setShowSelectModeActions(false);
+  };
+
+  /** The person's other devices a book can be sent to. */
+  const sendTargets = (settings.libraryPeers ?? []).filter(
+    (p) =>
+      !!settings.libraryId &&
+      p.id !== settings.libraryHost?.deviceId &&
+      !(settings.libraryForgotten ?? []).includes(p.id) &&
+      (p.source !== 'gossip' || p.approved === true),
+  );
+
+  const sendSelectedToDevice = async (deviceId: string) => {
+    const ids = expandBookshelfSelection(getSelectedBooks(), sortedBookshelfItems);
+    const books = ids
+      .map((id) => filteredBooks.find((book) => book.hash === id))
+      .filter((book): book is Book => !!book);
+    setShowSendToDevice(false);
+    handleSetSelectMode(false);
+    if (books.length === 0) return;
+    const { sendBooksToDevice } = await import('@/services/sync/host/sendToDevice');
+    eventDispatcher.dispatch('toast', {
+      type: 'info',
+      message: _('Sending {{count}} book(s)...', { count: books.length }),
+      timeout: 3000,
+    });
+    const result = await sendBooksToDevice(envConfig, books, deviceId).catch(() => ({
+      ok: false as const,
+      reason: 'unreachable' as const,
+    }));
+    if (!result.ok) {
+      eventDispatcher.dispatch('toast', {
+        type: 'error',
+        message:
+          result.reason === 'password'
+            ? _('That device no longer accepts this one’s password.')
+            : _('Could not reach that device. Check that it is awake with the app open.'),
+        timeout: 5000,
+      });
+      return;
+    }
+    eventDispatcher.dispatch('toast', {
+      type: result.sent > 0 ? 'info' : 'warning',
+      message:
+        result.skipped > 0
+          ? _('Sent {{sent}}; {{skipped}} without a file on this device were left out.', {
+              sent: result.sent,
+              skipped: result.skipped,
+            })
+          : _('Sent {{count}} book(s). They arrive on the other device shortly.', {
+              count: result.sent,
+            }),
+      timeout: 4000,
+    });
+    // Carry the library index across now, so the books are listed over there.
+    void import('@/services/sync/file/runLibrarySync').then((m) =>
+      m.runFileLibrarySyncPass(envConfig, _),
+    );
+  };
+
+  const exportSelectedNotes = async () => {
+    if (!appService) return;
+    const ids = expandBookshelfSelection(getSelectedBooks(), sortedBookshelfItems);
+    const books = ids
+      .map((id) => filteredBooks.find((book) => book.hash === id))
+      .filter((book): book is Book => !!book);
+    if (books.length === 0) return;
+    setShowSelectModeActions(false);
+    handleSetSelectMode(false);
+    const { runNotesExport } = await import('@/services/export/notesExport');
+    await runNotesExport(appService, settings, books, (type, key, params) =>
+      eventDispatcher.dispatch('toast', {
+        type,
+        timeout: 3500,
+        message:
+          key === 'none'
+            ? _('None of the selected books has notes or highlights to export.')
+            : key === 'saved'
+              ? _('Exported notes of {{books}} book(s) to {{filename}}', {
+                  books: params?.books ?? 0,
+                  filename: params?.filename ?? '',
+                })
+              : _('Failed to export notes'),
+      }),
+    );
   };
 
   const showStatusSelection = () => {
@@ -1127,6 +1213,15 @@ const Bookshelf: React.FC<BookshelfProps> = ({
           onDownload={downloadSelectedBooks}
           onSend={sendSelectedBook}
           onPack={handlePackSelectedBooks}
+          onExportNotes={exportSelectedNotes}
+          onSendToDevice={
+            sendTargets.length > 0
+              ? () => {
+                  setShowSelectModeActions(false);
+                  setShowSendToDevice(true);
+                }
+              : undefined
+          }
           onDelete={deleteSelectedBooks}
           onCancel={() => handleSetSelectMode(false)}
         />
@@ -1188,6 +1283,18 @@ const Bookshelf: React.FC<BookshelfProps> = ({
             onConfirmDeviceOnly={confirmDeleteLocalCopies}
           />
         </div>
+      )}
+      {showSendToDevice && (
+        <SendToDeviceAlert
+          selectedCount={getSelectedBooks().length}
+          safeAreaBottom={safeAreaInsets?.bottom || 0}
+          devices={sendTargets.map((p) => ({ id: p.id, name: p.name }))}
+          onCancel={() => {
+            setShowSendToDevice(false);
+            setShowSelectModeActions(true);
+          }}
+          onSend={sendSelectedToDevice}
+        />
       )}
       {showStatusAlert && (
         <SetStatusAlert

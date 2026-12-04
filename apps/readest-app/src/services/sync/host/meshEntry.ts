@@ -26,6 +26,9 @@ export interface MeshEntry {
   password: string;
   /** The publishing device's clock when its details last changed. */
   updatedAt: number;
+  /** Books with a file on that device, and their size in bytes. */
+  held?: number;
+  bytes?: number;
 }
 
 export const meshEntryPath = (id: string) => `${MESH_DIR}/${id}.json`;
@@ -58,7 +61,20 @@ export const parseMeshEntry = (text: string | null, now: number = Date.now()): M
     // A time far ahead would outrank every real update from that device.
     if (Number.isFinite(data.t) && data.t > now + MAX_CLOCK_AHEAD_MS) return null;
     const updatedAt = Number.isFinite(data.t) && data.t > 0 ? Math.floor(data.t) : 0;
-    return { id: data.id, name, urls, username: data.u, password: data.p, updatedAt };
+    const count = (value: unknown) =>
+      Number.isFinite(value) && (value as number) >= 0 && (value as number) < 1e15
+        ? Math.floor(value as number)
+        : undefined;
+    return {
+      id: data.id,
+      name,
+      urls,
+      username: data.u,
+      password: data.p,
+      updatedAt,
+      held: count(data.b),
+      bytes: count(data.s),
+    };
   } catch {
     return null;
   }
@@ -74,6 +90,8 @@ export const serializeMeshEntry = (entry: MeshEntry): string =>
     u: entry.username,
     p: entry.password,
     t: entry.updatedAt,
+    b: entry.held,
+    s: entry.bytes,
   });
 
 export const sameEntryContent = (a: MeshEntry, b: MeshEntry): boolean =>
@@ -81,6 +99,8 @@ export const sameEntryContent = (a: MeshEntry, b: MeshEntry): boolean =>
   a.name === b.name &&
   a.username === b.username &&
   a.password === b.password &&
+  a.held === b.held &&
+  a.bytes === b.bytes &&
   a.urls.length === b.urls.length &&
   a.urls.every((u, i) => u === b.urls[i]);
 
@@ -102,6 +122,8 @@ export const mergeMeshEntries = (
     forgotten: string[];
     /** Addresses a device learned through another may be contacted at (numeric VPN addresses). */
     isVpn: (url: string) => boolean;
+    /** Addresses on a private network: kept for a device, but used only if the person trusts it. */
+    isLocal?: (url: string) => boolean;
     now: number;
   },
 ): LibraryPeer[] => {
@@ -126,11 +148,15 @@ export const mergeMeshEntries = (
       // New addresses are held to the same rule as a device learned through
       // another, unless this device already knew them from the person's own code.
       const urls = entry.urls.filter((u) => context.isVpn(u) || known.urls.includes(u));
-      if (!urls.length) continue;
+      const lanUrls = (context.isLocal ? entry.urls.filter(context.isLocal) : []).slice(0, 6);
+      if (!urls.length && !lanUrls.length) continue;
       next[index] = {
         ...known,
+        held: entry.held,
+        bytes: entry.bytes,
         name: entry.name,
-        urls,
+        urls: urls.length ? urls : known.urls,
+        lanUrls: known.source === 'gossip' ? lanUrls : known.lanUrls,
         username: entry.username,
         password: entry.password,
         updatedAt: entry.updatedAt,
@@ -141,7 +167,8 @@ export const mergeMeshEntries = (
     if (next.filter((p) => p.source === 'gossip' && p.approved !== true).length >= MAX_WAITING)
       continue;
     const urls = entry.urls.filter(context.isVpn);
-    if (!urls.length) continue;
+    const lanUrls = (context.isLocal ? entry.urls.filter(context.isLocal) : []).slice(0, 6);
+    if (!urls.length && !lanUrls.length) continue;
     next.push({
       id: entry.id,
       name: entry.name,
@@ -151,7 +178,10 @@ export const mergeMeshEntries = (
       addedAt: context.now,
       source: 'gossip',
       approved: false,
+      lanUrls: lanUrls.length ? lanUrls : undefined,
       updatedAt: entry.updatedAt,
+      held: entry.held,
+      bytes: entry.bytes,
     });
   }
   return next;

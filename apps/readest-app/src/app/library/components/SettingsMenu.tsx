@@ -19,6 +19,8 @@ import { useQuotaStats } from '@/hooks/useQuotaStats';
 import { isReadestCloudEnabled } from '@/services/sync/cloudSyncProvider';
 import { useLibraryStore } from '@/store/libraryStore';
 import { useSettingsStore } from '@/store/settingsStore';
+import { useFileSelector } from '@/hooks/useFileSelector';
+import { eventDispatcher } from '@/utils/event';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useCloudSyncStatus } from '@/hooks/useCloudSyncStatus';
 import { useResponsiveSize } from '@/hooks/useResponsiveSize';
@@ -177,6 +179,69 @@ const SettingsMenu: React.FC<SettingsMenuProps> = ({ onPullLibrary, setIsDropdow
   const handleSetRootDir = () => {
     setMigrateDataDirDialogVisible(true);
     setIsDropdownOpen?.(false);
+  };
+
+  const { selectFiles } = useFileSelector(appService, _);
+
+  const say = (type: 'info' | 'warning' | 'success' | 'error', message: string) =>
+    eventDispatcher.dispatch('toast', { type, message, timeout: 4000 });
+
+  const handleExportAllNotes = async () => {
+    setIsDropdownOpen?.(false);
+    if (!appService) return;
+    const { runNotesExport } = await import('@/services/export/notesExport');
+    await runNotesExport(
+      appService,
+      settings,
+      useLibraryStore.getState().library,
+      (type, key, params) =>
+        say(
+          type,
+          key === 'none'
+            ? _('No notes or highlights to export.')
+            : key === 'saved'
+              ? _('Exported notes of {{books}} book(s) to {{filename}}', {
+                  books: params?.books ?? 0,
+                  filename: params?.filename ?? '',
+                })
+              : _('Failed to export notes'),
+        ),
+    );
+  };
+
+  const handleImportNotes = async () => {
+    setIsDropdownOpen?.(false);
+    if (!appService) return;
+    try {
+      const result = await selectFiles({
+        type: 'generic',
+        accept: '.zip',
+        extensions: ['zip'],
+        dialogTitle: _('Select a notes export'),
+      });
+      const picked = result.files[0];
+      if (!picked) return;
+      const zipFile = picked.file ?? (await appService.openFile(picked.path!, 'None'));
+      const { importNotesZip } = await import('@/services/export/notesExport');
+      const done = await importNotesZip(
+        appService,
+        settings,
+        zipFile,
+        useLibraryStore.getState().library,
+      );
+      say(
+        done.added > 0 ? 'success' : 'info',
+        done.added > 0
+          ? _('Added {{added}} note(s) to {{books}} book(s).', {
+              added: done.added,
+              books: done.books,
+            })
+          : _('Nothing new to add: those books already have these notes.'),
+      );
+    } catch (error) {
+      console.error('Failed to import notes:', error);
+      say('error', _('That file is not a notes export.'));
+    }
   };
 
   const handleBackupRestore = () => {
@@ -455,6 +520,8 @@ const SettingsMenu: React.FC<SettingsMenuProps> = ({ onPullLibrary, setIsDropdow
       <MenuItem label={_('Advanced Settings')}>
         <ul className='ms-0 flex flex-col ps-0 before:hidden'>
           <MenuItem label={_('Backup & Restore')} onClick={handleBackupRestore} />
+          <MenuItem label={_('Export all notes')} onClick={handleExportAllNotes} />
+          <MenuItem label={_('Import notes')} onClick={handleImportNotes} />
           {appService?.canCustomizeRootDir && (
             <MenuItem label={_('Change Data Location')} onClick={handleSetRootDir} />
           )}

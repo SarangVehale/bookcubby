@@ -279,6 +279,50 @@ What was left out on purpose, so the above is not read as more than it is:
   in 24, after which it stops until the app is opened again. iPhone and iPad
   cannot host.
 
+## What sits on top of the mesh
+
+- **Sync health** (Your own devices): says in plain words what is wrong, per
+  device, with the checklist that fixed the cases met in testing (another VPN on,
+  app not reopened after an update, devices asleep).
+- **Continue from another device**: opening a book also asks the other devices
+  for its position and notes, and the hint names the device it came from.
+- **Device details**: each device announces how many books it holds and their
+  size, only when that changes.
+- **Send to a device**: the selection bar's Devices button puts the books' files
+  in the chosen device's copy and leaves a marker in `Readest/inbox/`; that device
+  fetches them on its next pass. Up to 50 at a time; markers expire after a week.
+- **Free space** (off by default): keeps the N most recently read books on the
+  device. A file is removed only if a **different** device, reached just now, holds
+  a file of the same size, has synced since the book last changed here, and the
+  book is not open. This device's own served copy never counts. At most five per
+  pass.
+- **Trusted Wi-Fi per device**: a device found through another is otherwise
+  contacted only over Tailscale. "Allow, also on Wi-Fi" lets this device also use
+  that device's private-network addresses, but only while this device is on the
+  same /24 range it was on when allowed. That is a range, not a network identity:
+  a café or hotel that uses the same range (192.168.1.x is common) would receive
+  the password in plain text. Use it only at home. Names (`.local`) and link-local
+  addresses are never used.
+- **Reading time and goals across devices**: each hosting device publishes its
+  daily totals in `Readest/mesh/stats.<id>.json`; streaks, the heat map and a daily
+  goal count all of them. Devices that cannot host (iPhone, iPad) neither publish
+  nor appear.
+- **Shared word list**: the vocabulary is merged between devices with the rules
+  the account sync used (newest edit wins, sentences united, deletes drop older
+  sentences), through `Readest/vocabulary.json` on each device's copy, written only
+  over the version just read. At most five sentences per word travel.
+- **Notes export and import** (menu → Advanced, and Notes in the selection bar):
+  one Markdown file per book plus one JSON in a zip; importing adds only notes a
+  book does not have.
+- **Shelves and tags** sync with the library index (proved by a three-device
+  test).
+- **Windows**: while a computer is sharing, closing the window hides it to the tray
+  (Open / Quit). macOS already keeps running with its window closed. On Linux the
+  runtime offers no tray, so closing the window stops sharing.
+
+Not built, on purpose: Shortcuts for iPhone (cannot be built or tested here), keys
+instead of passwords and encrypted connections, and a per-device change log.
+
 ## Pairing by camera
 
 The picture on a serving device is a `readest://pair?code=…` link. A phone camera

@@ -15,8 +15,9 @@ vi.mock('@/store/settingsStore', () => ({
     }),
   },
 }));
+let libraryRows: Record<string, unknown>[] = [];
 vi.mock('@/store/libraryStore', () => ({
-  useLibraryStore: { getState: () => ({ library: [], libraryLoaded: true }) },
+  useLibraryStore: { getState: () => ({ library: libraryRows, libraryLoaded: true }) },
 }));
 vi.mock('@/services/environment', () => ({ isTauriAppPlatform: () => true }));
 
@@ -134,6 +135,29 @@ describe('which devices a pass syncs with', () => {
       ],
     };
     expect(mesh.meshPeers(settings as never).map((p) => p.id)).toEqual(['device-c-0003']);
+  });
+
+  test('Wi-Fi addresses of a found device are used only when trusted, and only on the network it was trusted on', () => {
+    const found = peer('device-c-0003', ['http://100.64.0.3:47321'], {
+      source: 'gossip',
+      approved: true,
+      lanUrls: ['http://192.168.1.3:47321', 'http://203.0.113.9:47321', 'http://10.0.0.3:47321'],
+    });
+    const vpn = ['http://100.64.0.3:47321'];
+    mesh.setCurrentLanPrefixes(['192.168.1.']);
+    // Not trusted: never.
+    expect(mesh.meshUrls(found)).toEqual(vpn);
+    // Trusted on the home network, and this device is on it.
+    const trusted = { ...found, trustLan: true, lanPrefixes: ['192.168.1.'] };
+    expect(mesh.meshUrls(trusted)).toEqual([...vpn, 'http://192.168.1.3:47321']);
+    // Trusted, but this device is on another network now (a café).
+    mesh.setCurrentLanPrefixes(['192.168.0.']);
+    expect(mesh.meshUrls(trusted)).toEqual(vpn);
+    // On a network it was never trusted on, and with no network known at all.
+    mesh.setCurrentLanPrefixes(['10.0.0.']);
+    expect(mesh.meshUrls(trusted)).toEqual(vpn);
+    mesh.setCurrentLanPrefixes([]);
+    expect(mesh.meshUrls(trusted)).toEqual(vpn);
   });
 
   test('a device learned from another is only reached over numeric VPN addresses', () => {
@@ -428,5 +452,81 @@ describe('a pass over the other devices', () => {
     mesh.resetMeshBackoff();
     await mesh.runMeshPass(env, tr, { syncPrimaryAgain: vi.fn() });
     expect(asked()).toBe(first * 2);
+  });
+
+  test('counts the books a device holds and how much room they take, only again when that changes', async () => {
+    const stats = vi.fn(async () => ({ size: 1000 }));
+    const envWith = { getAppService: async () => ({ stats }) } as never;
+    libraryRows = [
+      { hash: 'a', title: 'A', downloadedAt: 5 },
+      { hash: 'b', title: 'B', downloadedAt: 6 },
+      { hash: 'c', title: 'C' },
+      { hash: 'd', title: 'D', downloadedAt: 7, deletedAt: 9 },
+    ];
+    expect(await mesh.heldInventory(envWith)).toEqual({ held: 2, bytes: 2000 });
+    await mesh.heldInventory(envWith);
+    expect(stats).toHaveBeenCalledTimes(2);
+    libraryRows = [...libraryRows, { hash: 'e', title: 'E', downloadedAt: 8 }];
+    expect(await mesh.heldInventory(envWith)).toEqual({ held: 3, bytes: 3000 });
+  });
+
+  test('takes the reading days another allowed device published, and only that device’s own file', async () => {
+    const file = (id: string, days: Record<string, number>) =>
+      JSON.stringify({ v: 1, id, t: 5, d: days });
+    listDirectory.mockResolvedValue([
+      { name: 'stats.device-b-0002.json', isDirectory: false },
+      { name: 'stats.device-z-0009.json', isDirectory: false },
+      { name: 'stats.device-c-0003.json', isDirectory: false },
+    ]);
+    getFile.mockImplementation(async (_c: unknown, path: string) =>
+      path.includes('device-b-0002')
+        ? file('device-b-0002', { '2026-12-04': 900 })
+        : path.includes('device-z-0009')
+          ? file('device-z-0009', { '2026-12-04': 111 })
+          : // A file named for device C that claims to be device B's.
+            file('device-b-0002', { '2026-12-04': 5 }),
+    );
+    await mesh.runMeshPass(env, tr, { syncPrimaryAgain: vi.fn() });
+    const reading = settings['peerReading'] as Record<string, { days: Record<string, number> }>;
+    expect(Object.keys(reading)).toEqual(['device-b-0002']);
+    expect(reading['device-b-0002']!.days).toEqual({ '2026-12-04': 900 });
+  });
+
+  test('knows this device’s own addresses, so its copy is never taken for another device’s', async () => {
+    mesh.setCurrentLanPrefixes([]);
+    await mesh.refreshLanPrefixes();
+    expect(mesh.isOwnAddress('http://127.0.0.1:47321')).toBe(true);
+    expect(mesh.isOwnAddress('http://localhost:47321')).toBe(true);
+    expect(mesh.isOwnAddress('http://100.64.0.1:47321')).toBe(true);
+    expect(mesh.isOwnAddress('http://100.64.0.2:47321')).toBe(false);
+    expect(mesh.isOwnAddress('not a url')).toBe(false);
+  });
+
+  test('many reading files do not hide the devices', async () => {
+    const stats = Array.from({ length: 40 }, (_, i) => ({
+      name: `stats.device-s-${String(i).padStart(4, '0')}.json`,
+      isDirectory: false,
+    }));
+    const entry = { name: 'device-c-0003.json', isDirectory: false };
+    listDirectory.mockResolvedValue([...stats, entry]);
+    getFile.mockImplementation(async (_c: unknown, path: string) =>
+      path.endsWith('device-c-0003.json')
+        ? JSON.stringify({
+            v: 1,
+            id: 'device-c-0003',
+            n: 'C',
+            urls: ['http://100.64.0.3:47321'],
+            u: 'bookcubby',
+            p: 'password-ccc',
+            t: 5,
+          })
+        : null,
+    );
+    const { entries } = await mesh.readMeshDir({
+      serverUrl: 'http://x',
+      username: 'u',
+      password: 'p',
+    });
+    expect(entries.map((e) => e.id)).toEqual(['device-c-0003']);
   });
 });

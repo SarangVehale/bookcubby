@@ -114,6 +114,23 @@ describe('a device entry file', () => {
     expect(parseMeshEntry(text)).toBeNull();
   });
 
+  test('carries how many books a device holds, and ignores nonsense counts', () => {
+    const full = entry({ held: 12, bytes: 3_400_000 });
+    expect(parseMeshEntry(serializeMeshEntry(full))).toEqual(full);
+    const text = JSON.stringify({
+      v: 1,
+      id: 'device-b-0002',
+      u: 'a',
+      p: 'pw-pw-pw-pw',
+      urls: ['http://100.64.0.9:1'],
+      b: -5,
+      s: 'many',
+    });
+    expect(parseMeshEntry(text)).toMatchObject({ held: undefined, bytes: undefined });
+    // A change in what it holds is a change worth writing.
+    expect(sameEntryContent(entry({ held: 1 }), entry({ held: 2 }))).toBe(false);
+  });
+
   test('compares content without the time it was written', () => {
     expect(sameEntryContent(entry(), entry({ updatedAt: 999 }))).toBe(true);
     expect(sameEntryContent(entry(), entry({ password: 'other-pw-pw' }))).toBe(false);
@@ -138,9 +155,21 @@ describe('learning about devices from another one', () => {
     });
   });
 
-  test('ignores a device that only has a Wi-Fi address', () => {
-    const learned = entry({ id: 'device-c-0003', urls: ['http://192.168.1.7:47321'] });
-    expect(mergeMeshEntries([], [learned], context())).toEqual([]);
+  test('keeps a Wi-Fi address of a found device aside, unused, and drops public ones', () => {
+    const isLocal = (url: string) => url.includes('192.168.');
+    const only = entry({ id: 'device-c-0003', urls: ['http://192.168.1.7:47321'] });
+    const next = mergeMeshEntries([], [only], { ...context(), isLocal });
+    expect(next[0]).toMatchObject({
+      urls: [],
+      lanUrls: ['http://192.168.1.7:47321'],
+      source: 'gossip',
+      approved: false,
+    });
+    // An address that is neither VPN nor private is not kept at all.
+    const pub = entry({ id: 'device-d-0004', urls: ['http://203.0.113.9:47321'] });
+    expect(mergeMeshEntries([], [pub], { ...context(), isLocal })).toEqual([]);
+    // Without a rule for private networks, nothing is kept.
+    expect(mergeMeshEntries([], [only], context())).toEqual([]);
   });
 
   test('never lists this device, or one the user removed', () => {

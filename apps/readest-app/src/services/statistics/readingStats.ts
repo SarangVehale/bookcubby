@@ -52,6 +52,44 @@ export const getStreaks = (daily: Map<string, number>, today = new Date()) => {
   return { current, longest };
 };
 
+/** Days on which the goal was met in a row, to today (or to yesterday until today counts), and the longest run. */
+export const getGoalStreaks = (
+  daily: Map<string, number>,
+  goalSeconds: number,
+  today = new Date(),
+) => {
+  if (!(goalSeconds > 0)) return { current: 0, longest: 0 };
+  const met = (date: Date) => (daily.get(toDateKey(date)) ?? 0) >= goalSeconds;
+  let current = 0;
+  for (let day = met(today) ? today : addDays(today, -1); met(day); ) {
+    current++;
+    day = addDays(day, -1);
+  }
+  let longest = 0;
+  let run = 0;
+  let previous = '';
+  for (const key of [...daily.keys()].filter((k) => daily.get(k)! >= goalSeconds).sort()) {
+    run = previous && toDateKey(addDays(new Date(`${previous}T00:00:00`), 1)) === key ? run + 1 : 1;
+    longest = Math.max(longest, run);
+    previous = key;
+  }
+  return { current, longest };
+};
+
+/** Add other devices' daily seconds to this device's, day by day. */
+export const combineDaily = (
+  own: Map<string, number>,
+  others: Record<string, { days: Record<string, number> }> | undefined,
+): Map<string, number> => {
+  const total = new Map(own);
+  for (const { days } of Object.values(others ?? {})) {
+    for (const [key, seconds] of Object.entries(days)) {
+      total.set(key, (total.get(key) ?? 0) + seconds);
+    }
+  }
+  return total;
+};
+
 /** Bars for the last 7 or 30 days, or for the last 12 months. */
 export const getReadingBars = (
   daily: Map<string, number>,

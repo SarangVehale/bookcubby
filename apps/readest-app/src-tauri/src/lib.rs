@@ -37,6 +37,7 @@ mod eink_identity;
 mod epub_parser;
 #[cfg(desktop)]
 mod file_reveal;
+mod background;
 mod library_server;
 #[cfg(all(target_os = "linux", any(feature = "cef", test)))]
 mod linux_display;
@@ -611,6 +612,7 @@ pub fn run() {
             clip_url::clip_url,
             web_browser::open_web_browser,
             browser_fetch::fetch_web_browser_resource,
+            background::set_background_hosting,
             library_server::library_server_new_password,
             library_server::library_server_start,
             library_server::library_server_stop,
@@ -654,6 +656,10 @@ pub fn run() {
         // (range-in-URL, not a `Range` header) so Android's WebView doesn't
         // re-apply the offset. Scope-gated by `asset_protocol_scope`.
         .register_asynchronous_uri_scheme_protocol(range_file::SCHEME, range_file::handle);
+
+    // Closing the window keeps a sharing computer running (see background.rs).
+    #[cfg(target_os = "windows")]
+    let builder = builder.on_window_event(|window, event| background::on_window_event(window, event));
 
     #[cfg(desktop)]
     let builder = builder.plugin(

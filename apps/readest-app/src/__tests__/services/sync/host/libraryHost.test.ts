@@ -368,11 +368,18 @@ describe('hosting', () => {
         .filter(([c]) => c === 'plugin:native-bridge|set_library_host_service')
         .map(([, args]) => (args as { payload: { enabled: boolean } }).payload.enabled);
 
+    const tray = () =>
+      invoke.mock.calls
+        .filter(([c]) => c === 'set_background_hosting')
+        .map(([, args]) => (args as { enabled: boolean }).enabled);
+
     await host.startHosting(env, { allowLan: false });
     expect(service()).toEqual([true]);
+    expect(tray()).toEqual([true]);
 
     await host.stopHosting(env);
     expect(service()).toEqual([true, false]);
+    expect(tray()).toEqual([true, false]);
   });
 
   test('a background service that cannot start does not stop hosting', async () => {
@@ -615,5 +622,96 @@ describe('syncing with several devices at once', () => {
     expect(host.isVpnAddress('https://anyone.tail1234.ts.net')).toBe(false);
     expect(host.isVpnAddress('http://100.64.evil.com')).toBe(false);
     expect(host.isVpnAddress('http://192.168.1.2:47321')).toBe(false);
+  });
+
+  test('knows a private-network address from a public one, and never trusts a name or a link-local address', () => {
+    for (const url of [
+      'http://192.168.1.2:1',
+      'http://10.0.0.5:1',
+      'http://172.20.1.1:1',
+      'http://[fd12:3456::1]:1',
+    ]) {
+      expect(host.isLocalAddress(url)).toBe(true);
+    }
+    for (const url of [
+      'http://203.0.113.9:1',
+      'http://172.32.0.1:1',
+      'http://192.169.1.1:1',
+      'http://100.64.0.2:1',
+      'http://[fd7a:115c:a1e0::1]:1',
+      'http://evil.example.com:1',
+      'http://192.168.1.2.evil.com:1',
+      'http://phone.local:1',
+      'http://169.254.1.1:1',
+      'http://[fe80::1]:1',
+    ]) {
+      expect(host.isLocalAddress(url)).toBe(false);
+    }
+  });
+
+  test('works out which home networks a found device shares with this one', () => {
+    expect(host.lanPrefix('http://192.168.1.7:47321')).toBe('192.168.1.');
+    expect(host.lanPrefix('http://phone.local:1')).toBeNull();
+    expect(host.lanPrefix('http://[fd12::1]:1')).toBeNull();
+    const own = [
+      { ip: '192.168.1.8', kind: 'lan' },
+      { ip: '100.64.0.1', kind: 'vpn' },
+    ];
+    expect(host.sharedLanPrefixes(['http://192.168.1.7:1', 'http://10.0.0.5:1'], own)).toEqual([
+      '192.168.1.',
+    ]);
+    expect(host.sharedLanPrefixes(['http://10.0.0.5:1'], own)).toEqual([]);
+    expect(host.sharedLanPrefixes(undefined, own)).toEqual([]);
+  });
+
+  test('allowing a device can include its Wi-Fi networks, and plain allowing does not', async () => {
+    const peers = () => [
+      {
+        id: 'device-b-0002',
+        name: 'T',
+        urls: [],
+        username: 'b',
+        password: 'p',
+        addedAt: 1,
+        source: 'gossip',
+        approved: false,
+        lanUrls: ['http://192.168.1.2:1'],
+      },
+    ];
+    const first = () => (settings as { libraryPeers: Record<string, unknown>[] }).libraryPeers[0];
+    settings = { libraryPeers: peers() };
+    await host.approvePeer(env, 'device-b-0002');
+    expect(first()).toMatchObject({ approved: true, trustLan: false });
+    settings = { libraryPeers: peers() };
+    await host.approvePeer(env, 'device-b-0002', { trustLan: true, lanPrefixes: ['192.168.1.'] });
+    expect(first()).toMatchObject({ approved: true, trustLan: true, lanPrefixes: ['192.168.1.'] });
+    // Trust with no network to tie it to is not trust.
+    settings = { libraryPeers: peers() };
+    await host.approvePeer(env, 'device-b-0002', { trustLan: true, lanPrefixes: [] });
+    expect(first()).toMatchObject({ approved: true, trustLan: false });
+  });
+
+  test('Wi-Fi use can be switched on later for the networks this device is on, and off again', async () => {
+    const base = {
+      id: 'device-b-0002',
+      name: 'T',
+      urls: [],
+      username: 'b',
+      password: 'p',
+      addedAt: 1,
+      source: 'gossip',
+      approved: true,
+      lanUrls: ['http://192.168.1.2:1'],
+    };
+    const first = () => (settings as { libraryPeers: Record<string, unknown>[] }).libraryPeers[0];
+    settings = { libraryPeers: [{ ...base }] };
+    await host.setPeerLanTrust(env, 'device-b-0002', true, ['192.168.1.']);
+    expect(first()).toMatchObject({ trustLan: true, lanPrefixes: ['192.168.1.'] });
+    await host.setPeerLanTrust(env, 'device-b-0002', false);
+    expect(first()).toMatchObject({ trustLan: false });
+    expect(first()!['lanPrefixes']).toBeUndefined();
+    // On no known network, trust is not given.
+    await host.setPeerLanTrust(env, 'device-b-0002', true, []);
+    expect(first()).toMatchObject({ trustLan: false });
   });
 });

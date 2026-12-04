@@ -212,6 +212,7 @@
     "native-tts:default",
     "native-bridge:default",
     "allow-start-server",
+    "allow-set-background-hosting",
     "allow-library-server-new-password",
     "allow-library-server-start",
     "allow-library-server-stop",
