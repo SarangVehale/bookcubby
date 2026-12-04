@@ -326,6 +326,20 @@ export async function selectDirectory(): Promise<SelectDirectoryResponse> {
   return result;
 }
 
+// Android only: backups in a folder the person picked, through the access
+// granted for it. Only backup files can be written, listed or removed.
+export async function backupFolder(request: {
+  treeUri: string;
+  action: 'write' | 'list' | 'delete';
+  name?: string;
+  sourcePath?: string;
+}): Promise<string[]> {
+  const result = await invoke<{ names?: string[] }>('plugin:native-bridge|backup_folder', {
+    payload: request,
+  });
+  return result.names ?? [];
+}
+
 // Android only. Opens the system document picker fire-and-forget; the picked
 // URIs come back as a `file-picker-result` plugin event (see
 // useAndroidPickedBooks) so they survive the activity/process being torn down

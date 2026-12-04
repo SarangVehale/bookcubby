@@ -5,10 +5,16 @@ import {
   backupDue,
   backupFileName,
   backupsToRemove,
+  folderLabel,
   joinFolder,
   runAutoBackup,
   type AutoBackup,
 } from '@/services/autoBackup';
+
+const backupFolder = vi.fn(async (_r: { action: string; name?: string }) => [] as string[]);
+vi.mock('@/utils/bridge', () => ({
+  backupFolder: (r: { action: string; name?: string }) => backupFolder(r),
+}));
 
 const createBackupZipToFile = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/services/backupService', () => ({
@@ -156,5 +162,71 @@ describe('making a backup', () => {
       'bookcubby-backup-2026-12-02-0900.zip',
       'bookcubby-backup-2026-12-03-0900.zip',
     ]);
+  });
+});
+
+describe('an Android folder', () => {
+  const folder =
+    'content://com.android.providers.downloads.documents/tree/raw%3A%2Fstorage%2Femulated%2F0%2FDownload%2FBackups';
+  const deleted: string[] = [];
+  const appService = {
+    resolveFilePath: vi.fn(async (name: string) => `/cache/${name}`),
+    deleteFile: vi.fn(async (path: string) => void deleted.push(path)),
+    exists: vi.fn(async () => false),
+  } as unknown as Parameters<typeof runAutoBackup>[0];
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    deleted.length = 0;
+    backupFolder.mockImplementation(async () => []);
+  });
+
+  it('is shown by its readable name', () => {
+    expect(folderLabel(folder)).toBe('Download/Backups');
+    expect(
+      folderLabel('content://com.android.externalstorage.documents/tree/primary%3ABooks'),
+    ).toBe('Books');
+    expect(folderLabel('/home/x/backups')).toBe('/home/x/backups');
+  });
+
+  it('is written through the folder access, then pruned, never through file paths', async () => {
+    const old = [1, 2, 3, 4].map((d) => `bookcubby-backup-2026-12-0${d}-0900.zip`);
+    backupFolder.mockImplementation(async (r) => (r.action === 'list' ? old : []));
+    const result = await runAutoBackup(appService, rule({ folder }), new Date(2026, 11, 9, 9, 0));
+    expect(result).toEqual({
+      ok: true,
+      file: 'bookcubby-backup-2026-12-09-0900.zip',
+      removed: old.slice(0, 1),
+    });
+    expect(backupFolder).toHaveBeenCalledWith({
+      treeUri: folder,
+      action: 'write',
+      name: 'bookcubby-backup-2026-12-09-0900.zip',
+      sourcePath: '/cache/bookcubby-backup-2026-12-09-0900.zip',
+    });
+    expect(appService.exists).not.toHaveBeenCalled();
+    expect(deleted).toEqual(['/cache/bookcubby-backup-2026-12-09-0900.zip']);
+  });
+
+  it('reports a folder it can no longer reach without making a backup', async () => {
+    backupFolder.mockRejectedValue(new Error('no permission'));
+    expect(await runAutoBackup(appService, rule({ folder }))).toEqual({
+      ok: false,
+      reason: 'folder',
+    });
+    expect(createBackupZipToFile).not.toHaveBeenCalled();
+  });
+
+  it('removes nothing when the copy fails, and clears the cache', async () => {
+    backupFolder.mockImplementation(async (r) => {
+      if (r.action === 'write') throw new Error('full');
+      return [];
+    });
+    expect(await runAutoBackup(appService, rule({ folder }))).toEqual({
+      ok: false,
+      reason: 'failed',
+    });
+    expect(backupFolder.mock.calls.some(([r]) => r.action === 'delete')).toBe(false);
+    expect(deleted).toHaveLength(1);
   });
 });

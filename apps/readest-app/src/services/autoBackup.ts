@@ -7,6 +7,7 @@
 import type { AppService } from '@/types/system';
 import type { SystemSettings } from '@/types/settings';
 import { createBackupZipToFile } from '@/services/backupService';
+import { backupFolder } from '@/utils/bridge';
 
 export const BACKUP_PREFIX = 'bookcubby-backup-';
 export const BACKUP_INTERVAL_MS = 24 * 60 * 60 * 1000;
@@ -37,6 +38,20 @@ export const backupsToRemove = (names: string[], keep: number): string[] => {
   return excess > 0 ? ours.slice(0, excess) : [];
 };
 
+/** An Android folder is held as the reference the picker returned, not a path. */
+export const isTreeUri = (folder: string) => folder.startsWith('content://');
+
+/** What to show for a chosen folder: `Download/Backups` rather than the reference. */
+export const folderLabel = (folder: string): string => {
+  if (!isTreeUri(folder)) return folder;
+  try {
+    const id = decodeURIComponent(folder.split('/tree/')[1] ?? '');
+    return id.replace(/^raw:\/storage\/emulated\/0\//, '').replace(/^[^:/]+:/, '') || id;
+  } catch {
+    return folder;
+  }
+};
+
 export type AutoBackupResult =
   | { ok: true; file: string; removed: string[] }
   | { ok: false; reason: 'folder' | 'failed' };
@@ -48,6 +63,7 @@ export const runAutoBackup = async (
   onProgress?: (current: number, total: number) => void,
 ): Promise<AutoBackupResult> => {
   if (!rule.folder) return { ok: false, reason: 'folder' };
+  if (isTreeUri(rule.folder)) return runTreeBackup(appService, rule, now, onProgress);
   const name = backupFileName(now);
   const final = joinFolder(rule.folder, name);
   const partial = `${final}.partial`;
@@ -78,5 +94,49 @@ export const runAutoBackup = async (
     console.warn('[backup] automatic backup failed', error instanceof Error ? error.message : '');
     await appService.deleteFile(partial, 'None').catch(() => {});
     return { ok: false, reason: 'failed' };
+  }
+};
+
+/** The same, into an Android folder: made in the cache, then copied in by the system. */
+const runTreeBackup = async (
+  appService: AppService,
+  rule: AutoBackup,
+  now: Date,
+  onProgress?: (current: number, total: number) => void,
+): Promise<AutoBackupResult> => {
+  const treeUri = rule.folder;
+  const name = backupFileName(now);
+  try {
+    await backupFolder({ treeUri, action: 'list' });
+  } catch {
+    return { ok: false, reason: 'folder' };
+  }
+  let made = '';
+  try {
+    made = await appService.resolveFilePath(name, 'Cache');
+    await createBackupZipToFile(appService, made, { includeCredentials: false }, (c, t) =>
+      onProgress?.(c, t),
+    );
+    await backupFolder({ treeUri, action: 'write', name, sourcePath: made });
+    const removed: string[] = [];
+    const names = await backupFolder({ treeUri, action: 'list' });
+    for (const old of backupsToRemove(names, rule.keep)) {
+      if (old === name) continue;
+      try {
+        await backupFolder({ treeUri, action: 'delete', name: old });
+        removed.push(old);
+      } catch {
+        // Left for the next run.
+      }
+    }
+    return { ok: true, file: name, removed };
+  } catch (error) {
+    console.warn(
+      '[backup] automatic backup failed',
+      error instanceof Error ? error.message : error,
+    );
+    return { ok: false, reason: 'failed' };
+  } finally {
+    if (made) await appService.deleteFile(made, 'None').catch(() => {});
   }
 };

@@ -79,6 +79,23 @@ impl<R: Runtime> NativeBridge<R> {
 impl<R: Runtime> NativeBridge<R> {
     /// A foreground service keeps the library server alive on Android; other
     /// platforms keep running without one.
+    pub fn backup_folder(
+        &self,
+        payload: BackupFolderRequest,
+    ) -> crate::Result<BackupFolderResponse> {
+        #[cfg(target_os = "android")]
+        {
+            self.0
+                .run_mobile_plugin("backup_folder", payload)
+                .map_err(Into::into)
+        }
+        #[cfg(not(target_os = "android"))]
+        {
+            let _ = payload;
+            Err(crate::Error::UnsupportedPlatformError)
+        }
+    }
+
     pub fn set_library_host_service(&self, payload: LibraryHostServiceRequest) -> crate::Result<()> {
         #[cfg(target_os = "android")]
         {

@@ -88,6 +88,22 @@ pub struct LibraryHostServiceRequest {
     pub enabled: bool,
 }
 
+/// Backups in an Android folder the person picked (`action`: write, list, delete).
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BackupFolderRequest {
+    pub tree_uri: String,
+    pub action: String,
+    pub name: Option<String>,
+    pub source_path: Option<String>,
+}
+
+#[derive(Debug, Default, Deserialize, Serialize)]
+pub struct BackupFolderResponse {
+    #[serde(default)]
+    pub names: Vec<String>,
+}
+
 /// Which piece of the OS selection UI to gate: "gesture" suppresses the
 /// long-press text-selection gesture (iOS, instant highlight), "menu"
 /// suppresses the floating selection toolbar (Android, #5427).

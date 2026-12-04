@@ -75,6 +75,14 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.*
 
 @InvokeArg
+class BackupFolderArgs {
+    var treeUri: String? = null
+    var action: String? = null
+    var name: String? = null
+    var sourcePath: String? = null
+}
+
+@InvokeArg
 class AuthRequestArgs {
     var authUrl: String? = null
     var callbackUrl: String? = null
@@ -662,6 +670,25 @@ class NativeBridgePlugin(private val activity: Activity): Plugin(activity) {
         pendingInvoke = invoke
         pendingAuthCallbackTarget = callbackTarget
         customTabsIntent.launchUrl(activity, uri)
+    }
+
+    @Command
+    fun backup_folder(invoke: Invoke) {
+        val args = invoke.parseArgs(BackupFolderArgs::class.java)
+        pluginScope.launch {
+            try {
+                val names = withContext(Dispatchers.IO) {
+                    BackupFolder.run(activity, args.treeUri!!, args.action!!, args.name, args.sourcePath)
+                }
+                val found = JSArray()
+                names.forEach { found.put(it) }
+                val result = JSObject()
+                result.put("names", found)
+                invoke.resolve(result)
+            } catch (e: Exception) {
+                invoke.reject(e.message ?: "backup folder failed")
+            }
+        }
     }
 
     @Command
@@ -1586,6 +1613,7 @@ class NativeBridgePlugin(private val activity: Activity): Plugin(activity) {
             when {
                 DocumentsContract.isTreeUri(uri) -> {
                     val treeDocId = DocumentsContract.getTreeDocumentId(uri)
+                    if (treeDocId.startsWith("raw:/")) return treeDocId.removePrefix("raw:")
                     val split = treeDocId.split(":")
                     if (split[0].equals("primary", ignoreCase = true)) {
                         if (split.size > 1) {

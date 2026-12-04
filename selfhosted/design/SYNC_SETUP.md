@@ -328,7 +328,8 @@ What was left out on purpose, so the above is not read as more than it is:
 - **Automatic backups**: a daily zip to a folder the person chooses (computers and
   Android), the newest 3 to 30 kept, written under a temporary name and renamed only
   when complete; failure is reported once and retried next start. Not on iPhone,
-  which cannot write to a chosen folder.
+  which cannot write to a chosen folder. On Android the files go through the
+  folder access the picker grants, not through file paths.
 
 Not built, on purpose: Shortcuts for iPhone (cannot be built or tested here), keys
 instead of passwords and encrypted connections, and a per-device change log.

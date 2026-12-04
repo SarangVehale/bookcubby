@@ -3,7 +3,14 @@ import { useEnv } from '@/context/EnvContext';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useSettingsStore } from '@/store/settingsStore';
 import { isTauriAppPlatform } from '@/services/environment';
-import { KEEP_CHOICES, DEFAULT_KEEP, runAutoBackup, type AutoBackup } from '@/services/autoBackup';
+import {
+  KEEP_CHOICES,
+  DEFAULT_KEEP,
+  runAutoBackup,
+  folderLabel,
+  type AutoBackup,
+} from '@/services/autoBackup';
+import { selectDirectory } from '@/utils/bridge';
 
 /** Choose a folder and how many copies, and a backup is made there every day. */
 export function AutoBackupSection() {
@@ -28,7 +35,13 @@ export function AutoBackupSection() {
   };
 
   const chooseFolder = async () => {
-    const folder = await appService.selectDirectory('write');
+    let folder: string;
+    if (appService.isAndroidApp) {
+      const picked = await selectDirectory();
+      folder = picked.cancelled ? '' : (picked.uri ?? '');
+    } else {
+      folder = (await appService.selectDirectory('write')) ?? '';
+    }
     if (folder) await save({ ...rule, folder, enabled: true, lastError: undefined });
   };
 
@@ -75,7 +88,7 @@ export function AutoBackupSection() {
       </label>
       {rule.folder && (
         <div className='text-base-content/70 break-all text-sm'>
-          {_('Folder')}: {rule.folder}
+          {_('Folder')}: {folderLabel(rule.folder)}
         </div>
       )}
       <div className='flex flex-wrap items-center gap-2'>

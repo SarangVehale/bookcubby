@@ -78,6 +78,14 @@ impl<R: Runtime> NativeBridge<R> {
         Err(crate::Error::UnsupportedPlatformError)
     }
 
+    pub fn backup_folder(
+        &self,
+        _payload: BackupFolderRequest,
+    ) -> crate::Result<BackupFolderResponse> {
+        // Computers write backups straight to the folder's path.
+        Err(crate::Error::UnsupportedPlatformError)
+    }
+
     pub fn set_library_host_service(
         &self,
         _payload: LibraryHostServiceRequest,

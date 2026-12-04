@@ -55,6 +55,14 @@ pub(crate) async fn use_background_audio<R: Runtime>(
 }
 
 #[command]
+pub(crate) async fn backup_folder<R: Runtime>(
+    app: AppHandle<R>,
+    payload: BackupFolderRequest,
+) -> Result<BackupFolderResponse> {
+    app.native_bridge().backup_folder(payload)
+}
+
+#[command]
 pub(crate) async fn set_library_host_service<R: Runtime>(
     app: AppHandle<R>,
     payload: LibraryHostServiceRequest,
