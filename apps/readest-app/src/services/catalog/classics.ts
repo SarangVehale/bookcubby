@@ -2,18 +2,21 @@
  * A short list of free books across many subjects, so a first library needs no
  * search: public-domain classics from Project Gutenberg's official mirrors (the
  * ids were checked against the mirror's own records), and newer books their
- * authors or publishers give away, fetched from where they publish them.
+ * authors give away, fetched from where they publish them. Young readers use the
+ * app too, so nothing with explicit scenes belongs here.
  */
 export const GENRES = [
   'Fiction',
   'Romance',
   'Fantasy',
   'Science fiction',
+  'Dystopian',
   'Horror',
   'Mystery and thriller',
   'Historical fiction',
   'Adventure',
   'Western',
+  'Young adult',
   'Children',
   'Humour',
   'Short stories',
@@ -25,6 +28,11 @@ export const GENRES = [
   'Memoir',
   'Travel',
   'Money and society',
+  'Business',
+  'Essays',
+  'Religion and spirituality',
+  'Food and drink',
+  'Gardening',
   'Comics',
 ] as const;
 
@@ -153,7 +161,6 @@ export const CLASSICS: Classic[] = [
   },
   { id: 996, title: 'Don Quixote', author: 'Miguel de Cervantes', plain: true },
   { id: 6130, title: 'The Iliad', author: 'Homer', genre: 'Poetry and drama' },
-  { id: 19942, title: 'Candide', author: 'Voltaire' },
   { id: 215, title: 'The Call of the Wild', author: 'Jack London', genre: 'Adventure' },
   { id: 36, title: 'The War of the Worlds', author: 'H. G. Wells', genre: 'Science fiction' },
   { id: 105, title: 'Persuasion', author: 'Jane Austen', genre: 'Romance' },
@@ -196,18 +203,6 @@ export const CLASSICS: Classic[] = [
   { id: 5199, title: 'South', author: 'Ernest Shackleton', genre: 'Adventure' },
   { id: 308, title: 'Three Men in a Boat', author: 'Jerome K. Jerome', genre: 'Humour' },
   {
-    id: 9000001,
-    title: 'Little Brother',
-    author: 'Cory Doctorow',
-    genre: 'Science fiction',
-    source: {
-      format: 'epub',
-      licence: 'CC BY-NC-SA',
-      megabytes: 1,
-      url: 'https://craphound.com/littlebrother/Cory_Doctorow_-_Little_Brother.epub',
-    },
-  },
-  {
     id: 9000002,
     title: 'Focus',
     author: 'Leo Babauta',
@@ -236,7 +231,7 @@ export const CLASSICS: Classic[] = [
   { id: 289, title: 'The Wind in the Willows', author: 'Kenneth Grahame', genre: 'Children' },
   { id: 558, title: 'The Thirty-Nine Steps', author: 'John Buchan', genre: 'Mystery and thriller' },
   { id: 1300, title: 'Riders of the Purple Sage', author: 'Zane Grey', genre: 'Western' },
-  { id: 1164, title: 'The Iron Heel', author: 'Jack London', genre: 'Science fiction' },
+  { id: 1164, title: 'The Iron Heel', author: 'Jack London', genre: 'Dystopian' },
   {
     id: 23,
     title: 'Narrative of the Life of Frederick Douglass',
@@ -246,6 +241,33 @@ export const CLASSICS: Classic[] = [
   { id: 3176, title: 'The Innocents Abroad', author: 'Mark Twain', genre: 'Travel' },
   { id: 2776, title: 'The Four Million', author: 'O. Henry', genre: 'Short stories' },
   { id: 103, title: 'Around the World in Eighty Days', author: 'Jules Verne', genre: 'Adventure' },
+  { id: 45, title: 'Anne of Green Gables', author: 'L. M. Montgomery', genre: 'Young adult' },
+  {
+    id: 5434,
+    title: 'The Physiology of Taste',
+    author: 'Brillat-Savarin',
+    genre: 'Food and drink',
+  },
+  {
+    id: 1327,
+    title: 'Elizabeth and Her German Garden',
+    author: 'Elizabeth von Arnim',
+    genre: 'Gardening',
+  },
+  { id: 2944, title: 'Essays, First Series', author: 'Ralph Waldo Emerson', genre: 'Essays' },
+  {
+    id: 131,
+    title: "The Pilgrim's Progress from this world to that which is to come",
+    author: 'John Bunyan',
+    genre: 'Religion and spirituality',
+  },
+  {
+    id: 216,
+    title: 'The Tao Teh King, or the Tao and its Characteristics',
+    author: 'Laozi',
+    genre: 'Religion and spirituality',
+  },
+  { id: 8581, title: 'The Art of Money Getting', author: 'P. T. Barnum', genre: 'Business' },
 ];
 
 const fold = (text: string) =>

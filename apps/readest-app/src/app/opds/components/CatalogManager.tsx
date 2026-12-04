@@ -59,36 +59,9 @@ import {
 } from '@/utils/customHeaders';
 import ModalPortal from '@/components/ModalPortal';
 
-const POPULAR_CATALOGS: OPDSCatalog[] = [
-  {
-    id: 'gutenberg',
-    name: 'Project Gutenberg',
-    url: 'https://m.gutenberg.org/ebooks.opds/',
-    description: "World's largest collection of free ebooks",
-    icon: '🏛️',
-  },
-  {
-    id: 'standardebooks',
-    name: 'Standard Ebooks',
-    url: 'https://standardebooks.org/feeds/opds',
-    description: 'Free and liberated ebooks, carefully produced for the true book lover',
-    icon: '📚',
-  },
-  {
-    id: 'manybooks',
-    name: 'ManyBooks',
-    url: 'https://manybooks.net/opds/index.php',
-    description: 'Over 50,000 free ebooks',
-    icon: '📖',
-  },
-  {
-    id: 'unglue.it',
-    name: 'Unglue.it',
-    url: 'https://unglue.it/api/opds/',
-    description: 'Free ebooks from authors who have "unglued" their books',
-    icon: '🔓',
-  },
-];
+// None are suggested: large public catalogs include books with explicit content,
+// and young readers use the app too. People add the catalogs they trust.
+const POPULAR_CATALOGS: OPDSCatalog[] = [];
 
 async function validateOPDSCatalog(
   url: string,

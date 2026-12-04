@@ -326,12 +326,12 @@ What was left out on purpose, so the above is not read as more than it is:
   (Open / Quit). macOS already keeps running with its window closed. On Linux the
   runtime offers no tray, so closing the window stops sharing.
 
-- **Free Library** (menu → Free Library): 75 free books across 21 genres, no
-  textbooks. Nearly all are public-domain books from Project Gutenberg's mirrors
-  (ids checked against the mirrors, fallback between them, a lighter edition for the
-  huge illustrated ones); three are given away by their authors and fetched from
-  where they publish them, with the licence and size shown. Those links can move; a
-  failed one offers another try.
+- **Free Library** (menu → Free Library): 80 free books in 28 genres. No
+  textbooks, and nothing with explicit scenes, since young readers use the app too
+  (classics still deal with war, crime and death). Nearly all are public-domain books
+  from Project Gutenberg's mirrors (ids checked against the mirrors, fallback between
+  them, a lighter edition for the huge illustrated ones); 2 are given away by their
+  authors, with the licence and size shown. No online catalogs are pre-suggested.
 - **Automatic backups**: a daily zip to a folder the person chooses (computers and
   Android), the newest 3 to 30 kept, written under a temporary name and renamed only
   when complete; failure is reported once and retried next start. Not on iPhone,
@@ -356,3 +356,11 @@ On Android, long-press the app icon and choose **Sync now**. Any other tool that
 can open a link, such as an automation app, can open `readest://sync` to do the
 same. The link carries no data. While a book is open the reader syncs that book
 on its own, and the link has no extra effect.
+
+## Ideas for later
+
+- **Lending between readers** (opt-in): one person asks another for a book, and the
+  owner chooses whether to share it. Never paid. To stay lawful it would have to be
+  limited to books that may be passed on (public domain, open licences, one's own
+  writing), and it would need blocking, reporting and parental control before young
+  readers could use it. Not designed or built.
