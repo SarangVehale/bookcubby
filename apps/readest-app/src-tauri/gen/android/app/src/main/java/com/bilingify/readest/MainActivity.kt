@@ -21,8 +21,10 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import app.tauri.plugin.JSArray
 import app.tauri.plugin.JSObject
+import com.readest.native_bridge.HostLifecycle
 import com.readest.native_bridge.KeyDownInterceptor
 import com.readest.native_bridge.NativeBridgePlugin
+import com.readest.native_bridge.RestartActivity
 import com.readest.native_bridge.SelectionMenuSuppressor
 
 internal fun shouldCaptureNativeLearnKey(keyCode: Int): Boolean = when (keyCode) {
@@ -270,7 +272,17 @@ class MainActivity : TauriActivity(), KeyDownInterceptor {
         return super.onKeyDown(keyCode, event)
     }
 
+    override fun onDestroy() {
+        if (!isChangingConfigurations) HostLifecycle.windowClosed = true
+        super.onDestroy()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        // The process outlived its last window to keep sharing; a new window
+        // needs a new process.
+        if (HostLifecycle.windowClosed) {
+            RestartActivity.restart(this)
+        }
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 

@@ -3,9 +3,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   CLASSICS,
   CLASSICS_MIRRORS,
+  GENRES,
   classicCoverUrl,
+  classicDownloads,
   classicEpubUrl,
+  genreOf,
   inLibrary,
+  mixedByGenre,
 } from '@/services/catalog/classics';
 
 const downloadFile = vi.fn();
@@ -43,6 +47,25 @@ describe('the list', () => {
       'https://gutenberg.pglaf.org/cache/epub/345/pg345.cover.medium.jpg',
     );
     expect(CLASSICS_MIRRORS.length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe('subjects and other sources', () => {
+  it('offers many subjects, mixed at the top of the list', () => {
+    expect(new Set(CLASSICS.map(genreOf))).toEqual(new Set(GENRES));
+    const mixed = mixedByGenre();
+    expect(mixed).toHaveLength(CLASSICS.length);
+    expect(new Set(mixed.slice(0, 8).map(genreOf)).size).toBe(8);
+  });
+
+  it('fetches a book from elsewhere only from where it is given away', () => {
+    for (const c of CLASSICS.filter((c) => c.source)) {
+      expect(classicDownloads(c)).toEqual([c.source!.url]);
+      expect(c.source!.url.startsWith('https://')).toBe(true);
+      expect(c.source!.url.endsWith(`.${c.source!.format}`)).toBe(true);
+      expect(c.source!.licence.length).toBeGreaterThan(1);
+    }
+    expect(classicDownloads(dracula)).toHaveLength(CLASSICS_MIRRORS.length);
   });
 });
 

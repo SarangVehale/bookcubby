@@ -41,7 +41,7 @@ describe('Popular classics', () => {
   });
 
   it('marks a book already in the library and does not offer it again', () => {
-    library = [{ title: 'Frankenstein' }];
+    library = [{ title: 'Pride and Prejudice' }];
     render(<PopularClassics />);
     const done = screen.getByRole('button', { name: 'In library' }) as HTMLButtonElement;
     expect(done.disabled).toBe(true);
@@ -69,6 +69,14 @@ describe('Free Library', () => {
     expect(screen.getAllByRole('button', { name: 'Add' })).toHaveLength(1);
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'zzzz' } });
     expect(screen.getByText('No match.')).toBeTruthy();
+  });
+
+  it('lists one subject when asked, with the licence of books from elsewhere', () => {
+    render(<PopularClassics />);
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'Programming' } });
+    expect(screen.getByText('Pro Git')).toBeTruthy();
+    expect(screen.getByText(/CC BY-NC-SA 3.0/)).toBeTruthy();
+    expect(screen.queryByText('Frankenstein')).toBeNull();
   });
 
   it('is shown only when opened', async () => {

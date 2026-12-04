@@ -9,8 +9,11 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.PowerManager
+import android.os.Process
 
 /**
  * Keeps the built-in library server running while the app is in the
@@ -29,7 +32,7 @@ class LibraryHostService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
-            stopSelf()
+            stopSharing()
             return START_NOT_STICKY
         }
         startInForeground()
@@ -91,7 +94,17 @@ class LibraryHostService : Service() {
 
     /** Android 15 limits how long a data-sync service may run; stop cleanly when told. */
     override fun onTimeout(startId: Int, fgsType: Int) {
+        stopSharing()
+    }
+
+    private fun stopSharing() {
         stopSelf()
+        // With the window already closed the process only exists to share.
+        if (HostLifecycle.windowClosed) {
+            Handler(Looper.getMainLooper()).postDelayed({
+                if (HostLifecycle.windowClosed) Process.killProcess(Process.myPid())
+            }, 500)
+        }
     }
 
     override fun onDestroy() {

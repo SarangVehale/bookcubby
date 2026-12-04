@@ -5,6 +5,7 @@ import type { Book, BookConfig } from '@/types/book';
 import { FileSyncEngine } from '@/services/sync/file/engine';
 import { FileSyncError, type FileSyncProvider } from '@/services/sync/file/provider';
 import type { LocalStore } from '@/services/sync/file/localStore';
+import { buildBookFilePath } from '@/services/sync/file/layout';
 
 /**
  * Three devices, each with its own served copy of the library, syncing with one
@@ -210,6 +211,27 @@ const setup = () => {
 };
 
 describe('three devices syncing with each other', () => {
+  test('a file that arrives before its index entry does not rename the book', async () => {
+    const { a, b, copies } = setup();
+    a.add('hash-dddd', 'South: The Story', 10);
+    // The file lands on B's copy before A has written the index, and B looks right then.
+    const file = buildBookFilePath('/', a.library[0]!);
+    copies.b.dirs.add(file.slice(0, file.lastIndexOf('/')));
+    copies.b.dirs.add(file.slice(0, file.lastIndexOf('/', file.lastIndexOf('/') - 1)));
+    copies.b.files.set(file, new ArrayBuffer(4));
+    await b.syncWith(copies.b);
+    expect(b.library).toHaveLength(1);
+
+    await a.syncWith(copies.b);
+    await b.syncWith(copies.b);
+    await a.syncWith(copies.b);
+
+    for (const device of [a, b]) {
+      expect(device.titles()).toEqual(['South: The Story']);
+      expect(device.library[0]!.author).toBe('A');
+    }
+  });
+
   test('a book added on each device reaches all of them', async () => {
     const { a, b, c, round } = setup();
     a.add('hash-aaaa', 'From A', 10);

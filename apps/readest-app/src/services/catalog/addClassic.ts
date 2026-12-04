@@ -3,7 +3,7 @@ import type { Book } from '@/types/book';
 import { downloadFile } from '@/libs/storage';
 import { useLibraryStore } from '@/store/libraryStore';
 import { uniqueId } from '@/utils/misc';
-import { CLASSICS_MIRRORS, classicEpubUrl, inLibrary, type Classic } from './classics';
+import { classicDownloads, inLibrary, type Classic } from './classics';
 
 export type AddClassicResult =
   | { status: 'added'; book: Book }
@@ -11,8 +11,8 @@ export type AddClassicResult =
   | { status: 'failed' };
 
 /**
- * Download one of the classics from a mirror and put it in the library. Each
- * mirror is tried in turn: a file that fails to download or is not a readable
+ * Download one of the free books and put it in the library. Each place it can
+ * come from is tried in turn: a file that fails to download or is not a readable
  * book (a mirror's error page, a cut-off file) counts as a miss, not a book.
  */
 export const addClassic = async (
@@ -22,28 +22,34 @@ export const addClassic = async (
 ): Promise<AddClassicResult> => {
   if (inLibrary(classic, useLibraryStore.getState().library)) return { status: 'exists' };
 
-  for (const mirror of CLASSICS_MIRRORS) {
-    const dst = await appService.resolveFilePath(`${uniqueId()}.epub`, 'Cache');
+  for (const url of classicDownloads(classic)) {
+    const format = classic.source?.format ?? 'epub';
+    const dst = await appService.resolveFilePath(`${uniqueId()}.${format}`, 'Cache');
     try {
       await downloadFile({
         appService,
         dst,
         cfp: '',
-        url: classicEpubUrl(classic, mirror),
-        headers: { 'User-Agent': 'BookCubby/1.0 (free classics)', Accept: '*/*' },
+        url,
+        headers: { 'User-Agent': 'BookCubby/1.0 (free books)', Accept: '*/*' },
         singleThreaded: true,
         onProgress: ({ progress, total }) => onProgress?.(total ? progress / total : 0),
       });
       const { library, setLibrary } = useLibraryStore.getState();
       const book = await appService.importBook(dst, library);
       if (!book) continue;
+      // Files from elsewhere often carry a file name or nothing as their title.
+      if (classic.source) {
+        book.title = classic.title;
+        book.author = classic.author;
+      }
       // A new array: importBook adds to the one it was given, and the same array
       // set again would show nothing new on the shelf and start no sync.
       setLibrary([...library]);
       await appService.saveLibraryBooks(library);
       return { status: 'added', book };
     } catch (error) {
-      console.warn('[classics] mirror failed', mirror, error instanceof Error ? error.message : '');
+      console.warn('[classics] download failed', url, error instanceof Error ? error.message : '');
     } finally {
       await appService.deleteFile(dst, 'None').catch(() => {});
     }

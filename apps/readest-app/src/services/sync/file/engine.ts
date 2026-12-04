@@ -1177,7 +1177,11 @@ export class FileSyncEngine {
                 sourceTitle: title,
                 author: 'Unknown',
                 createdAt: Date.now(),
-                updatedAt: Date.now(),
+                // Only a file name is known here, often because another device
+                // has sent the file and not yet its entry. The oldest possible
+                // stamp lets that entry replace this one; stamped "now", the
+                // guess would win and rename the book on every device.
+                updatedAt: 1,
               };
 
           remoteBooksToAdd.push(book);

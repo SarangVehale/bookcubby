@@ -2,7 +2,8 @@
 //! library with the person's other devices keeps doing so. On Windows the close
 //! button hides the window and a tray icon (Open, Quit) stays. macOS already
 //! keeps the app running when its window is closed. On Linux the runtime does not
-//! offer a tray, so closing the window quits as before.
+//! offer a tray, so closing the window quits as before. On Android the process
+//! stays after its window is closed while the device is sharing.
 
 #[cfg(target_os = "windows")]
 mod imp {
@@ -88,8 +89,29 @@ mod imp {
 #[cfg(target_os = "windows")]
 pub use imp::on_window_event;
 
-/// Switch on or off keeping the app running with its window closed. Only Windows
-/// acts on it; elsewhere it does nothing.
+#[cfg(target_os = "android")]
+static ANDROID_SHARING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Android ends the whole process when the app's window is closed, for example
+/// by swiping it out of recent apps. While sharing, stay alive so the person's
+/// other devices can still sync (the foreground service holds the process).
+/// When leaving for real, skip static destructors: running them while the
+/// system's drawing threads are still alive crashes the app on the way out.
+#[cfg(target_os = "android")]
+pub fn on_run_event(event: &tauri::RunEvent) {
+    use std::sync::atomic::Ordering;
+    match event {
+        tauri::RunEvent::ExitRequested {
+            code: None, api, ..
+        } if ANDROID_SHARING.load(Ordering::SeqCst) => api.prevent_exit(),
+        // SAFETY: ends the process at once; nothing here runs afterwards.
+        tauri::RunEvent::Exit => unsafe { libc::_exit(0) },
+        _ => {}
+    }
+}
+
+/// Switch on or off keeping the app running with its window closed. Windows and
+/// Android act on it; elsewhere it does nothing.
 #[tauri::command]
 pub fn set_background_hosting<R: tauri::Runtime>(
     app: tauri::AppHandle<R>,
@@ -99,7 +121,13 @@ pub fn set_background_hosting<R: tauri::Runtime>(
     {
         imp::set(&app, enabled)
     }
-    #[cfg(not(target_os = "windows"))]
+    #[cfg(target_os = "android")]
+    {
+        let _ = app;
+        ANDROID_SHARING.store(enabled, std::sync::atomic::Ordering::SeqCst);
+        Ok(())
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "android")))]
     {
         let _ = (app, enabled);
         Ok(())

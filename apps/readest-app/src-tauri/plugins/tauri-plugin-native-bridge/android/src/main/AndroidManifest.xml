@@ -28,6 +28,13 @@
             android:name="com.readest.native_bridge.LibraryHostService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+        <!-- Reopens the app in a fresh process after its window was closed while
+             it kept sharing (see HostLifecycle). -->
+        <activity
+            android:name="com.readest.native_bridge.RestartActivity"
+            android:exported="false"
+            android:process=":restart"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <!-- Receives the EXTRA_CHOSEN_COMPONENT callback from the
              browser-excluding dictionary chooser so the user's pick is
              remembered and launched directly on subsequent lookups. -->

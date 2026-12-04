@@ -41,8 +41,10 @@ of it passes through any server of ours.
 
 **Free Library.** Opening "Free Library" from the menu loads cover pictures from
 Project Gutenberg's official mirrors (gutenberg.pglaf.org, aleph.pglaf.org), and a
-book is downloaded from them when you tap Add. Nothing is contacted if you never
-open it, and nothing about you is sent beyond what any web request carries.
+book is downloaded from them when you tap Add. Some books come instead from where
+their authors or publishers give them away (for example openstax.org, github.com,
+archive.org); that site is contacted only when you tap Add. Nothing is contacted if
+you never open it, and nothing about you is sent beyond what any web request carries.
 
 **Automatic backups.** If you turn them on, a backup zip (books, notes, progress,
 settings without account credentials) is written to a folder you choose on this

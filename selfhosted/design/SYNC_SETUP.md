@@ -316,15 +316,22 @@ What was left out on purpose, so the above is not read as more than it is:
   book does not have.
 - **Shelves and tags** sync with the library index (proved by a three-device
   test).
+- **Android, window closed**: swiping the app out of recent apps keeps sharing while
+  the notification shows; opening the app again starts a fresh process. Stop on the
+  notification ends it.
+- **Android, window closed**: swiping the app out of recent apps keeps sharing while
+  the notification shows; opening the app again starts a fresh process. Stop on the
+  notification ends it.
 - **Windows**: while a computer is sharing, closing the window hides it to the tray
   (Open / Quit). macOS already keeps running with its window closed. On Linux the
   runtime offers no tray, so closing the window stops sharing.
 
-- **Free Library** (menu → Free Library): 52 public-domain books, ids and titles
-  checked against Project Gutenberg's mirror records, downloaded from the mirrors
-  with fallback; a lighter edition for the huge illustrated ones. The online catalogs
-  still need the sites to be up (Gutenberg's own was down for maintenance during
-  testing, and Standard Ebooks' feed now asks for a member login).
+- **Free Library** (menu → Free Library): 76 free books across 15 subjects. Most are
+  public-domain books from Project Gutenberg's mirrors (ids checked against the
+  mirrors, fallback between them, a lighter edition for the huge illustrated ones);
+  13 are books their authors or publishers give away (textbooks, programming,
+  a grammar guide, a novel, a comic), fetched from where they publish them, with
+  the licence and size shown. Those links can move; a failed one offers another try.
 - **Automatic backups**: a daily zip to a folder the person chooses (computers and
   Android), the newest 3 to 30 kept, written under a temporary name and renamed only
   when complete; failure is reported once and retried next start. Not on iPhone,
