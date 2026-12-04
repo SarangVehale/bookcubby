@@ -42,7 +42,9 @@ export function AutoBackupSection() {
     } else {
       folder = (await appService.selectDirectory('write')) ?? '';
     }
-    if (folder) await save({ ...rule, folder, enabled: true, lastError: undefined });
+    if (!folder) return;
+    setNote(''); // What was said about the earlier folder no longer applies.
+    await save({ ...rule, folder, enabled: true, lastError: undefined });
   };
 
   const toggle = async () => {
