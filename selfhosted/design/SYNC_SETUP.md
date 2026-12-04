@@ -236,14 +236,19 @@ hosting, on one Wi-Fi network with Tailscale on only one of them):
   removed it from the first and it stayed deleted; a book added on one phone
   while the other had Wi-Fi switched off reached it after Wi-Fi came back (and
   the app was brought to the front).
-- With the foreground service, the first phone answered the laptop's requests
-  after six minutes in the background with the screen off (the notification and
-  the CPU wake lock were present on both phones). The second phone could not be
-  reached over Wi-Fi at that point because a VPN app on it was blocking the local
-  network; its server answered correctly through `adb forward`.
+- With the foreground service, both phones answered the laptop's requests
+  (over Wi-Fi, and over Tailscale on the one that had it on) after six minutes
+  in the background with the screen off; the notification and the CPU wake lock
+  were present on both.
+- The service does not survive the app being stopped by the system: after a
+  system or WebView update, a reboot or a force stop, the app has to be opened
+  once before the phone serves again (hosting stays switched on). One phone's
+  app was stopped by a WebView update during the test and came back when opened.
+- After a sync pass each phone listed the other as synced.
 - Android lets only one VPN run at a time. A phone that keeps another VPN on
-  cannot also run Tailscale, and may be unable to reach local addresses. Devices
-  in that situation sync over the local network only when the VPN lets it through.
+  cannot also run Tailscale, and that VPN may block local addresses (it did on
+  one phone for part of the test). Such a phone syncs over the local network
+  only when its VPN lets that through.
 - Not exercised on the phones: Tailscale between the two phones, and the
   six-hour limit of the foreground service on Android 15.
 
