@@ -8,6 +8,7 @@ import {
 } from 'react-icons/ri';
 import { useEnv } from '@/context/EnvContext';
 import { useTranslation } from '@/hooks/useTranslation';
+import { AutoBackupSection } from './AutoBackupSection';
 import { useFileSelector } from '@/hooks/useFileSelector';
 import { useScreenWakeLock } from '@/hooks/useScreenWakeLock';
 import { restoreFromBackupZip, saveBackupFile } from '@/services/backupService';
@@ -221,6 +222,8 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
                 <RiDownloadCloud2Line className='h-5 w-5' />
                 {_('Restore Library')}
               </button>
+
+              <AutoBackupSection />
             </div>
           )}
 

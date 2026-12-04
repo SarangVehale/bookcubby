@@ -320,6 +320,16 @@ What was left out on purpose, so the above is not read as more than it is:
   (Open / Quit). macOS already keeps running with its window closed. On Linux the
   runtime offers no tray, so closing the window stops sharing.
 
+- **Popular classics** (Online Library → top): 42 public-domain books, ids and titles
+  checked against Project Gutenberg's mirror records, downloaded from the mirrors
+  with fallback; a lighter edition for the huge illustrated ones. The catalogs below
+  it still need the sites to be up (Gutenberg's own was down for maintenance during
+  testing, and Standard Ebooks' feed now asks for a member login).
+- **Automatic backups**: a daily zip to a folder the person chooses (computers and
+  Android), the newest 3 to 30 kept, written under a temporary name and renamed only
+  when complete; failure is reported once and retried next start. Not on iPhone,
+  which cannot write to a chosen folder.
+
 Not built, on purpose: Shortcuts for iPhone (cannot be built or tested here), keys
 instead of passwords and encrypted connections, and a per-device change log.
 

@@ -1,0 +1,50 @@
+import type { AppService } from '@/types/system';
+import type { Book } from '@/types/book';
+import { downloadFile } from '@/libs/storage';
+import { useLibraryStore } from '@/store/libraryStore';
+import { uniqueId } from '@/utils/misc';
+import { CLASSICS_MIRRORS, classicEpubUrl, inLibrary, type Classic } from './classics';
+
+export type AddClassicResult =
+  | { status: 'added'; book: Book }
+  | { status: 'exists' }
+  | { status: 'failed' };
+
+/**
+ * Download one of the classics from a mirror and put it in the library. Each
+ * mirror is tried in turn: a file that fails to download or is not a readable
+ * book (a mirror's error page, a cut-off file) counts as a miss, not a book.
+ */
+export const addClassic = async (
+  appService: AppService,
+  classic: Classic,
+  onProgress?: (fraction: number) => void,
+): Promise<AddClassicResult> => {
+  if (inLibrary(classic, useLibraryStore.getState().library)) return { status: 'exists' };
+
+  for (const mirror of CLASSICS_MIRRORS) {
+    const dst = await appService.resolveFilePath(`${uniqueId()}.epub`, 'Cache');
+    try {
+      await downloadFile({
+        appService,
+        dst,
+        cfp: '',
+        url: classicEpubUrl(classic, mirror),
+        headers: { 'User-Agent': 'BookCubby/1.0 (free classics)', Accept: '*/*' },
+        singleThreaded: true,
+        onProgress: ({ progress, total }) => onProgress?.(total ? progress / total : 0),
+      });
+      const { library, setLibrary } = useLibraryStore.getState();
+      const book = await appService.importBook(dst, library);
+      if (!book) continue;
+      setLibrary(library);
+      await appService.saveLibraryBooks(library);
+      return { status: 'added', book };
+    } catch (error) {
+      console.warn('[classics] mirror failed', mirror, error instanceof Error ? error.message : '');
+    } finally {
+      await appService.deleteFile(dst, 'None').catch(() => {});
+    }
+  }
+  return { status: 'failed' };
+};

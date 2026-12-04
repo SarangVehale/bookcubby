@@ -39,6 +39,15 @@ with each other: the library, reading positions and notes, which books each hold
 reading time by day, the word list, and books you send from one to another. None
 of it passes through any server of ours.
 
+**Popular classics.** The "Popular classics" list in the online library downloads a
+book you tap from Project Gutenberg's official mirrors (gutenberg.pglaf.org,
+aleph.pglaf.org); nothing is contacted until you do, and nothing about you is sent
+beyond what any web request carries.
+
+**Automatic backups.** If you turn them on, a backup zip (books, notes, progress,
+settings without account credentials) is written to a folder you choose on this
+device, once a day, and the oldest are removed. Nothing leaves the device.
+
 **Support link.** The menu's "Buy me a coffee" item opens the maintainer's Buy Me a
 Coffee page in your browser, under that service's own policy. The app sends
 nothing to it. The item is not shown in the iPhone and iPad app.

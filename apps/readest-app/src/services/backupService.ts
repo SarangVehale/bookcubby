@@ -88,6 +88,10 @@ export const BACKUP_SETTINGS_BLACKLIST = [
   'libraryId',
   'libraryPeers',
   'libraryForgotten',
+  // Device paths and times: meaningless on another device.
+  'autoBackup',
+  'storageRules',
+  'peerReading',
   'googleDrive.providerSelectedAt',
   'onedrive.deviceId',
   'onedrive.lastSyncedAt',

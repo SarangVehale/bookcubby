@@ -688,6 +688,16 @@ export interface SystemSettings {
   /** Which library this device belongs to; see services/sync/host/libraryIdentity.ts. */
   libraryId?: string;
   libraryPeers?: LibraryPeer[];
+  /** A backup of the library to a folder, made on its own every day or so. */
+  autoBackup?: {
+    enabled: boolean;
+    folder: string;
+    /** How many backups to keep in the folder. */
+    keep: number;
+    lastBackupAt?: number;
+    /** Why the last attempt failed, in words, never a path or a password. */
+    lastError?: string;
+  };
   /** Minutes of reading a day the person aims for. 0 or absent: no goal. */
   readingGoalMinutes?: number;
   /** Reading time each other device reported, by day, for combined streaks. Not synced anywhere. */
