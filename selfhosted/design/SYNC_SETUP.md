@@ -320,10 +320,10 @@ What was left out on purpose, so the above is not read as more than it is:
   (Open / Quit). macOS already keeps running with its window closed. On Linux the
   runtime offers no tray, so closing the window stops sharing.
 
-- **Popular classics** (Online Library → top): 42 public-domain books, ids and titles
+- **Free Library** (menu → Free Library): 52 public-domain books, ids and titles
   checked against Project Gutenberg's mirror records, downloaded from the mirrors
-  with fallback; a lighter edition for the huge illustrated ones. The catalogs below
-  it still need the sites to be up (Gutenberg's own was down for maintenance during
+  with fallback; a lighter edition for the huge illustrated ones. The online catalogs
+  still need the sites to be up (Gutenberg's own was down for maintenance during
   testing, and Standard Ebooks' feed now asks for a member login).
 - **Automatic backups**: a daily zip to a folder the person chooses (computers and
   Android), the newest 3 to 30 kept, written under a temporary name and renamed only
@@ -341,3 +341,10 @@ itself: the person reads the screen and taps Join. The code is kept in memory
 only, and the launch-link marker stores a digest, not the link. A scanner inside
 the app was left out on purpose: Android's ready-made scanners depend on
 Google's proprietary services, which F-Droid does not accept.
+
+## Sync now
+
+On Android, long-press the app icon and choose **Sync now**. Any other tool that
+can open a link, such as an automation app, can open `readest://sync` to do the
+same. The link carries no data. While a book is open the reader syncs that book
+on its own, and the link has no extra effect.

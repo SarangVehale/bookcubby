@@ -1,5 +1,6 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent, waitFor, act, cleanup } from '@testing-library/react';
+import type { ReactNode } from 'react';
 
 let library: { title: string }[] = [];
 vi.mock('@/store/libraryStore', () => ({
@@ -10,17 +11,26 @@ vi.mock('@/hooks/useTranslation', () => ({
   useTranslation: () => (key: string, params?: Record<string, unknown>) =>
     key.replace(/\{\{(\w+)\}\}/g, (_m, name) => String(params?.[name] ?? '')),
 }));
+vi.mock('@/components/Dialog', () => ({
+  default: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+}));
 const addClassic = vi.fn();
 vi.mock('@/services/catalog/addClassic', () => ({
   addClassic: (...a: unknown[]) => addClassic(...a),
 }));
 
 const { PopularClassics } = await import('@/app/library/components/PopularClassics');
+const { FreeLibraryDialog, OPEN_FREE_LIBRARY } = await import(
+  '@/app/library/components/FreeLibraryDialog'
+);
+const { eventDispatcher } = await import('@/utils/event');
 
 beforeEach(() => {
   vi.clearAllMocks();
   library = [];
 });
+
+afterEach(cleanup);
 
 describe('Popular classics', () => {
   it('shows the first few and the rest on request', () => {
@@ -48,5 +58,25 @@ describe('Popular classics', () => {
   it('contacts nothing until a book is added', () => {
     render(<PopularClassics />);
     expect(addClassic).not.toHaveBeenCalled();
+  });
+});
+
+describe('Free Library', () => {
+  it('narrows the list by title or author, accents aside', () => {
+    render(<PopularClassics />);
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'miserables hugo' } });
+    expect(screen.getByText('Les Mis\u00e9rables')).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: 'Add' })).toHaveLength(1);
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'zzzz' } });
+    expect(screen.getByText('No match.')).toBeTruthy();
+  });
+
+  it('is shown only when opened', async () => {
+    render(<FreeLibraryDialog />);
+    expect(screen.queryByRole('searchbox')).toBeNull();
+    await act(async () => {
+      await eventDispatcher.dispatch(OPEN_FREE_LIBRARY);
+    });
+    expect(screen.getByRole('searchbox')).toBeTruthy();
   });
 });

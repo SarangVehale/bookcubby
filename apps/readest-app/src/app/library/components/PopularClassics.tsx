@@ -4,7 +4,13 @@ import { useEnv } from '@/context/EnvContext';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useLibraryStore } from '@/store/libraryStore';
 import { addClassic } from '@/services/catalog/addClassic';
-import { CLASSICS, classicCoverUrl, inLibrary, type Classic } from '@/services/catalog/classics';
+import {
+  CLASSICS,
+  classicCoverUrl,
+  inLibrary,
+  searchClassics,
+  type Classic,
+} from '@/services/catalog/classics';
 
 const FIRST_SHOWN = 8;
 
@@ -17,6 +23,7 @@ export function PopularClassics() {
   const library = useLibraryStore((s) => s.library);
   const [progress, setProgress] = useState<Record<number, Progress | undefined>>({});
   const [showAll, setShowAll] = useState(false);
+  const [query, setQuery] = useState('');
 
   const add = async (classic: Classic) => {
     if (!appService) return;
@@ -30,16 +37,27 @@ export function PopularClassics() {
     }));
   };
 
-  const shown = showAll ? CLASSICS : CLASSICS.slice(0, FIRST_SHOWN);
+  const searching = query.trim() !== '';
+  const matches = searchClassics(query);
+  const shown = searching || showAll ? matches : matches.slice(0, FIRST_SHOWN);
 
   return (
     <section className='px-4 pb-4' aria-label={_('Popular classics')}>
       <h3 className='pt-4 font-semibold'>{_('Popular classics')}</h3>
       <p className='text-base-content/70 pb-2 text-sm leading-relaxed'>
         {_(
-          'Well-loved books in the public domain, from Project Gutenberg’s mirrors. Nothing is contacted until you add one.',
+          'Well-loved books in the public domain in the United States; rules differ in some countries. Covers and books come from Project Gutenberg’s mirrors, and a book is downloaded only when you add it.',
         )}
       </p>
+      <input
+        type='search'
+        className='input input-bordered input-sm eink-bordered mb-1 w-full'
+        placeholder={_('Search by title or author')}
+        aria-label={_('Search by title or author')}
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+      />
+      {shown.length === 0 && <p className='text-base-content/70 py-3 text-sm'>{_('No match.')}</p>}
       <ul className='divide-base-200 divide-y'>
         {shown.map((classic) => {
           const state = progress[classic.id];
@@ -79,7 +97,7 @@ export function PopularClassics() {
           );
         })}
       </ul>
-      {!showAll && CLASSICS.length > FIRST_SHOWN && (
+      {!searching && !showAll && CLASSICS.length > FIRST_SHOWN && (
         <button
           type='button'
           className='btn btn-sm eink-bordered mt-2 normal-case'

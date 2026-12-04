@@ -5,8 +5,11 @@ import { useQuotaStats } from '@/hooks/useQuotaStats';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useLibraryStore } from '@/store/libraryStore';
 import { debounce } from '@/utils/debounce';
+import { eventDispatcher } from '@/utils/event';
 import { getActiveFileSyncBackends } from '@/services/sync/cloudSyncProvider';
 import { runFileLibrarySyncPass } from '@/services/sync/file/runLibrarySync';
+import { resetMeshBackoff } from '@/services/sync/host/mesh';
+import { isSyncLink } from '@/services/sync/host/syncLink';
 
 /**
  * Library-scoped auto-sync for every enabled third-party cloud backend (#5062) —
@@ -67,6 +70,26 @@ export const useLibraryFileSync = () => {
       document.removeEventListener('visibilitychange', look);
     };
   }, [hasBackends, libraryLoaded, pairedDevices, debouncedSync]);
+
+  // Asked for by name (see isSyncLink): no quiet window, and devices that were
+  // unreachable a moment ago are tried again. A link that starts the app needs
+  // nothing extra, because loading the library already runs a pass.
+  useEffect(() => {
+    if (!libraryLoaded) return;
+    const onIncoming = (event: CustomEvent) => {
+      const { urls } = event.detail as { urls: string[] };
+      if (!urls.some(isSyncLink)) return;
+      eventDispatcher.dispatch('toast', {
+        type: 'info',
+        message: hasBackends ? _('Syncing…') : _('Set up sync first, under Settings.'),
+      });
+      if (!hasBackends) return;
+      resetMeshBackoff();
+      passRef.current();
+    };
+    eventDispatcher.on('app-incoming-url', onIncoming);
+    return () => eventDispatcher.off('app-incoming-url', onIncoming);
+  }, [libraryLoaded, hasBackends, _]);
 
   // Library changes — import (adds a row), delete (sets deletedAt), book close
   // (bumps updatedAt) — all mutate `library`, so this single effect covers them

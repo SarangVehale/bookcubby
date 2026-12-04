@@ -39,10 +39,10 @@ with each other: the library, reading positions and notes, which books each hold
 reading time by day, the word list, and books you send from one to another. None
 of it passes through any server of ours.
 
-**Popular classics.** The "Popular classics" list in the online library downloads a
-book you tap from Project Gutenberg's official mirrors (gutenberg.pglaf.org,
-aleph.pglaf.org); nothing is contacted until you do, and nothing about you is sent
-beyond what any web request carries.
+**Free Library.** Opening "Free Library" from the menu loads cover pictures from
+Project Gutenberg's official mirrors (gutenberg.pglaf.org, aleph.pglaf.org), and a
+book is downloaded from them when you tap Add. Nothing is contacted if you never
+open it, and nothing about you is sent beyond what any web request carries.
 
 **Automatic backups.** If you turn them on, a backup zip (books, notes, progress,
 settings without account credentials) is written to a folder you choose on this

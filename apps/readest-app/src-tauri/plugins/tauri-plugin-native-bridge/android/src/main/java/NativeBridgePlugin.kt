@@ -1,5 +1,8 @@
 package com.readest.native_bridge
 
+import androidx.core.content.pm.ShortcutInfoCompat
+import androidx.core.content.pm.ShortcutManagerCompat
+import androidx.core.graphics.drawable.IconCompat
 import android.Manifest
 import android.app.Activity
 import android.app.Application
@@ -431,10 +434,30 @@ class NativeBridgePlugin(private val activity: Activity): Plugin(activity) {
         gamepadConnected = hasConnectedGamepad()
         inputManager?.registerInputDeviceListener(gamepadInputListener, null)
         activity.application.registerActivityLifecycleCallbacks(lifecycleCallbacks)
+        publishSyncShortcut()
         handleIntent(activity.intent)
         pendingFilePickerData?.let { data ->
             pendingFilePickerData = null
             emitFilePickerResult(data)
+        }
+    }
+
+    /**
+     * "Sync now" on a long press of the app icon. Published at run time because a
+     * static shortcut has to name the package, which differs between builds.
+     */
+    private fun publishSyncShortcut() {
+        try {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("readest://sync"))
+                .setClassName(activity, activity.javaClass.name)
+            val shortcut = ShortcutInfoCompat.Builder(activity, "sync-now")
+                .setShortLabel(activity.getString(R.string.sync_now_shortcut))
+                .setIcon(IconCompat.createWithResource(activity, activity.applicationInfo.icon))
+                .setIntent(intent)
+                .build()
+            ShortcutManagerCompat.addDynamicShortcuts(activity, listOf(shortcut))
+        } catch (e: Exception) {
+            Log.w("NativeBridgePlugin", "Could not publish the sync shortcut: ${e.message}")
         }
     }
 

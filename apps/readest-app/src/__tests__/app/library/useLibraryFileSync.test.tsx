@@ -45,6 +45,8 @@ vi.mock('@/services/sync/file/runLibrarySync', () => ({
 
 const { useLibraryFileSync } = await import('@/app/library/hooks/useLibraryFileSync');
 const { useLibraryStore } = await import('@/store/libraryStore');
+const { eventDispatcher } = await import('@/utils/event');
+const { isSyncLink } = await import('@/services/sync/host/syncLink');
 
 const book = (hash: string): Book =>
   ({
@@ -175,5 +177,33 @@ describe('useLibraryFileSync trigger (issue #5062 Task 8)', () => {
     // With stable memoized debounce, timer fires at 5000: 1 call.
     // With unstable per-render debounce, timer is rescheduled at time 5000: 0 calls.
     expect(runFileLibrarySyncPass).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the sync link', () => {
+  it('is only the bare readest://sync address', () => {
+    expect(isSyncLink('readest://sync')).toBe(true);
+    expect(isSyncLink('readest://sync/')).toBe(true);
+    expect(isSyncLink('readest://sync?code=x')).toBe(false);
+    expect(isSyncLink('readest://book/sync')).toBe(false);
+    expect(isSyncLink('https://example.com/readest://sync')).toBe(false);
+  });
+
+  it('runs a pass at once, without the quiet window', async () => {
+    routing.backends = ['webdav'];
+    renderHook(() => useLibraryFileSync());
+    await act(async () => {
+      await eventDispatcher.dispatch('app-incoming-url', { urls: ['readest://sync'] });
+    });
+    expect(runFileLibrarySyncPass).toHaveBeenCalledTimes(1);
+  });
+
+  it('does nothing without a place to sync to, or for another link', async () => {
+    renderHook(() => useLibraryFileSync());
+    await act(async () => {
+      await eventDispatcher.dispatch('app-incoming-url', { urls: ['readest://sync'] });
+      await eventDispatcher.dispatch('app-incoming-url', { urls: ['readest://book/abc'] });
+    });
+    expect(runFileLibrarySyncPass).not.toHaveBeenCalled();
   });
 });

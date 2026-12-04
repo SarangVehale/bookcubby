@@ -55,7 +55,32 @@ export const CLASSICS: Classic[] = [
   { id: 2814, title: 'Dubliners', author: 'James Joyce' },
   { id: 730, title: 'Oliver Twist', author: 'Charles Dickens' },
   { id: 132, title: 'The Art of War', author: 'Sun Tzu' },
+  { id: 1399, title: 'Anna Karenina', author: 'Leo Tolstoy' },
+  { id: 135, title: 'Les Mis\u00e9rables', author: 'Victor Hugo', plain: true },
+  { id: 996, title: 'Don Quixote', author: 'Miguel de Cervantes', plain: true },
+  { id: 6130, title: 'The Iliad', author: 'Homer' },
+  { id: 19942, title: 'Candide', author: 'Voltaire' },
+  { id: 215, title: 'The Call of the Wild', author: 'Jack London' },
+  { id: 36, title: 'The War of the Worlds', author: 'H. G. Wells' },
+  { id: 105, title: 'Persuasion', author: 'Jane Austen' },
+  { id: 2500, title: 'Siddhartha', author: 'Hermann Hesse' },
+  { id: 113, title: 'The Secret Garden', author: 'Frances Hodgson Burnett' },
 ];
+
+const fold = (text: string) =>
+  text
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '');
+
+/** Books whose title or author holds every word typed, accents and case aside. */
+export const searchClassics = (query: string, books: readonly Classic[] = CLASSICS) => {
+  const words = fold(query).split(/\s+/).filter(Boolean);
+  return books.filter((c) => {
+    const text = fold(`${c.title} ${c.author}`);
+    return words.every((w) => text.includes(w));
+  });
+};
 
 /** Project Gutenberg's official mirrors, tried in this order. */
 export const CLASSICS_MIRRORS = ['https://gutenberg.pglaf.org', 'https://aleph.pglaf.org'] as const;

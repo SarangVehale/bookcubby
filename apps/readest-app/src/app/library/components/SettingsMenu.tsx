@@ -1,7 +1,8 @@
 import clsx from 'clsx';
 import React, { useEffect, useState } from 'react';
 import { PiUserCircle, PiUserCircleCheck, PiGear, PiChartBar, PiCardsThree } from 'react-icons/pi';
-import { PiSun, PiMoon, PiCoffee } from 'react-icons/pi';
+import { PiSun, PiMoon, PiCoffee, PiBooks } from 'react-icons/pi';
+import { OPEN_FREE_LIBRARY } from './FreeLibraryDialog';
 import { TbSunMoon } from 'react-icons/tb';
 import { MdCloudSync, MdSync, MdSyncProblem, MdOutlineSensors } from 'react-icons/md';
 
@@ -114,6 +115,11 @@ const SettingsMenu: React.FC<SettingsMenuProps> = ({ onPullLibrary, setIsDropdow
 
   const downloadReadest = () => {
     window.open(DOWNLOAD_READEST_URL, '_blank');
+    setIsDropdownOpen?.(false);
+  };
+
+  const openFreeLibrary = () => {
+    eventDispatcher.dispatch(OPEN_FREE_LIBRARY);
     setIsDropdownOpen?.(false);
   };
 
@@ -513,6 +519,9 @@ const SettingsMenu: React.FC<SettingsMenuProps> = ({ onPullLibrary, setIsDropdow
         }
         onClick={cycleThemeMode}
       />
+      {appService?.isOnlineCatalogsAccessible && (
+        <MenuItem label={_('Free Library')} Icon={PiBooks} onClick={openFreeLibrary} />
+      )}
       <MenuItem label={_('Reading Statistics')} Icon={PiChartBar} onClick={openReadingStats} />
       <MenuItem label={_('Vocabulary')} Icon={PiCardsThree} onClick={openVocabulary} />
       <MenuItem label={_('Settings')} Icon={PiGear} onClick={openSettingsDialog} />
