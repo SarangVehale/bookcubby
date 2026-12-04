@@ -131,7 +131,9 @@ const Bookshelf: React.FC<BookshelfProps> = ({
   const searchParams = useSearchParams();
   const { envConfig, appService } = useEnv();
   const { settings } = useSettingsStore();
-  const { safeAreaInsets } = useThemeStore();
+  const { safeAreaInsets, navigationBarBottom } = useThemeStore();
+  // Bars and alerts pinned to the bottom stay above the navigation bar.
+  const bottomBarInset = Math.max(safeAreaInsets?.bottom || 0, navigationBarBottom || 0);
 
   const groupId = searchParams?.get('group') || '';
   const shelfId = searchParams?.get('shelf') || '';
@@ -1184,7 +1186,7 @@ const Bookshelf: React.FC<BookshelfProps> = ({
       {!showGroupingModal && !tagBookHashes && isSelectMode && showSelectModeActions && (
         <SelectModeActions
           selectedBooks={selectedBooks}
-          safeAreaBottom={safeAreaInsets?.bottom || 0}
+          safeAreaBottom={bottomBarInset}
           onHeightChange={setSelectModeActionsHeight}
           // Native send targets: iOS, Android, macOS — route through
           // tauri-plugin-sharekit (UIActivityViewController /
@@ -1264,7 +1266,7 @@ const Bookshelf: React.FC<BookshelfProps> = ({
         <div
           className={clsx('delete-alert fixed bottom-0 left-0 right-0 z-50 flex justify-center')}
           style={{
-            paddingBottom: `${(safeAreaInsets?.bottom || 0) + 16}px`,
+            paddingBottom: `${bottomBarInset + 16}px`,
           }}
         >
           <DeleteConfirmAlert
@@ -1287,7 +1289,7 @@ const Bookshelf: React.FC<BookshelfProps> = ({
       {showSendToDevice && (
         <SendToDeviceAlert
           selectedCount={getSelectedBooks().length}
-          safeAreaBottom={safeAreaInsets?.bottom || 0}
+          safeAreaBottom={bottomBarInset}
           devices={sendTargets.map((p) => ({ id: p.id, name: p.name }))}
           onCancel={() => {
             setShowSendToDevice(false);
@@ -1299,7 +1301,7 @@ const Bookshelf: React.FC<BookshelfProps> = ({
       {showStatusAlert && (
         <SetStatusAlert
           selectedCount={getSelectedBooks().length}
-          safeAreaBottom={safeAreaInsets?.bottom || 0}
+          safeAreaBottom={bottomBarInset}
           onCancel={() => {
             setShowStatusAlert(false);
             setShowSelectModeActions(true);

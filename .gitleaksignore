@@ -1,0 +1,30 @@
+# Findings in commits inherited from upstream Readest, reviewed 2026-12-04:
+# its public client keys, test fixtures and translated strings. Nothing here was
+# added by this fork. Anything new is not listed and fails the scan.
+1936136596edadac27de9f62e84773166b0c80b6:apps/readest-app/.env:generic-api-key:6
+1ea607829c6b7a99ec335aa95e35cb363462589d:apps/readest-app/src/__tests__/libs/shareImport.test.ts:generic-api-key:33
+56abcb4a6c1d40e6b83c99256cf261796fe933fa:apps/readest-app/public/locales/bo/translation.json:generic-api-key:1825
+56abcb4a6c1d40e6b83c99256cf261796fe933fa:apps/readest-app/public/locales/es/translation.json:generic-api-key:1895
+56abcb4a6c1d40e6b83c99256cf261796fe933fa:apps/readest-app/public/locales/it/translation.json:generic-api-key:1895
+56abcb4a6c1d40e6b83c99256cf261796fe933fa:apps/readest-app/public/locales/pt-BR/translation.json:generic-api-key:1895
+56abcb4a6c1d40e6b83c99256cf261796fe933fa:apps/readest-app/public/locales/pt/translation.json:generic-api-key:1895
+655c72ad5a91a0fa42df95f11de3996cf7b3dfac:Cargo.cef.lock:generic-api-key:31
+69276b6beb6e06d79bbda306208bad5ca4d6f604:apps/readest-app/.env:jwt:6
+6a5694d2b2db02bb187e7a1052d6879f7c289c21:apps/readest.koplugin/main.lua:generic-api-key:23
+6a5694d2b2db02bb187e7a1052d6879f7c289c21:apps/readest.koplugin/main.lua:jwt-base64:23
+6a5694d2b2db02bb187e7a1052d6879f7c289c21:apps/readest.koplugin/main.lua:jwt:23
+6c3ca474a668504fe026718834b343c57f11657a:apps/readest-app/src/services/pagebound/PageboundClient.ts:gcp-api-key:9
+6c3ca474a668504fe026718834b343c57f11657a:apps/readest-app/src/services/pagebound/PageboundClient.ts:generic-api-key:14
+74021412370d5e979c27dd36dfe39d15f1e3d4f5:apps/readest-app/src/libs/edgeTTS.ts:generic-api-key:5
+8076905ce5f738db0da4ed286c09b9db60295157:apps/readest-app/src/__tests__/components/translator-popup-grid.browser.test.tsx:generic-api-key:39
+aa7f9abef716fc54899936fb0c530cc6cdbc4e93:apps/readest-app/src/services/hardcover/hardcoverOAuth.ts:generic-api-key:13
+ad42d7c4fe5444abf0e42d4879833334a763c1ef:apps/readest-app/src/services/hardcover/hardcoverOAuth.ts:generic-api-key:14
+d5d0a9abd3e79de27bb9ea27318047976bde178d:apps/readest-app/.env:generic-api-key:11
+d5d0a9abd3e79de27bb9ea27318047976bde178d:apps/readest-app/.env:generic-api-key:12
+eec2c39f1908bb54539110da7dd5a1e858ab2f74:docker/.env.example:jwt:16
+eec2c39f1908bb54539110da7dd5a1e858ab2f74:docker/.env.example:jwt:18
+fe25c3e99539b0344d7cc55c063d4e3747d341b2:Cargo.lock:generic-api-key:21
+fff9e3221ef135379396931b313f955a397b6494:apps/readest-app/.env:generic-api-key:6
+fff9e3221ef135379396931b313f955a397b6494:apps/readest-app/.env:generic-api-key:9
+fff9e3221ef135379396931b313f955a397b6494:apps/readest-app/.env:jwt-base64:9
+fff9e3221ef135379396931b313f955a397b6494:apps/readest-app/.env:jwt:9

@@ -47,6 +47,10 @@ publisher's file host focusmanifesto.s3.amazonaws.com); that site is contacted o
 when you tap Add. Nothing is contacted if
 you never open it, and nothing about you is sent beyond what any web request carries.
 
+**Android cloud backup.** The Android app asks the system not to include its data
+in your phone's cloud backup, because that data holds the passwords for your
+devices. Use the app's own backups to keep a copy.
+
 **Automatic backups.** If you turn them on, a backup zip (books, notes, progress,
 settings without account credentials) is written to a folder you choose on this
 device, once a day, and the oldest are removed. Nothing leaves the device.

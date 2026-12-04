@@ -84,6 +84,8 @@ export const sanitizerTransformer: Transformer = {
       },
       RETURN_DOM: true,
     });
+    // Never fall back to the unsanitized text.
+    if (!sanitized) throw new Error('could not sanitize the book section');
 
     const serializer = new XMLSerializer();
     let serialized = serializer.serializeToString(sanitized);

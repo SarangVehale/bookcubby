@@ -52,6 +52,8 @@ jobs:
       STORE_SOURCE_URL: ${{ vars.STORE_SOURCE_URL || format('{0}/{1}/tree/{2}', github.server_url, github.repository, github.sha) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: refuse to build a personal profile in a public repository
         if: inputs.profile != 'store'

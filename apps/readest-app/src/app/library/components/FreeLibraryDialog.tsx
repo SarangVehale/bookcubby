@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import Dialog from '@/components/Dialog';
+import { useEnv } from '@/context/EnvContext';
+import { useThemeStore } from '@/store/themeStore';
 import { useTranslation } from '@/hooks/useTranslation';
 import { eventDispatcher } from '@/utils/event';
 import { PopularClassics } from './PopularClassics';
@@ -12,6 +14,8 @@ export const OPEN_FREE_LIBRARY = 'open-free-library';
  */
 export function FreeLibraryDialog() {
   const _ = useTranslation();
+  const { appService } = useEnv();
+  const { safeAreaInsets, navigationBarBottom } = useThemeStore();
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -21,9 +25,15 @@ export function FreeLibraryDialog() {
   }, []);
 
   if (!open) return null;
+  // The sheet reaches the bottom edge of the screen, under any navigation bar.
+  const navigationBar = appService?.hasSafeAreaInset
+    ? Math.max(safeAreaInsets?.bottom || 0, navigationBarBottom || 0)
+    : 0;
   return (
     <Dialog isOpen title={_('Free Library')} onClose={() => setOpen(false)}>
-      <PopularClassics />
+      <div style={{ paddingBottom: `${navigationBar + 16}px` }}>
+        <PopularClassics />
+      </div>
     </Dialog>
   );
 }

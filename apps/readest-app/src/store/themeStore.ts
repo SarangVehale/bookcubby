@@ -70,6 +70,8 @@ interface ThemeState {
   statusBarShownInsets: RecordedScreenInsetsBySize | null;
   // Radius (px) of the rounded bottom screen corners, 0 when unknown.
   screenCornerRadius: number;
+  /** Android: the navigation bar drawn over the bottom of the window. */
+  navigationBarBottom: number;
   // iPhone Duo, whose vertical status strip is a large left/right inset (#6307).
   // Every horizontal-inset rule is gated on it, so no other device changes.
   isIPhoneDuo: boolean;
@@ -101,6 +103,7 @@ interface ThemeState {
   recordStatusBarHiddenInsets: (insets: Insets) => void;
   recordStatusBarShownInsets: (insets: Insets) => void;
   updateScreenCornerRadius: (radius: number) => void;
+  updateNavigationBarBottom: (height: number) => void;
   setIsIPhoneDuo: (isIPhoneDuo: boolean) => void;
   setDuoFold: (fold: DuoFoldState | null) => void;
 }
@@ -333,6 +336,7 @@ export const useThemeStore = create<ThemeState>((set, get) => {
     statusBarHiddenInsets: null,
     statusBarShownInsets: null,
     screenCornerRadius: 0,
+    navigationBarBottom: 0,
     isIPhoneDuo: false,
     duoFold: null,
     isRoundedWindow: true,
@@ -457,6 +461,9 @@ export const useThemeStore = create<ThemeState>((set, get) => {
     },
     updateScreenCornerRadius: (radius) => {
       if (get().screenCornerRadius !== radius) set({ screenCornerRadius: radius });
+    },
+    updateNavigationBarBottom: (height) => {
+      if (get().navigationBarBottom !== height) set({ navigationBarBottom: height });
     },
     setIsIPhoneDuo: (isIPhoneDuo) => {
       if (get().isIPhoneDuo !== isIPhoneDuo) set({ isIPhoneDuo });

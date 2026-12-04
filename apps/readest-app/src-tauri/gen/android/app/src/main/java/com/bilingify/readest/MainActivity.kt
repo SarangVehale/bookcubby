@@ -283,6 +283,7 @@ class MainActivity : TauriActivity(), KeyDownInterceptor {
         if (HostLifecycle.windowClosed) {
             RestartActivity.restart(this)
         }
+        RestartActivity.discardCopies(this, intent)
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 

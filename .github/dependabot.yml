@@ -1,0 +1,10 @@
+# Actions are pinned to commit hashes, which only stay current if something
+# proposes new ones. Security updates for npm and Cargo need no entry here.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7

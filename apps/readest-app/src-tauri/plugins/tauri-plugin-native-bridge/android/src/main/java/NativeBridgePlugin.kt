@@ -1166,6 +1166,10 @@ class NativeBridgePlugin(private val activity: Activity): Plugin(activity) {
                 ret.put("right", insets.right / density)
                 ret.put("bottom", insets.bottom / density)
                 ret.put("left", insets.left / density)
+                // A visible navigation bar (three buttons, or the gesture handle)
+                // covers the bottom of the edge-to-edge window too.
+                val navigation = windowInsets.getInsets(WindowInsetsCompat.Type.navigationBars())
+                ret.put("navigationBarBottom", navigation.bottom / density)
                 // Rounded screen corners are not part of the cutout insets; report
                 // the bottom radius so the reader footer can keep clear of the curve.
                 var bottomCornerRadius = 0

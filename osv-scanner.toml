@@ -1,0 +1,137 @@
+# Findings reviewed on 2026-12-04 that cannot be fixed by taking a newer release.
+# Each expires, so it is looked at again.
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0367"
+ignoreUntil = 2027-03-01T00:00:00Z
+reason = "Only in the desktop self-updater, which unpacks update packages after checking their signature. Books and backups are read with zip 9.0.5."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0368"
+ignoreUntil = 2027-03-01T00:00:00Z
+reason = "Only in the desktop self-updater, which unpacks update packages after checking their signature. Books and backups are read with zip 9.0.5."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0369"
+ignoreUntil = 2027-03-01T00:00:00Z
+reason = "Only in the desktop self-updater, which unpacks update packages after checking their signature. Books and backups are read with zip 9.0.5."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0429"
+ignoreUntil = 2027-03-01T00:00:00Z
+reason = "Only in the desktop self-updater, which unpacks update packages after checking their signature. Books and backups are read with zip 9.0.5."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0545"
+ignoreUntil = 2027-03-01T00:00:00Z
+reason = "Only in the desktop self-updater, which unpacks update packages after checking their signature. Books and backups are read with zip 9.0.5."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0548"
+ignoreUntil = 2027-03-01T00:00:00Z
+reason = "Only in the desktop self-updater, which unpacks update packages after checking their signature. Books and backups are read with zip 9.0.5."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2023-0071"
+ignoreUntil = 2027-03-01T00:00:00Z
+reason = "Timing weakness in RSA used by local-network file transfer; no stable fixed release exists."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2024-0429"
+ignoreUntil = 2027-03-01T00:00:00Z
+reason = "Linux desktop toolkit (GTK 3) the window library still depends on."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2021-0119"
+ignoreUntil = 2027-03-01T00:00:00Z
+reason = "Desktop battery reading pulls an old release; the affected group lookup is not used by it."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0253"
+ignoreUntil = 2027-03-01T00:00:00Z
+reason = "Held back by the full-text search library; needs a panic during a cache operation."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2025-0141"
+ignoreUntil = 2027-03-01T00:00:00Z
+reason = "Notice that a library is unmaintained, with no vulnerability; waiting on the libraries that use it."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0543"
+ignoreUntil = 2027-03-01T00:00:00Z
+reason = "Notice that a library is unmaintained, with no vulnerability; waiting on the libraries that use it."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2024-0388"
+ignoreUntil = 2027-03-01T00:00:00Z
+reason = "Notice that a library is unmaintained, with no vulnerability; waiting on the libraries that use it."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2021-0153"
+ignoreUntil = 2027-03-01T00:00:00Z
+reason = "Notice that a library is unmaintained, with no vulnerability; waiting on the libraries that use it."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2024-0384"
+ignoreUntil = 2027-03-01T00:00:00Z
+reason = "Notice that a library is unmaintained, with no vulnerability; waiting on the libraries that use it."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2020-0168"
+ignoreUntil = 2027-03-01T00:00:00Z
+reason = "Notice that a library is unmaintained, with no vulnerability; waiting on the libraries that use it."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2024-0436"
+ignoreUntil = 2027-03-01T00:00:00Z
+reason = "Notice that a library is unmaintained, with no vulnerability; waiting on the libraries that use it."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2024-0370"
+ignoreUntil = 2027-03-01T00:00:00Z
+reason = "Notice that a library is unmaintained, with no vulnerability; waiting on the libraries that use it."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2025-0081"
+ignoreUntil = 2027-03-01T00:00:00Z
+reason = "Notice that a library is unmaintained, with no vulnerability; waiting on the libraries that use it."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2025-0075"
+ignoreUntil = 2027-03-01T00:00:00Z
+reason = "Notice that a library is unmaintained, with no vulnerability; waiting on the libraries that use it."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2025-0080"
+ignoreUntil = 2027-03-01T00:00:00Z
+reason = "Notice that a library is unmaintained, with no vulnerability; waiting on the libraries that use it."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2025-0100"
+ignoreUntil = 2027-03-01T00:00:00Z
+reason = "Notice that a library is unmaintained, with no vulnerability; waiting on the libraries that use it."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2025-0098"
+ignoreUntil = 2027-03-01T00:00:00Z
+reason = "Notice that a library is unmaintained, with no vulnerability; waiting on the libraries that use it."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0370"
+ignoreUntil = 2027-03-01T00:00:00Z
+reason = "Notice that a library is unmaintained, with no vulnerability; waiting on the libraries that use it."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0371"
+ignoreUntil = 2027-03-01T00:00:00Z
+reason = "Notice that a library is unmaintained, with no vulnerability; waiting on the libraries that use it."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0372"
+ignoreUntil = 2027-03-01T00:00:00Z
+reason = "Notice that a library is unmaintained, with no vulnerability; waiting on the libraries that use it."
+
+[[IgnoredVulns]]
+id = "GHSA-6jcc-5g8w-32mx"
+ignoreUntil = 2027-03-01T00:00:00Z
+reason = "Only in the developer script that collects translatable strings; the app ships i18next 26."

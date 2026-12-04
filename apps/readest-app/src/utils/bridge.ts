@@ -90,6 +90,8 @@ export interface GetSafeAreaInsetsResponse {
   bottom: number;
   left: number;
   bottomCornerRadius?: number;
+  /** Android: height of the navigation bar over the bottom of the window. */
+  navigationBarBottom?: number;
   isIPhoneDuo?: boolean;
   /** iOS: whether the root view controller currently hides the status bar. */
   statusBarHidden?: boolean;

@@ -7,6 +7,7 @@ const h = vi.hoisted(() => ({
   getInsets: vi.fn(),
   updateInsets: vi.fn(),
   updateCornerRadius: vi.fn(),
+  updateNavigationBarBottom: vi.fn(),
   setIsIPhoneDuo: vi.fn(),
   setDuoFold: vi.fn(),
   storeIsIPhoneDuo: false,
@@ -19,6 +20,7 @@ vi.mock('@/store/themeStore', () => ({
     () => ({
       updateSafeAreaInsets: h.updateInsets,
       updateScreenCornerRadius: h.updateCornerRadius,
+      updateNavigationBarBottom: h.updateNavigationBarBottom,
       setIsIPhoneDuo: h.setIsIPhoneDuo,
       setDuoFold: h.setDuoFold,
       recordStatusBarHiddenInsets: () => {},

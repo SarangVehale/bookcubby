@@ -13,6 +13,7 @@ export const useSafeAreaInsets = () => {
   const {
     updateSafeAreaInsets,
     updateScreenCornerRadius,
+    updateNavigationBarBottom,
     setIsIPhoneDuo,
     setDuoFold,
     recordStatusBarHiddenInsets,
@@ -66,6 +67,7 @@ export const useSafeAreaInsets = () => {
           }
           updateInsets(insets);
           updateScreenCornerRadius(Math.round(response.bottomCornerRadius ?? 0));
+          updateNavigationBarBottom(Math.round(response.navigationBarBottom ?? 0));
           setIsIPhoneDuo(!!response.isIPhoneDuo);
           setDuoFold(response.isIPhoneDuo ? (response.fold ?? null) : null);
         }

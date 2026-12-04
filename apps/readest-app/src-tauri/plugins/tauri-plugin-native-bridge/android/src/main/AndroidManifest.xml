@@ -34,7 +34,13 @@
             android:name="com.readest.native_bridge.RestartActivity"
             android:exported="false"
             android:process=":restart"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <provider
+            android:name="com.readest.native_bridge.RestartHandoff"
+            android:authorities="${applicationId}.restarthandoff"
+            android:exported="false"
+            android:process=":restart" />
         <provider
             android:name="com.readest.native_bridge.RestartFileProvider"
             android:authorities="${applicationId}.restartfiles"
