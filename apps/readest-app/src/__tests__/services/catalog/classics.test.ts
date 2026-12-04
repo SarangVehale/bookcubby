@@ -97,6 +97,8 @@ describe('adding a classic', () => {
     expect((downloadFile.mock.calls[0]![0] as { url: string }).url).toBe(classicEpubUrl(dracula));
     expect(fractions).toEqual([0.5]);
     expect(setLibrary).toHaveBeenCalledTimes(1);
+    // The shelf and sync notice a change only through a new array.
+    expect(setLibrary.mock.calls[0]![0]).not.toBe(library);
     expect(saveLibraryBooks).toHaveBeenCalledTimes(1);
     expect(deleteFile).toHaveBeenCalledTimes(1);
   });

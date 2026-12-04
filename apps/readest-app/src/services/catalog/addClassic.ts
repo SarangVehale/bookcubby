@@ -37,7 +37,9 @@ export const addClassic = async (
       const { library, setLibrary } = useLibraryStore.getState();
       const book = await appService.importBook(dst, library);
       if (!book) continue;
-      setLibrary(library);
+      // A new array: importBook adds to the one it was given, and the same array
+      // set again would show nothing new on the shelf and start no sync.
+      setLibrary([...library]);
       await appService.saveLibraryBooks(library);
       return { status: 'added', book };
     } catch (error) {
