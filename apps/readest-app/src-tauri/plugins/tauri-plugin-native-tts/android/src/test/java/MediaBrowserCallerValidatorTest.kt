@@ -144,4 +144,21 @@ class MediaBrowserCallerValidatorTest {
                 MediaBrowserCallerValidator.EXPECTED_MEDIA_CLIENTS,
         )
     }
+
+    @Test
+    fun aPreinstalledMediaClientIsAllowed() {
+        val access = MediaBrowserCallerValidator.evaluate(
+            caller(packageName = "com.google.android.projection.gearhead").copy(preinstalled = true),
+            ownUid,
+        )
+
+        assertEquals(BrowseAccess.PREINSTALLED_CLIENT, access)
+    }
+
+    @Test
+    fun beingPreinstalledAloneIsNotEnough() {
+        val access = MediaBrowserCallerValidator.evaluate(caller().copy(preinstalled = true), ownUid)
+
+        assertEquals(BrowseAccess.DENIED, access)
+    }
 }

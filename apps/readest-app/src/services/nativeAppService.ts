@@ -43,6 +43,7 @@ import { needsQueryRangeReads } from '@/utils/ua';
 import { getOSPlatform, isContentURI, isFileURI, isValidURL } from '@/utils/misc';
 import { getDirPath, getFilename, getPathFilename, getURLFilename } from '@/utils/path';
 import { NativeFile, RemoteFile } from '@/utils/file';
+import { IPC_WRITE_CHUNK, writeInChunks } from '@/utils/nativeWrite';
 import {
   copyURIToPath,
   getStorefrontRegionCode,
@@ -452,8 +453,10 @@ export const nativeFileSystem: FileSystem = {
         baseDir: baseDir ? baseDir : undefined,
       } as WriteFileOptions;
       return await writeFile(fp, content.stream(), writeOptions);
-    } else {
+    } else if (content.byteLength <= IPC_WRITE_CHUNK) {
       return await writeFile(fp, new Uint8Array(content), baseDir ? { baseDir } : undefined);
+    } else {
+      return await writeInChunks(fp, new Uint8Array(content), baseDir);
     }
   },
   async removeFile(path: string, base: BaseDir) {

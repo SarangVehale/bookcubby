@@ -25,7 +25,7 @@ jobs:
           echo "fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8  $RUNNER_TEMP/osv-scanner" | sha256sum -c -
           chmod +x "$RUNNER_TEMP/osv-scanner"
       - name: Scan the app's lock files
-        run: '"$RUNNER_TEMP/osv-scanner" scan source --config osv-scanner.toml --lockfile pnpm-lock.yaml --lockfile Cargo.lock'
+        run: '"$RUNNER_TEMP/osv-scanner" scan source --config osv-scanner.toml --lockfile pnpm-lock.yaml --lockfile Cargo.lock --lockfile apps/readest.koplugin/native/localsend-bin/Cargo.lock'
 
   secrets:
     name: Secrets in the history
@@ -52,4 +52,8 @@ jobs:
         with:
           persist-credentials: false
       - name: Audit with zizmor
-        run: pipx run zizmor==1.33.1 --offline .github/workflows
+        # The online audits also check that each pinned commit belongs to the
+        # release its comment names.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: pipx run zizmor==1.33.1 .github/workflows

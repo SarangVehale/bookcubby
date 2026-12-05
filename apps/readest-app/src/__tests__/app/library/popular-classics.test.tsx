@@ -37,7 +37,8 @@ describe('Popular classics', () => {
     render(<PopularClassics />);
     expect(screen.getAllByRole('button', { name: 'Add' })).toHaveLength(8);
     fireEvent.click(screen.getByRole('button', { name: /Show all/ }));
-    expect(screen.getAllByRole('button', { name: 'Add' }).length).toBeGreaterThan(8);
+    // By text: a search by role takes seconds across the whole list.
+    expect(screen.getAllByText('Add', { selector: 'button' }).length).toBeGreaterThan(8);
   });
 
   it('marks a book already in the library and does not offer it again', () => {

@@ -241,9 +241,8 @@ describe('Android Auto declarations (#3919)', () => {
 
   /**
    * The service is exported so Android Auto can bind it, which means any
-   * installed app can call onGetRoot. Caller validation runs in shadow mode:
-   * the verdict is logged but not enforced until the certificate pins have been
-   * collected from real head units. The Kotlin decision logic has its own JUnit
+   * installed app can call onGetRoot. Callers are validated and unknown ones
+   * refused. The Kotlin decision logic has its own JUnit
    * suite (MediaBrowserCallerValidatorTest); this only guards the wiring.
    */
   it('evaluates and logs every browse caller before serving the tree', () => {
@@ -298,8 +297,9 @@ describe('Android Auto declarations (#3919)', () => {
     expect(mediaPlaybackService).toContain('currentBrowserInfo');
   });
 
-  it('ships browse validation in shadow mode until the pins are collected', () => {
-    expect(mediaPlaybackService).toContain('private const val ENFORCE_BROWSE_VALIDATION = false');
+  it('refuses callers it does not know, admitting preinstalled media clients', () => {
+    expect(mediaPlaybackService).toContain('private const val ENFORCE_BROWSE_VALIDATION = true');
+    expect(mediaPlaybackService).toContain('ApplicationInfo.FLAG_SYSTEM');
     const validator = readFileSync(
       resolve(
         process.cwd(),
@@ -309,5 +309,8 @@ describe('Android Auto declarations (#3919)', () => {
     );
     expect(validator).toContain('val TRUSTED_CERTIFICATES: Map<String, Set<String>> = emptyMap()');
     expect(validator).toContain('com.google.android.projection.gearhead');
+    expect(validator).toContain(
+      'caller.preinstalled && caller.packageName in EXPECTED_MEDIA_CLIENTS',
+    );
   });
 });

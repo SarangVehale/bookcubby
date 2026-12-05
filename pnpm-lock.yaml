@@ -29,6 +29,7 @@ overrides:
   body-parser: '>=2.4.0 <3'
   dompurify: '>=3.5.0 <4'
   i18next-http-backend: '>=4.0.4 <5'
+  i18next-scanner>i18next: 26.7.2
   picomatch: '>=4.0.4'
   path-to-regexp@6: '>=6.3.0 <7'
   path-to-regexp@8: '>=8.4.0 <9'
@@ -5864,14 +5865,6 @@ packages:
     resolution: {integrity: sha512-I/xKcwKfii3L3is3bUvfaIU0QA/wYhpZnjppfrzyb61QQddxkcpspASEtmfnxSYvE6yIaAxDlIxg0EHV7mxssg==}
     engines: {node: '>=12'}
     hasBin: true
-
-  i18next@24.2.3:
-    resolution: {integrity: sha512-lfbf80OzkocvX7nmZtu7nSTNbrTYR52sLWxPtlXX1zAhVw8WEnFk4puUkCR4B1dNQwbSpEHHHemcZu//7EcB7A==}
-    peerDependencies:
-      typescript: ^5
-    peerDependenciesMeta:
-      typescript:
-        optional: true
 
   i18next@26.7.2:
     resolution: {integrity: sha512-RsOY3BeaCDdkk52NeJSFAXELQ2rQXBO/tOub6L8ue2ICPfR/FRDWDOfEDg4xMPd1SqO5goVYQ6i72qWEUB/PPw==}
@@ -14555,7 +14548,7 @@ snapshots:
       eol: 0.9.1
       esprima-next: 5.8.4
       gulp-sort: 2.0.0
-      i18next: 24.2.3(typescript@7.0.2)
+      i18next: 26.7.2(typescript@7.0.2)
       lodash: 4.18.1
       parse5: 6.0.1
       sortobject: 4.17.0
@@ -14566,12 +14559,6 @@ snapshots:
       - bare-abort-controller
       - react-native-b4a
       - typescript
-
-  i18next@24.2.3(typescript@7.0.2):
-    dependencies:
-      '@babel/runtime': 7.29.2
-    optionalDependencies:
-      typescript: 7.0.2
 
   i18next@26.7.2(typescript@7.0.2):
     optionalDependencies:

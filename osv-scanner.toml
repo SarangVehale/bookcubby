@@ -130,8 +130,3 @@ reason = "Notice that a library is unmaintained, with no vulnerability; waiting 
 id = "RUSTSEC-2026-0372"
 ignoreUntil = 2027-03-01T00:00:00Z
 reason = "Notice that a library is unmaintained, with no vulnerability; waiting on the libraries that use it."
-
-[[IgnoredVulns]]
-id = "GHSA-6jcc-5g8w-32mx"
-ignoreUntil = 2027-03-01T00:00:00Z
-reason = "Only in the developer script that collects translatable strings; the app ships i18next 26."

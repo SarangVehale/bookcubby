@@ -22,18 +22,20 @@ internal data class CallerIdentity(
     val platformSigned: Boolean,
     /** Holds android.permission.MEDIA_CONTENT_CONTROL. */
     val holdsMediaContentControl: Boolean,
+    /** Part of the system image, whether or not it was updated since. */
+    val preinstalled: Boolean = false,
 )
 
 /**
- * Why a caller was allowed, or that it was not. The reason is logged in shadow
- * mode so the real grant path on real head units is observable before anything
- * is enforced.
+ * Why a caller was allowed, or that it was not. The reason is logged, so the
+ * grant path on a real head unit can be read from logcat.
  */
 internal enum class BrowseAccess {
     OWN_APP,
     PLATFORM_SIGNED,
     MEDIA_CONTENT_CONTROL,
     KNOWN_CERTIFICATE,
+    PREINSTALLED_CLIENT,
     DENIED;
 
     val allowed: Boolean
@@ -44,7 +46,7 @@ internal object MediaBrowserCallerValidator {
     /**
      * Packages we expect to browse. A package name alone is NOT trust: it only
      * rules out a sideloaded lookalike on a device where the real app is
-     * already installed. It is used to label unknown callers in the shadow log
+     * already installed. It is used to label unknown callers in the log
      * so the certificates below can be filled in from what real devices
      * actually present.
      */
@@ -59,32 +61,9 @@ internal object MediaBrowserCallerValidator {
     )
 
     /**
-     * Certificate pins, keyed by package name, values lowercase hex SHA-256.
-     *
-     * Deliberately EMPTY. Hardcoding hashes copied from a sample or a blog post
-     * is how an allowlist silently locks out a real head unit — OEM builds ship
-     * clients we have not seen. The procedure is:
-     *
-     *   1. Ship with [ENFORCE_BROWSE_VALIDATION] false (shadow mode). Every
-     *      caller is served as before; the verdict and certificate hashes are
-     *      logged.
-     *   2. Run a real Auto session (or the Desktop Head Unit) and read logcat
-     *      for `browse caller` lines.
-     *   3. Pin the certificates observed here, for the packages above.
-     *   4. Flip [ENFORCE_BROWSE_VALIDATION] to true.
-     *
-     * Until step 3, callers still get in via [BrowseAccess.PLATFORM_SIGNED] or
-     * [BrowseAccess.MEDIA_CONTENT_CONTROL], which cover the system media stack
-     * on every device we have seen — but NOT necessarily gearhead, which is
-     * exactly what step 2 is for.
-     *
-     * Observed so far (Android Automotive emulator, android-34-ext9 arm64):
-     *   com.android.car.media -> PLATFORM_SIGNED
-     * so AAOS is already admitted with no pins at all. The gearhead verdict on
-     * phone projection is still unmeasured: the Desktop Head Unit links over
-     * ADB but never took video focus on the API 35 emulator, so its browse
-     * request never reached us. Read it off a real head unit, or a phone that
-     * completes projection, before step 4.
+     * Certificate pins, keyed by package name, values lowercase hex SHA-256,
+     * for a client that is not preinstalled. Empty: fill it only with hashes
+     * read from a real device (grep logcat for `browse caller`).
      */
     val TRUSTED_CERTIFICATES: Map<String, Set<String>> = emptyMap()
 
@@ -106,6 +85,11 @@ internal object MediaBrowserCallerValidator {
             caller.signatureSha256.all { it in pinned }
         ) {
             return BrowseAccess.KNOWN_CERTIFICATE
+        }
+        // A preinstalled package holds its name for good: nothing installed
+        // later can take it, so the name is proof enough.
+        if (caller.preinstalled && caller.packageName in EXPECTED_MEDIA_CLIENTS) {
+            return BrowseAccess.PREINSTALLED_CLIENT
         }
         return BrowseAccess.DENIED
     }

@@ -408,20 +408,7 @@ export class FileSyncEngine {
           return { uploaded: false, reason: 'remote-matches' };
         }
         await this.ensureDirs(dirs);
-        let ok = false;
-        try {
-          ok = await this.provider.uploadStream(path, src.path);
-        } catch (e) {
-          // Authentication will not heal by retrying the same credentials.
-          if (e instanceof FileSyncError && e.code === 'AUTH_FAILED') throw e;
-        }
-        if (!ok) {
-          // Mirror the buffered path's one-shot retry: a parent may have been
-          // recreated mid-PUT (409). Re-ensure directories and try once more.
-          await this.recreateDirs(dirs);
-          ok = await this.provider.uploadStream(path, src.path);
-          if (!ok) throw new FileSyncError('Streaming upload failed', 'NETWORK');
-        }
+        await this.streamUpload(path, src.path, dirs);
         return { uploaded: true };
       }
       // src null — book isn't on this device via the streaming resolver; fall
@@ -465,23 +452,52 @@ export class FileSyncEngine {
       if (!(e instanceof FileSyncError) || e.code !== 'NETWORK') throw e;
     }
 
-    const local = await this.store.loadBookCover(book);
-    if (!local) return { uploaded: false, reason: 'no-source' };
-    if (remoteHead && remoteHead.size === local.size) {
+    // Stream from disk where possible. A buffered request body crosses the
+    // Android bridge as a list of numbers, and a comic's full-page cover sent
+    // that way runs a 32-bit phone out of memory at every sync.
+    const onDisk = this.provider.uploadStream
+      ? await this.store.resolveLocalCoverPath?.(book)
+      : null;
+    const buffered = onDisk ? null : await this.store.loadBookCover(book);
+    const size = onDisk?.size ?? buffered?.size;
+    if (size === undefined) return { uploaded: false, reason: 'no-source' };
+    if (remoteHead && remoteHead.size === size) {
       return { uploaded: false, reason: 'remote-matches' };
     }
     await this.ensureDirs(dirs);
+    if (onDisk) {
+      await this.streamUpload(path, onDisk.path, dirs);
+      return { uploaded: true };
+    }
     try {
-      await this.provider.writeBinary(path, local.bytes, 'image/png');
+      await this.provider.writeBinary(path, buffered!.bytes, 'image/png');
     } catch (e) {
       if (e instanceof FileSyncError && e.status === 409) {
         await this.recreateDirs(dirs);
-        await this.provider.writeBinary(path, local.bytes, 'image/png');
+        await this.provider.writeBinary(path, buffered!.bytes, 'image/png');
       } else {
         throw e;
       }
     }
     return { uploaded: true };
+  }
+
+  /** Stream a file on disk to the remote, retrying once over fresh folders. */
+  private async streamUpload(path: string, localPath: string, dirs: string[]): Promise<void> {
+    let ok = false;
+    try {
+      ok = await this.provider.uploadStream!(path, localPath);
+    } catch (e) {
+      // Authentication will not heal by retrying the same credentials.
+      if (e instanceof FileSyncError && e.code === 'AUTH_FAILED') throw e;
+    }
+    if (ok) return;
+    // Mirror the buffered path's one-shot retry: a parent may have been
+    // recreated mid-PUT (409). Re-ensure directories and try once more.
+    await this.recreateDirs(dirs);
+    if (!(await this.provider.uploadStream!(path, localPath))) {
+      throw new FileSyncError('Streaming upload failed', 'NETWORK');
+    }
   }
 
   /** GET the remote cover.png bytes for a hash, or null when absent. */

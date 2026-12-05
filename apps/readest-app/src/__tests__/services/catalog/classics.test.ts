@@ -30,6 +30,12 @@ describe('the list', () => {
     expect(CLASSICS.length).toBeGreaterThanOrEqual(30);
     const ids = CLASSICS.map((c) => c.id);
     expect(new Set(ids).size).toBe(ids.length);
+    const titles = CLASSICS.map((c) => c.title.toLowerCase());
+    expect(new Set(titles).size).toBe(titles.length);
+    // No subject is left looking empty.
+    for (const genre of GENRES.filter((g) => g !== 'Comics')) {
+      expect(CLASSICS.filter((c) => genreOf(c) === genre).length).toBeGreaterThanOrEqual(3);
+    }
     for (const c of CLASSICS) {
       expect(Number.isInteger(c.id) && c.id > 0).toBe(true);
       expect(c.title.length).toBeGreaterThan(1);

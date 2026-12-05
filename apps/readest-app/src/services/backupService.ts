@@ -253,6 +253,52 @@ const deepMerge = (
   return out;
 };
 
+/** Settings that hold a server address beside the secrets sent to it. */
+const SERVER_LOGINS = [
+  ['webdav', 'serverUrl', ['username', 'password']],
+  ['kosync', 'serverUrl', ['username', 'userkey', 'password', 'customHeaders']],
+  ['bookorbit', 'serverUrl', ['username', 'userkey', 'password', 'customHeaders']],
+  ['grimmory', 'serverUrl', ['username', 'password', 'customHeaders']],
+  ['readwise', 'baseUrl', ['accessToken']],
+  ['s3', 'endpoint', ['accessKeyId', 'secretAccessKey']],
+  ['aiSettings', 'openrouterBaseUrl', ['openrouterApiKey']],
+] as const;
+
+/** Whether restoring `restored` would leave nothing of the secret held now. */
+const replaces = (held: unknown, restored: unknown) => {
+  if (!held) return true;
+  // Header maps merge key by key, so every header held now has to be replaced.
+  if (isPlainObject(held)) {
+    return Object.keys(held).every((key) => isPlainObject(restored) && key in restored);
+  }
+  return !!restored;
+};
+
+/**
+ * Keep a backup from moving a server while this device's login for it stays:
+ * the next request would hand that login to whatever address the file names.
+ */
+const keepingLoginsHome = (current: SystemSettings, backup: Partial<SystemSettings>) => {
+  const safe = structuredClone(backup) as unknown as Record<string, unknown>;
+  const held = current as unknown as Record<string, unknown>;
+  for (const [section, address, secrets] of SERVER_LOGINS) {
+    const next = safe[section];
+    const now = held[section];
+    if (!isPlainObject(next) || !isPlainObject(now) || !(address in next)) continue;
+    const url = (value: unknown) =>
+      String(value ?? '')
+        .trim()
+        .replace(/\/+$/, '');
+    if (url(next[address]) === url(now[address])) continue;
+    if (!secrets.every((key) => replaces(now[key], next[key]))) delete next[address];
+  }
+  return safe;
+};
+
+/** A zip entry or folder name that stays inside the folder it is restored to. */
+const staysInside = (name: string) =>
+  !/^([\\/]|[A-Za-z]:)/.test(name) && !name.split(/[\\/]/).includes('..');
+
 /**
  * Merge a restored settings snapshot onto the current device settings.
  * Blacklisted fields are absent from the snapshot, so the current
@@ -264,7 +310,7 @@ export function mergeRestoredSettings(
 ): SystemSettings {
   const merged = deepMerge(
     current as unknown as Record<string, unknown>,
-    backup as unknown as Record<string, unknown>,
+    keepingLoginsHome(current, backup),
   ) as unknown as SystemSettings;
   if (current.bookshelves || backup.bookshelves)
     merged.bookshelves = mergeBookshelfStates(current.bookshelves, backup.bookshelves);
@@ -633,7 +679,7 @@ export async function restoreFromBackupZip(
   }
 
   // Filter to file entries only (directories don't have getData)
-  const fileEntries = entries.filter((e) => !e.directory);
+  const fileEntries = entries.filter((e) => !e.directory).filter((e) => staysInside(e.filename));
 
   // Read backup library.json
   const libraryEntry = fileEntries.find((e) => e.filename === getLibraryFilename());
@@ -642,7 +688,10 @@ export async function restoreFromBackupZip(
     throw new Error('Cannot read library.json from backup');
   }
   const libraryData = await libraryEntry.getData!(new Uint8ArrayWriter());
-  const backupBooks: Book[] = JSON.parse(new TextDecoder().decode(libraryData));
+  const backupBooks = (JSON.parse(new TextDecoder().decode(libraryData)) as Book[]).filter(
+    // The hash names the book's folder.
+    (book) => staysInside(book.hash) && !/[\\/]/.test(book.hash),
+  );
 
   // Load current library
   const currentBooks = await appService.loadLibraryBooks();

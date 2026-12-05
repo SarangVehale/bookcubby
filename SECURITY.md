@@ -51,6 +51,16 @@ and of services the reader connects the app to.
 
 ## Fixed issues
 
+- Builds without the fix of 5 December 2026 (Android): any installed app could connect to the
+  media service used by Android Auto and read the library's titles, authors and
+  covers. Only the system, this app and preinstalled media clients can now.
+
+- Builds without the fix of 5 December 2026: restoring a crafted backup could change the
+  address of a configured server (sync, KOReader sync, S3 and others) while
+  keeping this device's saved login, which the next request then sent to the
+  new address. A backup now moves a server only when it brings that server's
+  own login. Entries that point outside a book's folder are ignored.
+
 - Backups made before 5 December 2026 with "Include account credentials" unticked, including automatic
   backups, still held the sync server's username and password, custom request headers and the app PIN's
   hash. Delete old copies of such backups, and change the server password if one may have been shared.

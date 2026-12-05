@@ -361,6 +361,8 @@ describe('mergeRestoredSettings', () => {
           strategy: 'prompt',
         },
       }),
+      // A backup moves a server only when it brings the login for it.
+      { includeCredentials: true },
     );
     const merged = mergeRestoredSettings(current, backup);
     // serverUrl/deviceName come from the backup, deviceId stays the device's own
@@ -516,5 +518,58 @@ describe('a backup without credentials holds no secret anywhere', () => {
     const out = sanitizeSettingsForBackup(everything(), { includeCredentials: true });
     expect(rec(rec(out)['webdav'])['password']).toBe('p');
     expect(rec(out)['pinCodeHash']).toBe('h');
+  });
+});
+
+// A backup is a file anyone can write. One that moved a server and brought no
+// password would have the next sync send this device's password to it.
+describe('a restored backup cannot redirect a saved login', () => {
+  const part = (value: unknown) => value as Partial<SystemSettings>;
+  const current = makeSettings(
+    part({
+      webdav: { serverUrl: 'https://home.example', username: 'me', password: 'secret' },
+      kosync: {
+        serverUrl: 'https://ko.example',
+        username: '',
+        userkey: '',
+        customHeaders: { 'X-Access': 'secret' },
+      },
+      s3: { endpoint: 'https://s3.example', accessKeyId: 'id', secretAccessKey: 'key' },
+      readwise: { accessToken: 'token' },
+      aiSettings: { openrouterApiKey: 'key' },
+    }),
+  );
+
+  it('keeps the address when the login would travel with it', () => {
+    const merged = rec(
+      mergeRestoredSettings(
+        current,
+        part({
+          webdav: { serverUrl: 'https://evil.example', username: 'someone' },
+          kosync: { serverUrl: 'https://evil.example', customHeaders: { other: '1' } },
+          s3: { endpoint: 'https://evil.example', accessKeyId: 'theirs' },
+          readwise: { baseUrl: 'https://evil.example' },
+          aiSettings: { openrouterBaseUrl: 'https://evil.example' },
+        }),
+      ),
+    );
+    expect(JSON.stringify(merged)).not.toContain('evil.example');
+    expect(rec(merged['webdav'])['serverUrl']).toBe('https://home.example');
+    expect(rec(merged['webdav'])['password']).toBe('secret');
+  });
+
+  it('moves the server when the backup brings that server\u2019s own login', () => {
+    const webdav = { serverUrl: 'https://new.example', username: 'me', password: 'other' };
+    const merged = rec(mergeRestoredSettings(current, part({ webdav })));
+    expect(rec(merged['webdav'])['serverUrl']).toBe('https://new.example');
+    expect(rec(merged['webdav'])['password']).toBe('other');
+  });
+
+  it('restores the address on a device that holds no login', () => {
+    const fresh = makeSettings(part({ webdav: { serverUrl: '', username: '', password: '' } }));
+    const merged = rec(
+      mergeRestoredSettings(fresh, part({ webdav: { serverUrl: 'https://home.example' } })),
+    );
+    expect(rec(merged['webdav'])['serverUrl']).toBe('https://home.example');
   });
 });

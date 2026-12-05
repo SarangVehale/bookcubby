@@ -49,6 +49,11 @@ export interface LocalStore {
 
   /** Buffered cover source, or null when the book has no local cover. */
   loadBookCover(book: Book): Promise<BookBytes | null>;
+  /**
+   * Streaming cover source: its absolute path and size, or null when the book
+   * has no local cover. A comic's cover is a whole page, megabytes of it.
+   */
+  resolveLocalCoverPath?(book: Book): Promise<{ path: string; size: number } | null>;
   /** Write a freshly-pulled cover image to disk. */
   saveBookCover(book: Book, bytes: ArrayBuffer): Promise<void>;
 

@@ -53,6 +53,8 @@ overrides:
   body-parser: '>=2.4.0 <3'
   dompurify: '>=3.5.0 <4'
   i18next-http-backend: '>=4.0.4 <5'
+  # The string scanner asks for an old release with a known vulnerability.
+  'i18next-scanner>i18next': '26.7.2'
   picomatch: '>=4.0.4'
   'path-to-regexp@6': '>=6.3.0 <7'
   'path-to-regexp@8': '>=8.4.0 <9'

@@ -7,6 +7,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.content.pm.Signature
@@ -248,12 +249,10 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
         private const val CHANNEL_ID = "media2_playback_channel"
         private const val NOTIFICATION_ID = 1002
         private const val MEDIA_ROOT_ID = "media_root_id"
-        // Shadow mode. False = every caller is still served the real tree and
-        // the verdict is only logged; true = unvalidated callers are refused
-        // outright. Flip this only after the certificates in
-        // MediaBrowserCallerValidator.TRUSTED_CERTIFICATES have been filled in
-        // from what real head units actually present (see that file).
-        private const val ENFORCE_BROWSE_VALIDATION = false
+        // Any installed app can bind this service, and the browse tree is the
+        // reader's library: callers MediaBrowserCallerValidator does not know
+        // are refused.
+        private const val ENFORCE_BROWSE_VALIDATION = true
         private const val LIBRARY_ROOT_ID = "readest_library"
         private const val BOOK_MEDIA_ID_PREFIX = "readest_book:"
         private const val CURRENT_READING_MEDIA_ID = "readest_current_reading"
@@ -1417,7 +1416,13 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
         } catch (e: Exception) {
             false
         }
+        val preinstalled = try {
+            packageManager.getApplicationInfo(pkg, 0).flags and ApplicationInfo.FLAG_SYSTEM != 0
+        } catch (e: Exception) {
+            false
+        }
         return CallerIdentity(
+            preinstalled = preinstalled,
             packageName = pkg,
             uid = uid,
             signatureSha256 = certificates,
@@ -1437,9 +1442,8 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
         callerVerdicts.getOrPut("$uid:$pkg") {
             val identity = readCallerIdentity(pkg, uid)
             val decision = MediaBrowserCallerValidator.evaluate(identity, Process.myUid())
-            // Shadow-mode record. This is the only way to learn which packages
-            // and certificates real head units present before the allowlist is
-            // enforced; grep logcat for "browse caller".
+            // The only way to learn which packages and certificates a real head
+            // unit presents; grep logcat for "browse caller".
             Log.i(
                 "MediaPlaybackService",
                 "browse caller pkg=$pkg uid=$uid verdict=$decision " +
