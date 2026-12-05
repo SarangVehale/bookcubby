@@ -51,6 +51,12 @@ and of services the reader connects the app to.
 
 ## Fixed issues
 
+- Builds without the fix of 5 December 2026: opening a book could load pictures
+  or sound from the internet, telling that server when the book was opened and
+  from which address. Book pages now load pictures and sound only from the book
+  and the device. This change does not cover stylesheets or fonts that a book
+  asks for from the internet.
+
 - Builds without the fix of 5 December 2026 (Android): any installed app could connect to the
   media service used by Android Auto and read the library's titles, authors and
   covers. Only the system, this app and preinstalled media clients can now.

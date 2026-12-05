@@ -54,6 +54,11 @@ export interface LocalStore {
    * has no local cover. A comic's cover is a whole page, megabytes of it.
    */
   resolveLocalCoverPath?(book: Book): Promise<{ path: string; size: number } | null>;
+  /**
+   * Streaming cover sink: ensure the per-book directory exists and return the
+   * absolute path a downloaded cover belongs at.
+   */
+  prepareLocalCoverPath?(book: Book): Promise<string>;
   /** Write a freshly-pulled cover image to disk. */
   saveBookCover(book: Book, bytes: ArrayBuffer): Promise<void>;
 

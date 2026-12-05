@@ -41,6 +41,22 @@ export const sanitizeBookFragment = (html: string) =>
     ALLOWED_URI_REGEXP: FRAGMENT_URI_REGEXP,
   });
 
+// A book is a file somebody else made. A picture or sound it loads from the
+// network would tell its author when and where it is read, and can send
+// requests to the reader's own network, so only what the app holds may load.
+const BOOK_CONTENT_POLICY = ['img-src', 'media-src']
+  .map((kind) => `${kind} 'self' blob: data: asset: http://asset.localhost https://asset.localhost`)
+  .join('; ');
+
+const keepMediaLocal = (root: Element) => {
+  const head = root.querySelector('head');
+  if (!head) return;
+  const meta = head.ownerDocument.createElementNS('http://www.w3.org/1999/xhtml', 'meta');
+  meta.setAttribute('http-equiv', 'Content-Security-Policy');
+  meta.setAttribute('content', BOOK_CONTENT_POLICY);
+  head.prepend(meta);
+};
+
 export const sanitizerTransformer: Transformer = {
   name: 'sanitizer',
 
@@ -87,6 +103,7 @@ export const sanitizerTransformer: Transformer = {
     // Never fall back to the unsanitized text.
     if (!sanitized) throw new Error('could not sanitize the book section');
 
+    keepMediaLocal(sanitized as Element);
     const serializer = new XMLSerializer();
     let serialized = serializer.serializeToString(sanitized);
     serialized = serialized
@@ -140,5 +157,13 @@ export function sanitizeSvg(content: string): string {
     ALLOWED_URI_REGEXP:
       /^(?:(?:(?:f|ht)tps?|mailto|tel|blob|data):|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i,
   });
+  // An SVG page has no head to carry a content policy: drop remote pictures.
+  for (const el of Array.from(doc.querySelectorAll('image, feImage, use'))) {
+    for (const attr of Array.from(el.attributes)) {
+      if (attr.localName === 'href' && /^\s*(?:https?:|\/\/)/i.test(attr.value)) {
+        el.removeAttributeNode(attr);
+      }
+    }
+  }
   return new XMLSerializer().serializeToString(doc.documentElement);
 }

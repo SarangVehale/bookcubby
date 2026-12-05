@@ -149,6 +149,13 @@ export const createAppLocalStore = ({
     return { path: await appService.resolveFilePath(fp, 'Books'), size };
   },
 
+  prepareLocalCoverPath: async (book) => {
+    if (!(await appService.exists(book.hash, 'Books'))) {
+      await appService.createDir(book.hash, 'Books', true);
+    }
+    return appService.resolveFilePath(getCoverFilename(book), 'Books');
+  },
+
   saveBookCover: async (book, bytes) => {
     await appService.writeFile(getCoverFilename(book), 'Books', bytes);
   },

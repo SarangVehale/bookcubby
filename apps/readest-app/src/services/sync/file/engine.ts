@@ -506,6 +506,23 @@ export class FileSyncEngine {
   }
 
   /**
+   * Put the remote cover on this device; false when the remote has none.
+   * Streams to disk where possible, for the same reason as the upload: a
+   * comic's full-page cover held in memory can end a 32-bit app.
+   */
+  private async fetchCover(book: Book): Promise<boolean> {
+    if (this.provider.downloadStream && this.store.prepareLocalCoverPath) {
+      const path = buildBookCoverPath(this.provider.rootPath, book.hash);
+      if (!(await this.provider.head(path))) return false;
+      return this.provider.downloadStream(path, await this.store.prepareLocalCoverPath(book));
+    }
+    const bytes = await this.pullBookCover(book.hash);
+    if (!bytes) return false;
+    await this.store.saveBookCover(book, bytes);
+    return true;
+  }
+
+  /**
    * Download one book's binary from its remote hash dir into the local store,
    * plus cover + config best-effort — the explicit per-book Download action
    * (Book Details / bookshelf cloud button) for a third-party provider.
@@ -536,8 +553,7 @@ export class FileSyncEngine {
     if (!written) return false;
 
     try {
-      const coverBytes = await this.pullBookCover(book.hash);
-      if (coverBytes) await this.store.saveBookCover(book, coverBytes);
+      await this.fetchCover(book);
     } catch (e) {
       console.warn('file sync: cover download failed', book.hash, e);
     }
@@ -897,8 +913,7 @@ export class FileSyncEngine {
           // matches (local now equals remote), so we never bounce it back up.
           if (bytesMayHaveMoved) {
             try {
-              const coverBytes = await this.pullBookCover(rb.hash);
-              if (coverBytes) await this.store.saveBookCover(merged, coverBytes);
+              await this.fetchCover(merged);
             } catch (e) {
               noteAbort(e);
               console.warn('file sync: metadata cover pull failed', rb.hash, e);
@@ -1001,10 +1016,8 @@ export class FileSyncEngine {
           const local = allBooksMap.get(rb.hash)!;
           try {
             if (await this.store.loadBookCover(local)) return;
-            const coverBytes = await this.pullBookCover(rb.hash);
-            if (!coverBytes) return;
             const repaired: Book = { ...local, coverDownloadedAt: Date.now() };
-            await this.store.saveBookCover(repaired, coverBytes);
+            if (!(await this.fetchCover(repaired))) return;
             // Persist through the store, not just to disk: the shelf renders a
             // cached cover URL, so a row that isn't written back keeps showing
             // the placeholder until the next reload.
@@ -1233,11 +1246,7 @@ export class FileSyncEngine {
             // cover and notes: build on those rather than replacing them.
             try {
               const kept = await this.store.loadBookCover(rb).catch(() => null);
-              const coverBytes = kept ? null : await this.pullBookCover(rb.hash);
-              if (coverBytes) {
-                await this.store.saveBookCover(rb, coverBytes);
-                rb.coverDownloadedAt = Date.now();
-              }
+              if (!kept && (await this.fetchCover(rb))) rb.coverDownloadedAt = Date.now();
             } catch (e) {
               console.warn('file sync: cover download failed', rb.hash, e);
             }
