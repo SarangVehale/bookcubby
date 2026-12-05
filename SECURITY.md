@@ -48,3 +48,9 @@ person's devices reach each other; and any account the person adds themselves.
 
 Weaknesses of the operating system, of a device someone else already controls,
 and of services the reader connects the app to.
+
+## Fixed issues
+
+- Backups made before 5 December 2026 with "Include account credentials" unticked, including automatic
+  backups, still held the sync server's username and password, custom request headers and the app PIN's
+  hash. Delete old copies of such backups, and change the server password if one may have been shared.

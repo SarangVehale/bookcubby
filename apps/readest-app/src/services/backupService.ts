@@ -124,9 +124,12 @@ export const BACKUP_SETTINGS_CREDENTIAL_FIELDS = [
   'kosync.username',
   'kosync.userkey',
   'kosync.password',
+  // Custom headers can carry access secrets (e.g. CF-Access-Client-Secret).
+  'kosync.customHeaders',
   'bookorbit.username',
   'bookorbit.userkey',
   'bookorbit.password',
+  'bookorbit.customHeaders',
   'grimmory.username',
   'grimmory.password',
   // Custom headers can carry access secrets (e.g. CF-Access-Client-Secret).
@@ -143,6 +146,13 @@ export const BACKUP_SETTINGS_CREDENTIAL_FIELDS = [
   's3.secretAccessKey',
   'aiSettings.aiGatewayApiKey',
   'aiSettings.openrouterApiKey',
+  // The sync server's login; on a self-hosted setup, the key to the whole library.
+  'webdav.username',
+  'webdav.password',
+  // The app lock: a short PIN beside its salt is guessed in moments from a file.
+  'pinCodeEnabled',
+  'pinCodeHash',
+  'pinCodeSalt',
 ] as const;
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
@@ -186,7 +196,12 @@ export function sanitizeSettingsForBackup(
     if (Array.isArray(clone.opdsCatalogs)) {
       clone.opdsCatalogs = clone.opdsCatalogs.map((catalog) => {
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        const { username: _username, password: _password, ...rest } = catalog;
+        const {
+          username: _username,
+          password: _password,
+          customHeaders: _customHeaders,
+          ...rest
+        } = catalog;
         return rest;
       });
     }

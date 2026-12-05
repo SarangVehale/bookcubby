@@ -469,3 +469,52 @@ describe('mergeRestoredSettings', () => {
     });
   });
 });
+
+describe('a backup without credentials holds no secret anywhere', () => {
+  const SECRET =
+    /password|passphrase|secret|token|apikey|userkey|accesskey|oauth|customheaders|pincode|salt/i;
+  const headers = { 'CF-Access-Client-Secret': 'x' };
+  const everything = () =>
+    makeSettings({
+      kosync: { username: 'u', userkey: 'k', password: 'p', customHeaders: headers },
+      bookorbit: { username: 'u', userkey: 'k', password: 'p', customHeaders: headers },
+      grimmory: { username: 'u', password: 'p', customHeaders: headers },
+      readwise: { accessToken: 't' },
+      hardcover: { accessToken: 't', oauth: { accessToken: 't', refreshToken: 'r', expiresAt: 1 } },
+      pagebound: { refreshToken: 'r', apiToken: 't' },
+      notion: { enabled: true, accessToken: 't' },
+      webdav: { serverUrl: 'https://dav.example', username: 'u', password: 'p' },
+      s3: { accessKeyId: 'a', secretAccessKey: 's' },
+      aiSettings: { aiGatewayApiKey: 'k', openrouterApiKey: 'k' },
+      opdsCatalogs: [{ name: 'c', url: 'u', username: 'u', password: 'p', customHeaders: headers }],
+      absServers: [{ id: 'a', username: 'u', password: 'p', accessToken: 't', refreshToken: 'r' }],
+      customTranslators: [{ id: 't', apiKey: 'k' }],
+      customTTSServices: [{ id: 's', apiKey: 'k' }],
+      libraryHost: { password: 'p' },
+      libraryPeers: [{ username: 'u', password: 'p' }],
+      pinCodeEnabled: true,
+      pinCodeHash: 'h',
+      pinCodeSalt: 's',
+    } as unknown as Partial<SystemSettings>);
+
+  const secrets = (value: unknown, path = ''): string[] => {
+    if (!value || typeof value !== 'object') return [];
+    return Object.entries(value).flatMap(([key, child]) => {
+      const here = `${path}.${key}`;
+      return SECRET.test(key) && child ? [here] : secrets(child, here);
+    });
+  };
+
+  it('removes every one of them', () => {
+    const out = sanitizeSettingsForBackup(everything());
+    expect(secrets(out)).toEqual([]);
+    expect(rec(rec(out)['webdav'])['username']).toBeUndefined();
+    expect(rec(rec(out)['webdav'])['serverUrl']).toBe('https://dav.example');
+  });
+
+  it('keeps them when the reader asks for credentials', () => {
+    const out = sanitizeSettingsForBackup(everything(), { includeCredentials: true });
+    expect(rec(rec(out)['webdav'])['password']).toBe('p');
+    expect(rec(out)['pinCodeHash']).toBe('h');
+  });
+});
