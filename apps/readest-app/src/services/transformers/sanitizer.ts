@@ -44,9 +44,15 @@ export const sanitizeBookFragment = (html: string) =>
 // A book is a file somebody else made. A picture or sound it loads from the
 // network would tell its author when and where it is read, and can send
 // requests to the reader's own network, so only what the app holds may load.
-const BOOK_CONTENT_POLICY = ['img-src', 'media-src']
-  .map((kind) => `${kind} 'self' blob: data: asset: http://asset.localhost https://asset.localhost`)
-  .join('; ');
+const HELD = `'self' blob: data: asset: http://asset.localhost https://asset.localhost`;
+// Styles may be written inline (books do that everywhere), but a stylesheet or
+// a font fetched from the network is the same leak as a picture.
+const BOOK_CONTENT_POLICY = [
+  `img-src ${HELD}`,
+  `media-src ${HELD}`,
+  `font-src ${HELD}`,
+  `style-src 'unsafe-inline' ${HELD}`,
+].join('; ');
 
 const keepMediaLocal = (root: Element) => {
   const head = root.querySelector('head');

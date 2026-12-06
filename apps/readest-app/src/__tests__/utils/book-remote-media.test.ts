@@ -22,6 +22,8 @@ describe('pictures a book asks the network for', () => {
     const content = policy.getAttribute('content')!;
     expect(content).toMatch(/img-src 'self' blob: data:/);
     expect(content).toMatch(/media-src 'self' blob: data:/);
+    expect(content).toMatch(/font-src 'self' blob: data:/);
+    expect(content).toMatch(/style-src 'unsafe-inline' 'self' blob: data:/);
     expect(content).not.toMatch(/ https?:(?!\/\/asset\.localhost)| \*/);
   });
 
