@@ -58,7 +58,8 @@ Builds:
       - export RUSTUP_TOOLCHAIN=1.100.0
       - export PATH="$HOME/.cargo/bin:$PATH"
       - rustup default $RUSTUP_TOOLCHAIN
-      - rustup target add aarch64-linux-android wasm32-unknown-unknown
+      - rustup target add aarch64-linux-android armv7-linux-androideabi
+        wasm32-unknown-unknown
       - cargo install wasm-pack@0.14.0 wasm-bindgen-cli@0.2.115 --locked
       - cargo install tauri-cli@2.11.4 --locked
       # WebAssembly from source; pdf.js falls back to JavaScript for the rest.
@@ -101,7 +102,7 @@ Builds:
       - python3 -I ../../selfhosted/prepare_store_android.py
       # Tauri runs Gradle itself, so `gradleprops` would not reach it.
       - NDK_HOME=$$NDK$$ ORG_GRADLE_PROJECT_appId=org.example.bookcubby
-        cargo tauri android build --apk -t aarch64 --config "$CONFIG"
+        cargo tauri android build --apk -t aarch64 -t armv7 --config "$CONFIG"
 
 AutoUpdateMode: None
 UpdateCheckMode: None

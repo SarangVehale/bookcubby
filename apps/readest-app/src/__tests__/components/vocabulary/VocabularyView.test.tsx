@@ -597,7 +597,7 @@ describe('VocabularyView Anki link', () => {
       expect(dispatch).toHaveBeenCalledWith(
         'toast',
         expect.objectContaining({
-          message: 'Allow Readest to access AnkiDroid in system settings.',
+          message: 'Allow BookCubby to access AnkiDroid in system settings.',
         }),
       ),
     );

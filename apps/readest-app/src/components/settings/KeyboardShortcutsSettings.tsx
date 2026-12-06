@@ -229,7 +229,7 @@ const KeyboardShortcutsSettings: React.FC<KeyboardShortcutsSettingsProps> = ({ o
       <SubPageHeader
         parentLabel={_('Behavior')}
         currentLabel={_('Keyboard Shortcuts')}
-        description={_('Choose the keyboard keys or mouse buttons that control Readest.')}
+        description={_('Choose the keyboard keys or mouse buttons that control BookCubby.')}
         onBack={onBack}
         rightSlot={
           <button

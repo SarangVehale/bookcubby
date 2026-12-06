@@ -549,8 +549,8 @@ const SettingsMenu: React.FC<SettingsMenuProps> = ({ onPullLibrary, setIsDropdow
               label={_('Set PIN…')}
               tooltip={
                 appService?.isMobileApp
-                  ? _('Require a PIN (and biometrics, if available) to open Readest')
-                  : _('Require a 4-digit PIN to open Readest')
+                  ? _('Require a PIN (and biometrics, if available) to open BookCubby')
+                  : _('Require a 4-digit PIN to open BookCubby')
               }
               onClick={() => openAppLockDialog('set')}
             />
@@ -583,12 +583,12 @@ const SettingsMenu: React.FC<SettingsMenuProps> = ({ onPullLibrary, setIsDropdow
       {user && userProfilePlan === 'free' && (
         <MenuItem label={_('Upgrade to Readest Premium')} onClick={handleUpgrade} />
       )}
-      {isWebAppPlatform() && <MenuItem label={_('Download Readest')} onClick={downloadReadest} />}
+      {isWebAppPlatform() && <MenuItem label={_('Download BookCubby')} onClick={downloadReadest} />}
       {/* Apple requires its own purchase flow for tips inside an iPhone or iPad app. */}
       {!appService?.isIOSApp && (
         <MenuItem label={_('Buy me a coffee')} Icon={PiCoffee} onClick={openSupport} />
       )}
-      <MenuItem label={_('About Readest')} onClick={showAboutReadest} />
+      <MenuItem label={_('About BookCubby')} onClick={showAboutReadest} />
     </Menu>
   );
 };

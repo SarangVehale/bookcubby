@@ -273,7 +273,7 @@ const QuoteCardDialog: React.FC<QuoteCardDialogProps> = ({
             {content.qrUrl && !isStandaloneBuild() && (
               <SettingsSwitchRow
                 label={_('QR Code')}
-                description={_('Links to this passage in Readest')}
+                description={_('Links to this passage in BookCubby')}
                 checked={showQr}
                 onChange={() => setShowQr((value) => !value)}
               />

@@ -784,12 +784,12 @@ const actionItems = [
   },
   {
     id: 'action.about',
-    labelKey: _('About Readest'),
+    labelKey: _('About BookCubby'),
     keywords: ['about', 'readest', 'version', 'info'],
   },
   {
     id: 'action.telemetry',
-    labelKey: _('Help improve Readest'),
+    labelKey: _('Help improve BookCubby'),
     keywords: ['telemetry', 'analytics', 'improve', 'statistics'],
   },
 ];

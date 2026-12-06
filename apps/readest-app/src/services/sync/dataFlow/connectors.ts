@@ -259,7 +259,7 @@ const contentConnectors = (ctx: ConnectorContext): FlowConnector[] => {
   if (ctx.signedIn && isInboxDrainEnabled()) {
     connectors.push({
       id: 'send',
-      title: _('Send to Readest'),
+      title: _('Send to BookCubby'),
       sources: ['books'],
       sinks: [],
       // Lists the inbox rather than calling /send/inbox/claim: a claim leases

@@ -737,7 +737,7 @@ const IntegrationsPanel: React.FC = () => {
           </button>
         </div>
         <p className='text-base-content/70 text-sm leading-relaxed'>
-          {_('Connect Readest to external services for sync, highlights, and catalogs.')}
+          {_('Connect BookCubby to external services for sync, highlights, and catalogs.')}
         </p>
       </div>
 
@@ -1000,7 +1000,7 @@ const IntegrationsPanel: React.FC = () => {
             {!isStandaloneBuild() && (
               <IntegrationRow
                 icon={RiSendPlaneLine}
-                title={_('Send to Readest')}
+                title={_('Send to BookCubby')}
                 status={_('Email books to your library')}
                 onClick={() => setSubPage('send')}
               />

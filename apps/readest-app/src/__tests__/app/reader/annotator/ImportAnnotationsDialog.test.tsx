@@ -43,7 +43,7 @@ describe('ImportAnnotationsDialog', () => {
     );
 
     expect(screen.getByRole('dialog', { name: 'Import Annotations' })).toBeTruthy();
-    expect(screen.getByText('Readest')).toBeTruthy();
+    expect(screen.getByText('BookCubby')).toBeTruthy();
     expect(screen.getByText('Moon+ Reader')).toBeTruthy();
     expect(screen.getByText('ReadEra')).toBeTruthy();
   });
@@ -92,7 +92,7 @@ describe('ImportAnnotationsDialog', () => {
       />,
     );
 
-    fireEvent.click(screen.getByText('Readest'));
+    fireEvent.click(screen.getByText('BookCubby'));
     expect(onImportReadest).toHaveBeenCalledTimes(1);
   });
 });

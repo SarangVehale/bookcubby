@@ -35,11 +35,11 @@ export interface ClipOptions {
 export function getClipOptions(_: Translate): ClipOptions {
   const { bg, fg } = getThemeCode();
   return {
-    windowTitle: _('Saving to your Readest library…'),
-    overlayTitle: _('Saving to Readest'),
+    windowTitle: _('Saving to your BookCubby library…'),
+    overlayTitle: _('Saving to BookCubby'),
     loadingStatus: _('Loading article…'),
     capturingStatus: _('Capturing article…'),
-    savedTitle: _('Saved to Readest'),
+    savedTitle: _('Saved to BookCubby'),
     background: bg,
     foreground: fg,
     signInHint: _('Sign in if needed, then capture'),

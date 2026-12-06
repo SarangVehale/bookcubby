@@ -824,7 +824,7 @@ const ControlPanel: React.FC<SettingsPanelPanelProp> = ({ bookKey, onRegisterRes
         <div>
           <BoxedList title={_('File Explorer')}>
             <SettingsSwitchRow
-              label={_('Use Readest for File Explorer thumbnails')}
+              label={_('Use BookCubby for File Explorer thumbnails')}
               description={_('Existing thumbnail providers are preserved')}
               checked={explorerThumbnails}
               disabled={explorerThumbnailsBusy}
@@ -870,7 +870,7 @@ const ControlPanel: React.FC<SettingsPanelPanelProp> = ({ bookKey, onRegisterRes
       {!isStandaloneBuild() && (
         <BoxedList title={_('Privacy')} data-setting-id='settings.control.telemetry'>
           <SettingsSwitchRow
-            label={_('Help improve Readest')}
+            label={_('Help improve BookCubby')}
             description={isTelemetryEnabled ? _('Sharing anonymized statistics') : ''}
             checked={isTelemetryEnabled}
             onChange={toggleTelemetry}
