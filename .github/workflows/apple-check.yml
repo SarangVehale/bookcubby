@@ -98,8 +98,8 @@ jobs:
         if: matrix.target == 'ios-simulator'
         run: |
           cd apps/readest-app
-          app=$(find src-tauri/gen/apple -name '*.app' -path '*Debug*' -not -path '*/Frameworks/*' | head -1)
-          [ -n "$app" ] || { echo "no .app was built"; exit 1; }
+          app=src-tauri/gen/apple/build/arm64-sim/Readest.app
+          [ -d "$app" ] || { echo "no .app was built"; find src-tauri/gen/apple -name '*.app' | head; exit 1; }
           bundle=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
           echo "app: $app ($bundle)"
           udid=$(xcrun simctl list devices available | grep -E 'iPhone' | head -1 | grep -oE '[0-9A-F-]{36}')
