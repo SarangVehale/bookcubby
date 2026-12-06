@@ -23,7 +23,10 @@ DROP_PERMISSIONS = [
     "com.android.vending.BILLING",  # nothing is sold
 ]
 # Declared by a plugin library, so it needs an explicit merge-time removal.
-REMOVE_ON_MERGE = ["com.ichi2.anki.permission.READ_WRITE_DATABASE"]
+REMOVE_ON_MERGE = [
+    "com.ichi2.anki.permission.READ_WRITE_DATABASE",
+    "android.permission.BATTERY_STATS",  # system-only: an app cannot hold it
+]
 DROP_FILTER_LABELS = ["oauth", "onedrive-oauth"]
 UPSTREAM_DRIVE_SCHEME = (
     "com.googleusercontent.apps.209390247301-ctpmep68ppfa56r1b8tr35e4qi4p60kq"
