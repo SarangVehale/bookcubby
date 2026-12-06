@@ -94,6 +94,11 @@ export const serializeMeshEntry = (entry: MeshEntry): string =>
     s: entry.bytes,
   });
 
+/** A serving device rewrites its entry this often, so a live device can be told from a gone one. */
+export const MESH_REFRESH_MS = 12 * 60 * 60 * 1000;
+/** A device learned through another is not added when its entry is older than this. */
+export const MESH_EXPIRE_MS = 60 * 24 * 60 * 60 * 1000;
+
 export const sameEntryContent = (a: MeshEntry, b: MeshEntry): boolean =>
   a.id === b.id &&
   a.name === b.name &&
@@ -163,6 +168,7 @@ export const mergeMeshEntries = (
       };
       continue;
     }
+    if (entry.updatedAt > 0 && context.now - entry.updatedAt > MESH_EXPIRE_MS) continue;
     if (next.length >= MESH_MAX_PEERS) continue;
     if (next.filter((p) => p.source === 'gossip' && p.approved !== true).length >= MAX_WAITING)
       continue;

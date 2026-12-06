@@ -24,6 +24,7 @@ import {
   SettingsSwitchRow,
   Tips,
 } from '../primitives';
+import { getAppDisplayName } from '@/utils/forkBuild';
 import { allowsSelfSignedCert } from '@/utils/tls';
 import SelfSignedCertSwitch from './SelfSignedCertSwitch';
 
@@ -77,7 +78,7 @@ const BookOrbitForm: React.FC<BookOrbitFormProps> = ({ onBack }) => {
   }, [appService]);
 
   useEffect(() => {
-    const defaultName = osName ? `Readest (${osName})` : 'Readest';
+    const defaultName = osName ? `${getAppDisplayName()} (${osName})` : getAppDisplayName();
     setDeviceName(settings.bookorbit.deviceName || defaultName);
   }, [settings.bookorbit.deviceName, osName]);
 
@@ -281,7 +282,7 @@ const BookOrbitForm: React.FC<BookOrbitFormProps> = ({ onBack }) => {
             <SettingsRow label={_('Device Name')} className='-me-2'>
               <input
                 type='text'
-                placeholder={osName ? `Readest (${osName})` : 'Readest'}
+                placeholder={osName ? `${getAppDisplayName()} (${osName})` : getAppDisplayName()}
                 className='input h-9 max-w-[60%] rounded-md border-0! bg-transparent! pe-3! ps-2! text-end text-sm hover:bg-transparent! focus:border-0! focus:bg-transparent! focus:shadow-none! focus:outline-hidden! focus:ring-0!'
                 value={deviceName}
                 onChange={handleDeviceNameChange}

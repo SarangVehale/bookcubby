@@ -247,13 +247,23 @@ describe('reading and writing device entries', () => {
 
   test('publishes nothing when the server already has the same details', async () => {
     const self = (await mesh.selfEntry(settings as never))!;
-    await mesh.publishSelf({ serverUrl: 'http://x', username: 'u', password: 'p' }, self, [
-      { ...self, updatedAt: 3 },
-    ]);
+    await mesh.publishSelf(
+      { serverUrl: 'http://x', username: 'u', password: 'p' },
+      self,
+      [{ ...self, updatedAt: 3 }],
+      4,
+    );
     expect(putFile).not.toHaveBeenCalled();
     await mesh.publishSelf({ serverUrl: 'http://x', username: 'u', password: 'p' }, self, [], 77);
     expect(putFile).toHaveBeenCalledTimes(1);
     expect(putFile.mock.calls[0]![1]).toBe('/Readest/mesh/device-a-0001.json');
+  });
+
+  test('an entry that has not been rewritten for half a day is refreshed', async () => {
+    const self = (await mesh.selfEntry(settings as never))!;
+    const config = { serverUrl: 'http://x', username: 'u', password: 'p' };
+    await mesh.publishSelf(config, self, [{ ...self, updatedAt: 3 }], 3 + 13 * 3600 * 1000);
+    expect(putFile).toHaveBeenCalledTimes(1);
   });
 
   test('a device that is not serving publishes nothing', async () => {
@@ -350,7 +360,7 @@ describe('a pass over the other devices', () => {
         urls: ['http://100.64.0.3:47321'],
         u: 'bookcubby',
         p: 'password-ccc',
-        t: 5,
+        t: Date.now(),
       }),
     );
   };

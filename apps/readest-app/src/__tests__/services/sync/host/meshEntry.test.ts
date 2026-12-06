@@ -155,6 +155,15 @@ describe('learning about devices from another one', () => {
     });
   });
 
+  test('does not add a device whose entry has not been refreshed for two months', () => {
+    const day = 24 * 3600 * 1000;
+    const old = entry({ id: 'device-c-0003', updatedAt: 1000 });
+    expect(mergeMeshEntries([], [old], context({ now: 1000 + 61 * day }))).toHaveLength(0);
+    expect(mergeMeshEntries([], [old], context({ now: 1000 + 59 * day }))).toHaveLength(1);
+    const unknownAge = entry({ id: 'device-d-0004', updatedAt: 0 });
+    expect(mergeMeshEntries([], [unknownAge], context({ now: 1000 + 90 * day }))).toHaveLength(1);
+  });
+
   test('keeps a Wi-Fi address of a found device aside, unused, and drops public ones', () => {
     const isLocal = (url: string) => url.includes('192.168.');
     const only = entry({ id: 'device-c-0003', urls: ['http://192.168.1.7:47321'] });

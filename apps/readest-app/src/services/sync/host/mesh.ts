@@ -65,6 +65,7 @@ import {
 import {
   MESH_DIR,
   MESH_MAX_PEERS,
+  MESH_REFRESH_MS,
   meshEntryPath,
   mergeMeshEntries,
   parseMeshEntry,
@@ -270,7 +271,8 @@ export const publishSelf = async (
   now: number = Date.now(),
 ): Promise<void> => {
   const current = existing.find((e) => e.id === entry.id);
-  if (current && sameEntryContent(current, entry)) return;
+  if (current && sameEntryContent(current, entry) && now - current.updatedAt < MESH_REFRESH_MS)
+    return;
   await ensureDirectory(config, ['/Readest', MESH_DIR]);
   await putFile(config, meshEntryPath(entry.id), serializeMeshEntry({ ...entry, updatedAt: now }));
 };
