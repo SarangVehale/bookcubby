@@ -13,7 +13,7 @@ import {
   WriteFileOptions,
   DirEntry,
 } from '@tauri-apps/plugin-fs';
-import { isScopedStorageBuild } from '@/utils/forkBuild';
+import { getAppDisplayName, isScopedStorageBuild } from '@/utils/forkBuild';
 import { invoke, convertFileSrc } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { open as openDialog, save as saveDialog, ask } from '@tauri-apps/plugin-dialog';
@@ -1015,7 +1015,7 @@ export class NativeAppService extends BaseAppService {
   }
 
   async ask(message: string): Promise<boolean> {
-    return await ask(message);
+    return await ask(message, { title: getAppDisplayName() });
   }
 
   async openDatabase(

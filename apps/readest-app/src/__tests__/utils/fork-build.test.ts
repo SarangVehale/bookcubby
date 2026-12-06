@@ -16,10 +16,20 @@ import { getTranslators } from '@/services/translators/providers';
 afterEach(() => vi.unstubAllEnvs());
 
 describe('fork build switches', () => {
-  test('the default build keeps upstream behaviour', () => {
+  test('the default build is not standalone and says BookCubby', () => {
     vi.stubEnv('NEXT_PUBLIC_APP_NAME', '');
     expect(isStandaloneBuild()).toBe(false);
-    expect(applyAppName('About Readest')).toBe('About Readest');
+    expect(applyAppName('About Readest')).toBe('About BookCubby');
+  });
+
+  test('wording about upstream services is left as written', () => {
+    vi.stubEnv('NEXT_PUBLIC_APP_NAME', '');
+    expect(applyAppName('Sync with Readest Cloud')).toBe('Sync with Readest Cloud');
+    expect(applyAppName('Upgrade to Readest Premium')).toBe('Upgrade to Readest Premium');
+    expect(applyAppName('Get Readest')).toBe('Get Readest');
+    expect(applyAppName('Readest is open. Your Readest account.')).toBe(
+      'BookCubby is open. Your Readest account.',
+    );
   });
 
   test('a named build replaces the name in UI text', () => {

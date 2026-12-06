@@ -16,8 +16,8 @@ export const isScopedStorageBuild = () => !!process.env['NEXT_PUBLIC_SCOPED_STOR
 export const canTransferBooks = (fileBackendCount: number) =>
   !isStandaloneBuild() || fileBackendCount > 0;
 
-/** Store listing name. The personal build keeps upstream's. */
-export const getAppDisplayName = () => process.env['NEXT_PUBLIC_APP_NAME'] || 'Readest';
+/** The name this build shows. */
+export const getAppDisplayName = () => process.env['NEXT_PUBLIC_APP_NAME'] || 'BookCubby';
 
 /** Where this build's source is published (AGPL). Empty until it is published. */
 export const getForkSourceUrl = () => process.env['NEXT_PUBLIC_SOURCE_URL'] || '';
@@ -33,10 +33,16 @@ export const getPrivacyPolicyUrl = () => {
   return `${base}/selfhosted/store/PRIVACY.md`;
 };
 
+/** Wording about services that upstream Readest runs. It stays as written. */
+const UPSTREAM_PHRASE = /Get Readest|Don't have Readest|Go to Readest|Sign in to Readest/;
+const UPSTREAM_SERVICE =
+  /Readest(?! (?:Cloud|cloud|Premium|servers|account|Community|address|Voice)\b)/g;
+
 /** Put this build's name into translated UI text that says "Readest". */
 export const applyAppName = (text: string) => {
   const name = getAppDisplayName();
-  return name === 'Readest' ? text : text.replace(/Readest/g, () => name);
+  if (name === 'Readest' || UPSTREAM_PHRASE.test(text)) return text;
+  return text.replace(UPSTREAM_SERVICE, () => name);
 };
 
 /**

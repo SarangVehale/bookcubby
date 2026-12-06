@@ -1,3 +1,6 @@
+// Tests assert upstream wording unless a test sets its own app name.
+process.env['NEXT_PUBLIC_APP_NAME'] ??= 'Readest';
+
 // jsdom does not implement the CSS namespace; foliate-js TTS uses CSS.escape
 // (mark[name="…"] lookups). Provide the standard polyfill so those paths work.
 const globalWithCSS = globalThis as { CSS?: { escape?: (value: string) => string } };
