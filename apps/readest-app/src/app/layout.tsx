@@ -9,9 +9,10 @@ import Providers from '@/components/Providers';
 import '../styles/globals.css';
 
 const url = 'https://web.readest.com/';
-const title = 'Readest — Where You Read, Digest and Get Insight';
+const appName = getAppDisplayName();
+const title = `${appName} — Where You Read, Digest and Get Insight`;
 const description =
-  'Discover Readest, the ultimate online ebook reader for immersive and organized reading. ' +
+  `Discover ${appName}, the ultimate online ebook reader for immersive and organized reading. ` +
   'Enjoy seamless access to your digital library, powerful tools for highlighting, bookmarking, ' +
   'and note-taking, and support for multiple book views. ' +
   'Perfect for deep reading, analysis, and understanding. Explore now!';
@@ -21,7 +22,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(url),
   title: {
     default: title,
-    template: '%s | Readest',
+    template: `%s | ${appName}`,
   },
   description,
   generator: 'Next.js',

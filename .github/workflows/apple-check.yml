@@ -110,15 +110,26 @@ jobs:
           xcrun simctl launch --console-pty "$udid" "$bundle" > "$RUNNER_TEMP/launch.log" 2>&1 &
           sleep 45
           xcrun simctl io "$udid" screenshot "$GITHUB_WORKSPACE/ios-sim.png"
+          sleep 60
+          xcrun simctl io "$udid" screenshot "$GITHUB_WORKSPACE/ios-sim-later.png"
+          xcrun simctl spawn "$udid" log show --last 3m --style compact \
+            --predicate 'process == "Readest" OR process == "Readest_iOS" OR eventMessage CONTAINS[c] "tauri" OR eventMessage CONTAINS[c] "WebContent"' \
+            > "$GITHUB_WORKSPACE/ios-sim-log.txt" 2>&1 || true
+          cp "$RUNNER_TEMP/launch.log" "$GITHUB_WORKSPACE/ios-launch.txt" || true
+          echo "--- launch output"; tail -40 "$GITHUB_WORKSPACE/ios-launch.txt" || true
+          echo "--- ls out in the bundle"; ls "$app" | head -30
           # The app must still be running, and no crash report may exist for it.
-          xcrun simctl spawn "$udid" launchctl list | grep -i "$bundle" || { echo "app is not running"; cat "$RUNNER_TEMP/launch.log"; exit 1; }
+          xcrun simctl spawn "$udid" launchctl list | grep -i "$bundle" || { echo "app is not running"; exit 1; }
           ! ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i -E 'readest|bookcubby' || { echo "crash report found"; exit 1; }
-          tail -40 "$RUNNER_TEMP/launch.log" || true
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && matrix.target == 'ios-simulator'
         with:
           name: ios-simulator-screenshot
-          path: ios-sim.png
+          path: |
+            ios-sim.png
+            ios-sim-later.png
+            ios-sim-log.txt
+            ios-launch.txt
           retention-days: 7
           if-no-files-found: ignore
