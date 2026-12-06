@@ -66,3 +66,34 @@ export const buildWebDAVConnectSettings = (
     rootPath: form.rootPath,
   } as WebDAVSettings;
 };
+
+export interface WebDAVTargetSummary {
+  /** Scheme, host, port and path of the server, without any login or query. */
+  address: string;
+  /** The folder on that server, as the sync sees it. */
+  folder: string;
+  username: string;
+}
+
+/**
+ * What a connection points at, in a form that two devices can be compared by eye.
+ * Anything that is a secret or only a request detail is left out: a login written
+ * into the address, a query string, a fragment, the password.
+ */
+export const summarizeWebDAVTarget = (
+  settings: Partial<WebDAVSettings> | undefined,
+): WebDAVTargetSummary => {
+  const raw = (settings?.serverUrl ?? '').trim();
+  let address = raw;
+  try {
+    const url = new URL(raw);
+    address = `${url.protocol}//${url.host}${url.pathname}`;
+  } catch {
+    address = raw.replace(/^([a-z][a-z0-9+.-]*:\/\/)[^/@]*@/i, '$1').replace(/[?#].*$/, '');
+  }
+  return {
+    address: address.replace(/\/+$/, '') || address,
+    folder: settings?.rootPath || '/',
+    username: settings?.username ?? '',
+  };
+};

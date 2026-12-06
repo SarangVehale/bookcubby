@@ -14,6 +14,7 @@ import {
 import {
   buildWebDAVConnectSettings,
   isSameWebDAVLibrary,
+  summarizeWebDAVTarget,
 } from '@/services/sync/providers/webdav/connectSettings';
 import { countServerOnlyBooks, forgetServerCopies } from '@/services/sync/webdavSwitch';
 import { useLibraryStore } from '@/store/libraryStore';
@@ -133,6 +134,37 @@ const WebDAVForm: React.FC = () => {
   if (isActive) {
     return (
       <div className='space-y-5'>
+        <div className='space-y-1.5'>
+          <SectionTitle>{_('Connected to')}</SectionTitle>
+          <dl
+            data-testid='webdav-target'
+            className='bg-base-100 eink-bordered space-y-1 rounded-lg px-4 py-3 text-sm'
+          >
+            {(() => {
+              const target = summarizeWebDAVTarget(stored);
+              return (
+                <>
+                  <div>
+                    <dt className='text-base-content/60 text-xs'>{_('Server')}</dt>
+                    <dd className='wrap-anywhere select-text'>{target.address}</dd>
+                  </div>
+                  <div>
+                    <dt className='text-base-content/60 text-xs'>{_('Folder')}</dt>
+                    <dd className='wrap-anywhere select-text'>{target.folder}</dd>
+                  </div>
+                  <div>
+                    <dt className='text-base-content/60 text-xs'>{_('Account')}</dt>
+                    <dd className='wrap-anywhere select-text'>{target.username}</dd>
+                  </div>
+                </>
+              );
+            })()}
+          </dl>
+          <p className='text-base-content/60 px-4 text-xs leading-relaxed'>
+            {_('Devices that show different values here do not share a library.')}
+          </p>
+        </div>
+
         <FileSyncForm kind='webdav' stored={stored} persist={persistWebdav} />
 
         <WebDAVBrowsePane settings={stored} onUpdateSettings={persistWebdav} />
