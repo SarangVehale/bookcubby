@@ -98,7 +98,7 @@ const EMPTY_NEW_CATALOG = {
   customHeadersInput: '',
   proxyConsent: false,
   autoDownload: false,
-  allowSelfSignedCert: true,
+  allowSelfSignedCert: false,
 };
 
 interface CatalogCardProps {

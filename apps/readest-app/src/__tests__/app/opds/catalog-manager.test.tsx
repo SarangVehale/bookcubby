@@ -8,7 +8,7 @@ import { useCustomOPDSStore } from '@/store/customOPDSStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { eventDispatcher } from '@/utils/event';
 import { isSelfHosted } from '@/utils/access';
-import { isWebAppPlatform } from '@/services/environment';
+import { isTauriAppPlatform, isWebAppPlatform } from '@/services/environment';
 import { validateOPDSURL } from '@/app/opds/utils/opdsUtils';
 import type { OPDSCatalog } from '@/types/opds';
 import type { SystemSettings } from '@/types/settings';
@@ -28,6 +28,7 @@ vi.mock('@/utils/access', async (importOriginal) => ({
 vi.mock('@/services/environment', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/environment')>()),
   isWebAppPlatform: vi.fn(() => false),
+  isTauriAppPlatform: vi.fn(() => false),
 }));
 
 vi.mock('next/navigation', () => ({
@@ -125,6 +126,18 @@ describe('CatalogManager self-hosted LAN catalogs (#7105)', () => {
       ).toBeTruthy();
       expect(validateOPDSURL).not.toHaveBeenCalled();
     }
+  });
+});
+
+describe('CatalogManager new catalog form', () => {
+  test('certificates are verified unless the user turns that off', () => {
+    vi.mocked(isTauriAppPlatform).mockReturnValue(true);
+    seed([]);
+    render(<CatalogManager />);
+    fireEvent.click(screen.getByRole('button', { name: 'Add Catalog' }));
+    const row = screen.getByText('Allow Self-Signed Certificate').parentElement!.parentElement!;
+    const toggle = row.querySelector('input[type="checkbox"]') as HTMLInputElement;
+    expect(toggle.checked).toBe(false);
   });
 });
 

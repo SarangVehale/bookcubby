@@ -667,6 +667,24 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
           }
         } catch (error) {
           console.log('Failed to import book:', file, error);
+          // A file shared or opened from another app can fail to read, for
+          // example when that app gave no read access. Say so.
+          eventDispatcher.dispatch('toast', {
+            message: _('Failed to import book(s): {{filenames}}', {
+              filenames: listFormater(false).format([
+                (() => {
+                  const last = file.split('/').pop() || file;
+                  try {
+                    return decodeURIComponent(last);
+                  } catch {
+                    return last;
+                  }
+                })(),
+              ]),
+            }),
+            timeout: 5000,
+            type: 'error',
+          });
         }
       }
       setLibrary(libraryBooks);

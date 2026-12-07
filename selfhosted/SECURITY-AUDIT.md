@@ -1,6 +1,6 @@
 # Security and compliance audit
 
-Date: 6 December 2026. Scope: the Android sideload build (`store` profile, no
+Date: 6 to 7 December 2026. Scope: the Android sideload build (`store` profile, no
 login or server built in) and the source it was built from.
 
 This is a record of what was checked and what was found. It is not a
@@ -27,6 +27,20 @@ Reading the code agrees with the results: the password check is constant time,
 paths are split into safe segments, symlinks are refused, and the password is 104
 random bits from the system generator.
 
+### Features, tested on two phones
+
+Both phones had a fresh install of the sideload build.
+
+| Feature | Result |
+| --- | --- |
+| Pairing, then books and reading progress both ways (phone to phone) | Works. The phone that hosts has to tap Check now to pick up its own changes. |
+| Backup (credentials box left off) | Works. The zip holds the library, books, notes, statistics and settings. It has no password or pairing code. The sync server address is in it. |
+| Restore from that zip | Works: 0 books added, 4 updated, no duplicates. |
+| Free Library (built-in public domain list) | Works: a book was added with its cover. |
+| OPDS: add a catalog, browse, download | Works against Project Gutenberg. One request returned 504 from the server; the app showed the error and a Reload button. |
+| Open a book from another app ("Open with") | Works. |
+| Share a book into the app | A share is delivered to the page twice (once by the activity and once by the plugin). Fixed by taking identical deliveries once. See Open item 4. |
+
 ### Dependencies and secrets (every push)
 
 Run by `.github/workflows/security.yml` and GitHub's own scanning:
@@ -36,6 +50,8 @@ Run by `.github/workflows/security.yml` and GitHub's own scanning:
 - zizmor over the workflow files
 - CodeQL
 - Dependabot alerts and security updates
+- A licence check over the Rust crates: it fails when a crate offers no licence
+  that is compatible with AGPL-3.0, and lists crates with no licence field
 
 All were green on the commit this audit was written against.
 
@@ -86,11 +102,18 @@ time for store, sideload and F-Droid builds.
 3. **A paired phone does not find its peer again after the peer's Wi-Fi address
    changes.** This is a reliability problem, not a security one. Using the pairing
    code again fixes it.
-4. **Sharing a file into the app from an app that does not grant read access fails
-   without a message.** Nothing unsafe happens.
+4. **Sharing a file into the app.** Two things were found. The share arrived twice
+   and the second delivery restarted the library load; identical deliveries are now
+   taken once (a test covers it). A share from an app that does not grant read
+   access still fails without a message. Nothing unsafe happens.
 5. **The placeholder application ID `org.example.bookcubby` and a throwaway signing
    key are in the sideload build.** A release needs the real ID and key before it is
    given to users, because the ID cannot change afterwards without losing updates.
-6. **iOS** was only compile-checked and launched in a simulator.
-7. **Rust licences** were not listed by a tool in this audit. Vulnerabilities in
-   Rust crates are covered by osv-scanner.
+6. **Self-signed certificates.** New OPDS catalogs used to be added with certificate
+   checks switched off. They now check certificates unless the person turns the
+   option on. Servers saved before this change keep their old setting so that a
+   working setup is not cut off; the same "on unless turned off" rule still applies
+   to KOSync, BookOrbit and Audiobookshelf servers saved without the option.
+7. **iOS** was only compile-checked and launched in a simulator.
+8. **Rust licences** are now checked in CI (see above). This audit has no local
+   listing of them. Vulnerabilities in Rust crates are covered by osv-scanner.

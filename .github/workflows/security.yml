@@ -57,3 +57,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: pipx run zizmor==1.33.1 .github/workflows
+
+  rust-licences:
+    name: Licences of Rust dependencies
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check each crate offers a licence the app can use
+        shell: bash
+        run: cargo metadata --locked --format-version 1 | python3 selfhosted/check_rust_licences.py | tee -a "$GITHUB_STEP_SUMMARY"

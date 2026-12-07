@@ -7,6 +7,7 @@ import { useSettingsStore } from '@/store/settingsStore';
 import { useLibraryStore } from '@/store/libraryStore';
 import { countServerOnlyBooks } from '@/services/sync/webdavSwitch';
 import { runFileLibrarySyncPass } from '@/services/sync/file/runLibrarySync';
+import { useHostSelfSync } from '@/hooks/useHostSelfSync';
 import { eventDispatcher } from '@/utils/event';
 import { getAppDisplayName } from '@/utils/forkBuild';
 import { isTauriAppPlatform } from '@/services/environment';
@@ -75,6 +76,8 @@ const DeviceSyncForm: React.FC = () => {
       .then(setStatus)
       .catch((error) => console.warn('library host: status failed', error));
   }, [canHost]);
+
+  useHostSelfSync(!!status?.running, () => runFileLibrarySyncPass(envConfig, _));
 
   const toast = (type: 'info' | 'error', message: string) =>
     eventDispatcher.dispatch('toast', { type, message });
