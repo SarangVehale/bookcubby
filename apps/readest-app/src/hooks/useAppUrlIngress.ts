@@ -7,6 +7,7 @@ import { isTauriAppPlatform } from '@/services/environment';
 import { eventDispatcher } from '@/utils/event';
 import { isGoogleOAuthRedirectUrl } from '@/services/sync/providers/gdrive/auth/reverseDnsRedirect';
 import { isOneDriveOAuthRedirectUrl } from '@/services/sync/providers/onedrive/microsoftOAuthConfig';
+import { IncomingMemo, isRepeatedIncoming, rememberIncoming } from '@/helpers/incomingDedupe';
 
 interface SingleInstancePayload {
   args: string[];
@@ -74,6 +75,7 @@ export function useAppUrlIngress() {
     // Letting the effect re-run on every mount cycle keeps the JS-side
     // and native-side listener bookkeeping in lockstep.
 
+    let lastIncoming: IncomingMemo = null;
     const dispatch = (urls: string[], action?: 'VIEW' | 'SEND') => {
       // Drop Google OAuth redirects at the source: the Drive sign-in runner
       // captures them via its own single-instance / onOpenUrl listeners, and
@@ -83,6 +85,10 @@ export function useAppUrlIngress() {
         (url) => !isGoogleOAuthRedirectUrl(url) && !isOneDriveOAuthRedirectUrl(url),
       );
       if (!appUrls.length) return;
+      // A shared file arrives from two native paths at once; take it once.
+      const now = Date.now();
+      if (isRepeatedIncoming(lastIncoming, appUrls, now)) return;
+      lastIncoming = rememberIncoming(appUrls, now);
       console.log('App incoming URL:', appUrls, 'action:', action);
       eventDispatcher.dispatch('app-incoming-url', { urls: appUrls, action });
     };
