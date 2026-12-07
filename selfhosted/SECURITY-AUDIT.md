@@ -33,13 +33,13 @@ Both phones had a fresh install of the sideload build.
 
 | Feature | Result |
 | --- | --- |
-| Pairing, then books and reading progress both ways (phone to phone) | Works. The phone that hosts has to tap Check now to pick up its own changes. |
+| Pairing, then books and reading progress both ways (phone to phone) | Works. The hosting phone picks up changes by itself every 20 seconds while its hosting screen is open (checked on the final build: a book added on the LG appeared on the Moto without Check now). Its health line still said no device was paired; it should read paired. |
 | Backup (credentials box left off) | Works. The zip holds the library, books, notes, statistics and settings. It has no password or pairing code. The sync server address is in it. |
 | Restore from that zip | Works: 0 books added, 4 updated, no duplicates. |
 | Free Library (built-in public domain list) | Works: a book was added with its cover. |
 | OPDS: add a catalog, browse, download | Works against Project Gutenberg. One request returned 504 from the server; the app showed the error and a Reload button. |
 | Open a book from another app ("Open with") | Works. |
-| Share a book into the app | A share is delivered to the page twice (once by the activity and once by the plugin). Fixed by taking identical deliveries once. See Open item 4. |
+| Share a book into the app | A share is delivered to the page twice (once by the activity and once by the plugin). Identical deliveries are now taken once (unit-tested). Not confirmed on a phone: a share started from adb carries no read grant, so the file could not be read. See Open item 4. |
 
 ### Dependencies and secrets (every push)
 
