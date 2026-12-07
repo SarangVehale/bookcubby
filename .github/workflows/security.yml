@@ -65,6 +65,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Initialize git submodules
+        run: git submodule update --init --recursive
       - name: Check each crate offers a licence the app can use
         shell: bash
         run: cargo metadata --locked --format-version 1 | python3 selfhosted/check_rust_licences.py | tee -a "$GITHUB_STEP_SUMMARY"

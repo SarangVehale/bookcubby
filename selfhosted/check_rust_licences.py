@@ -44,6 +44,9 @@ def main():
     raw = sys.stdin.read() if not sys.stdin.isatty() else subprocess.check_output(
         ["cargo", "metadata", "--locked", "--format-version", "1"], text=True
     )
+    if not raw.strip():
+        print("cargo metadata printed nothing; see its error above", file=sys.stderr)
+        return 2
     meta = json.loads(raw)
     workspace = set(meta.get("workspace_members", []))
     by_licence, missing, bad = {}, [], []
