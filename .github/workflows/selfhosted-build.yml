@@ -42,7 +42,7 @@ jobs:
       PROFILE: ${{ inputs.profile }}
       # Store identity. The application id can never change once published:
       # set the repository variables before the first upload.
-      STORE_APP_ID: ${{ vars.STORE_APP_ID || 'org.example.bookcubby' }}
+      STORE_APP_ID: ${{ vars.STORE_APP_ID || 'io.github.sarangvehale.bookcubby' }}
       STORE_APP_NAME: ${{ vars.STORE_APP_NAME || 'BookCubby' }}
       # The completed, hosted privacy policy. Required for a tagged release.
       STORE_PRIVACY_URL: ${{ vars.STORE_PRIVACY_URL }}

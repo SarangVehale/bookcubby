@@ -101,7 +101,7 @@ Builds:
       - cp -r ../../selfhosted/store/overlay/. .
       - python3 -I ../../selfhosted/prepare_store_android.py
       # Tauri runs Gradle itself, so `gradleprops` would not reach it.
-      - NDK_HOME=$$NDK$$ ORG_GRADLE_PROJECT_appId=org.example.bookcubby
+      - NDK_HOME=$$NDK$$ ORG_GRADLE_PROJECT_appId=io.github.sarangvehale.bookcubby
         cargo tauri android build --apk -t aarch64 -t armv7 --config "$CONFIG"
 
 AutoUpdateMode: None

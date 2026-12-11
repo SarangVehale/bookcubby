@@ -12,7 +12,7 @@ permissions:
 env:
   # The owner's own Google OAuth client; empty keeps Google Drive hidden.
   NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
-  STORE_APP_ID: ${{ vars.STORE_APP_ID || 'org.example.bookcubby' }}
+  STORE_APP_ID: ${{ vars.STORE_APP_ID || 'io.github.sarangvehale.bookcubby' }}
   STORE_APP_NAME: ${{ vars.STORE_APP_NAME || 'BookCubby' }}
   STORE_PRIVACY_URL: ${{ vars.STORE_PRIVACY_URL }}
   STORE_SOURCE_URL: ${{ vars.STORE_SOURCE_URL || format('{0}/{1}/tree/{2}', github.server_url, github.repository, github.sha) }}

@@ -106,9 +106,12 @@ time for store, sideload and F-Droid builds.
    and the second delivery restarted the library load; identical deliveries are now
    taken once (a test covers it). A share from an app that does not grant read
    access still fails without a message. Nothing unsafe happens.
-5. **The placeholder application ID `org.example.bookcubby` and a throwaway signing
-   key are in the sideload build.** A release needs the real ID and key before it is
-   given to users, because the ID cannot change afterwards without losing updates.
+5. **Release signing.** The application ID is now `io.github.sarangvehale.bookcubby` and
+   builds are signed with a release key kept outside the repository and in the
+   repository's secrets. Whoever holds that key controls updates, and losing it means
+   users have to reinstall. Keep an offline copy. Builds before this change used the
+   placeholder ID `org.example.bookcubby` and a throwaway key; they cannot be updated
+   in place.
 6. **Self-signed certificates.** New OPDS catalogs used to be added with certificate
    checks switched off. They now check certificates unless the person turns the
    option on. Servers saved before this change keep their old setting so that a

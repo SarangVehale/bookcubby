@@ -4,7 +4,7 @@
 # packages and changes the machine it runs on.
 set -euo pipefail
 commit=${1:?usage: ci-build.sh <full commit hash>}
-app=org.example.bookcubby
+app=io.github.sarangvehale.bookcubby
 version=12020
 here=$(cd "$(dirname "$0")" && pwd)
 home=/home/vagrant

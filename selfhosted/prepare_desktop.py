@@ -14,7 +14,7 @@ from pathlib import Path
 from google_oauth import redirect_scheme
 
 NAME = os.environ.get("STORE_APP_NAME") or "BookCubby"
-APP_ID = os.environ.get("STORE_APP_ID") or "org.example.bookcubby"
+APP_ID = os.environ.get("STORE_APP_ID") or "io.github.sarangvehale.bookcubby"
 
 CONF = Path("src-tauri/tauri.conf.json")
 WINDOWS_CONF = Path("src-tauri/tauri.windows.conf.json")
