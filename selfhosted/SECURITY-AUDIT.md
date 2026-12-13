@@ -39,7 +39,11 @@ Both phones had a fresh install of the sideload build.
 | Free Library (built-in public domain list) | Works: a book was added with its cover. |
 | OPDS: add a catalog, browse, download | Works against Project Gutenberg. One request returned 504 from the server; the app showed the error and a Reload button. |
 | Open a book from another app ("Open with") | Works. |
-| Share a book into the app | A share is delivered to the page twice (once by the activity and once by the plugin). Identical deliveries are now taken once (unit-tested). Not confirmed on a phone: a share started from adb carries no read grant, so the file could not be read. See Open item 4. |
+| Share a book into the app | From the phone's Files app on the release-signed build the book opens, and sharing it twice leaves one library entry. A share is delivered to the page twice (once by the activity and once by the plugin); identical deliveries are taken once (unit-tested; the single library entry does not show this, because identical files are merged anyway). A share with no read access shows a "Failed to import book(s)" message. |
+
+On the release-signed build (arm64, one phone), Open with, a backup with the
+credentials box off and a Free Library download were also checked. Restore,
+OPDS, hosting and pairing have only been checked on earlier builds.
 
 ### Dependencies and secrets (every push)
 
@@ -102,10 +106,9 @@ time for store, sideload and F-Droid builds.
 3. **A paired phone does not find its peer again after the peer's Wi-Fi address
    changes.** This is a reliability problem, not a security one. Using the pairing
    code again fixes it.
-4. **Sharing a file into the app.** Two things were found. The share arrived twice
-   and the second delivery restarted the library load; identical deliveries are now
-   taken once (a test covers it). A share from an app that does not grant read
-   access still fails without a message. Nothing unsafe happens.
+4. **Sharing from an app that gives no read access.** The import fails and the
+   app says so. The message names the file by the last part of its address, which
+   for some apps is a number and not the file name. Nothing unsafe happens.
 5. **Release signing.** The application ID is now `io.github.sarangvehale.bookcubby` and
    builds are signed with a release key kept outside the repository and in the
    repository's secrets. Whoever holds that key controls updates, and losing it means
