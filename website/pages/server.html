@@ -1,0 +1,48 @@
+<!-- title: Your own server · BookCubby -->
+<!-- description: Sync BookCubby through a WebDAV server that you run. -->
+<h1>Your own server</h1>
+<p class="lead">BookCubby does not come with a server. It syncs through WebDAV, or S3-compatible storage, that you run or rent.</p>
+<p>In the app, open the library menu, then <em>Sync Setup</em>, then <em>Your own server</em>, and enter the address, user name and password.</p>
+
+<h2>What has been tested</h2>
+<div class="table"><table>
+  <tr><th>Server</th><th>Status</th></tr>
+  <tr><td>Apache <code>mod_dav</code></td><td>Tested between two Android phones: upload, download, progress, offline catch-up and deletion</td></tr>
+  <tr><td>Nextcloud, ownCloud, NAS WebDAV</td><td>Not tested with this app yet</td></tr>
+  <tr><td>S3-compatible storage</td><td>Not tested with this app yet</td></tr>
+  <tr><td><code>rclone serve webdav</code></td><td>Not recommended: in one test, reads made during an upload returned wrong content</td></tr>
+</table></div>
+
+<h2>Nextcloud</h2>
+<p>Use an app password and an address of this form:</p>
+<pre>https://cloud.example.com/remote.php/dav/files/USERNAME/</pre>
+
+<h2>Apache on Linux</h2>
+<ol>
+  <li>Install Apache.</li>
+  <li>Enable the <code>dav</code>, <code>dav_fs</code>, <code>auth_basic</code> and <code>authn_file</code> modules.</li>
+  <li>Create a data folder and a lock folder that only Apache's user can write to.</li>
+  <li>Create the login: <code>htpasswd -c /etc/dav.htpasswd yourname</code>. Use a long password that you use nowhere else.</li>
+  <li>Add this to a virtual host, with your own paths:</li>
+</ol>
+<pre>DavLockDB /var/cache/dav/DavLock
+DocumentRoot /srv/dav
+LimitRequestBody 0
+
+&lt;Directory /srv/dav&gt;
+    Dav On
+    Options None
+    AllowOverride None
+    AuthType Basic
+    AuthName "library"
+    AuthUserFile /etc/dav.htpasswd
+    Require valid-user
+&lt;/Directory&gt;</pre>
+
+<h2>Reach it safely</h2>
+<p><strong>Use HTTPS.</strong> The password is sent with every request. A private network such as Tailscale keeps the server off the internet. A public domain with a TLS certificate also works, but exposes a login page: keep the server updated and limit repeated sign-in attempts.</p>
+
+<h2>Check it</h2>
+<p>Without a login, the server must answer <code>401</code>:</p>
+<pre>curl -s -o /dev/null -w '%{http_code}\n' https://your-server/</pre>
+<p>Back up the data folder too.</p>

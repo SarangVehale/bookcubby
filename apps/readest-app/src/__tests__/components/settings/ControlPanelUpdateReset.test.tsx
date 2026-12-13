@@ -88,7 +88,8 @@ afterEach(() => {
   localStorage.removeItem(storageKey);
 });
 
-describe('Behavior update settings reset', () => {
+// Renders the whole panel; under a full parallel run it can pass the 5 s default.
+describe('Behavior update settings reset', { timeout: 20_000 }, () => {
   it('restores the update defaults in the controls and persisted settings', async () => {
     const registerReset = vi.fn<(reset: () => void) => void>();
     const panel = render(<ControlPanel bookKey='' onRegisterReset={registerReset} />);

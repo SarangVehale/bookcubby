@@ -4,10 +4,14 @@ This is an **independent fork** of [Readest](https://github.com/readest/readest)
 under the same [AGPL-3.0 licence](LICENSE). It is not affiliated with or
 endorsed by the Readest project, and "BookCubby" has not been checked against trademark registers.
 
-It is for people who want to sync their library through **their own server**.
+It is for people who want to sync their library between **their own devices**
+or through **their own server**.
+
+**Product page and guides:** <https://sarangvehale.github.io/bookcubby/>
 
 What differs from upstream:
 
+- Sync directly between your own devices, with no server
 - Sync through your own **WebDAV** server (Nextcloud, a NAS, or any WebDAV
   host) or **S3-compatible** storage, with no account or subscription
 - A fix for deleted books coming back over file sync
@@ -31,9 +35,14 @@ What differs from upstream:
 
 ## Set up sync
 
-You need your own server: see [setting up a server](selfhosted/SERVER.md). Then
-open **Settings > Integrations > WebDAV** and enter its HTTPS address, user name
-and password. On a new install, the first screen links there.
+Open the library menu, then **Sync Setup**.
+
+- **Your own devices:** one device hosts and the others join with its setup
+  code. No server is needed.
+- **Your own server:** see [setting up a server](selfhosted/SERVER.md), then
+  enter its HTTPS address, user name and password.
+
+On a new install, the first screen links there.
 
 ## Build
 

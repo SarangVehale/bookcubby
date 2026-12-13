@@ -1,0 +1,30 @@
+<!-- title: Platforms and devices · BookCubby -->
+<!-- description: Which platforms and screen shapes BookCubby runs on, and what has actually been tested. -->
+<h1>Platforms and devices</h1>
+<p class="lead">What is supported, and how far each part has been checked.</p>
+
+<h2>Platforms</h2>
+<div class="table"><table>
+  <tr><th>Platform</th><th>State</th></tr>
+  <tr><td>Android 8.0 and newer, 64-bit (arm64)</td><td>Tested on a phone</td></tr>
+  <tr><td>Android 8.0 and newer, 32-bit (armv7)</td><td>Builds. Earlier builds were tested on a 32-bit phone; the current release build has not been installed on one</td></tr>
+  <tr><td>Linux</td><td>Unsigned AppImage and deb. AppImage sync tested between two instances on one machine</td></tr>
+  <tr><td>Windows, macOS</td><td>Unsigned packages compile; never run</td></tr>
+  <tr><td>iOS and iPadOS</td><td>Not shipped, for licensing reasons</td></tr>
+</table></div>
+
+<h2>Screen shapes</h2>
+<p>The layout was checked in a browser build of the app at these window sizes. This is not the same as testing on each kind of device.</p>
+<div class="table"><table>
+  <tr><th>Shape</th><th>Size checked</th></tr>
+  <tr><td>Folded cover screen</td><td>280 × 653</td></tr>
+  <tr><td>Small phone</td><td>320 × 568</td></tr>
+  <tr><td>Phone</td><td>412 × 915</td></tr>
+  <tr><td>Unfolded foldable</td><td>673 × 841 and 884 × 752</td></tr>
+  <tr><td>Tablet</td><td>800 × 1280 and 1280 × 800</td></tr>
+  <tr><td>Desktop</td><td>1440 × 900</td></tr>
+</table></div>
+<p>The Android app does not lock the orientation and can be resized, as folding and split screen require. It has <strong>not yet been tested on a real foldable or tablet</strong>.</p>
+
+<h2>Older and smaller devices</h2>
+<p>Very large comic files can run a 32-bit device out of memory: one of about 430 MB made the app crash in testing.</p>

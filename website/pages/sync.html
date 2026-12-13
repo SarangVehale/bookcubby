@@ -1,0 +1,29 @@
+<!-- title: Syncing your devices · BookCubby -->
+<!-- description: Pair your devices directly, with no server, and know the limits. -->
+<h1>Syncing your devices</h1>
+<p class="lead">Your devices can sync with each other directly. One shares its library, and the others join it.</p>
+
+<h2>Before you start</h2>
+<p>Turn on <a href="https://tailscale.com">Tailscale</a> on both devices, or connect both to the same Wi-Fi. The sharing device keeps its own copy of each book for the others, so it needs room for two.</p>
+
+<h2>Pair two devices</h2>
+<ol>
+  <li>On the first device, open the library menu, then <em>Sync Setup</em>, then <em>Your own devices</em>.</li>
+  <li>If you are using Wi-Fi without Tailscale, switch on <em>Also allow this Wi-Fi network</em>.</li>
+  <li>Choose <em>Start hosting</em>.</li>
+  <li>Choose <em>Copy code</em> and send it to your other device, or point that device's camera at the QR code.</li>
+  <li>On the second device, open the same screen, paste the code under <em>Join another device</em>, and connect.</li>
+</ol>
+<p><strong>Treat the setup code like a password.</strong> Anyone who has it can read, change and delete the shared library.</p>
+
+<h2>What syncs</h2>
+<p>Books, reading positions, highlights and notes, reading time, and the word list.</p>
+
+<h2>Limits to know about</h2>
+<ul>
+  <li>Without Tailscale, Wi-Fi traffic is <strong>not encrypted</strong>. Someone watching the network could read the password and your books. Use only a network you trust.</li>
+  <li>A device has to be awake to be reached. Android keeps sharing in the background, with a notification; on a computer the app has to stay open. The Android screen still says sharing works only while it is open, which is out of date.</li>
+  <li>If a device's Wi-Fi address changes, the others may stop finding it. Entering the setup code again fixes this.</li>
+  <li>There is no lockout after wrong passwords. The password is long and random, so guessing it is not practical.</li>
+</ul>
+<p>The full list of findings is in the <a href="{repo}/blob/bookcubby/selfhosted/SECURITY-AUDIT.md">security audit</a>.</p>
