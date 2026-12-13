@@ -9,6 +9,7 @@ OUT = ROOT / "_site"
 REPO = "https://github.com/SarangVehale/bookcubby"
 NAV = [
     ("getting-started.html", "Get started"),
+    ("walkthrough.html", "Walkthrough"),
     ("sync.html", "Sync"),
     ("devices.html", "Devices"),
     ("faq.html", "FAQ"),
@@ -38,7 +39,7 @@ HEAD = """<!doctype html>
 FOOT = """</main>
 <footer>
   <div class="cols">
-    <div><h2>Product</h2><a href="index.html">Overview</a><a href="devices.html">Platforms and devices</a><a href="getting-started.html">Get started</a></div>
+    <div><h2>Product</h2><a href="index.html">Overview</a><a href="devices.html">Platforms and devices</a><a href="getting-started.html">Get started</a><a href="walkthrough.html">Walkthrough</a></div>
     <div><h2>Guides</h2><a href="sync.html">Syncing your devices</a><a href="server.html">Your own server</a><a href="faq.html">FAQ</a></div>
     <div><h2>Project</h2><a href="{repo}">Source code</a><a href="{repo}/blob/bookcubby/LICENSE">AGPL-3.0 licence</a><a href="{repo}/blob/bookcubby/selfhosted/SECURITY-AUDIT.md">Security audit</a></div>
     <div><h2>Trust</h2><a href="privacy.html">Privacy</a><a href="{repo}/security/advisories/new">Report a vulnerability</a></div>

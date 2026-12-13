@@ -1,16 +1,26 @@
 <!-- title: Get started · BookCubby -->
 <!-- description: Build and install BookCubby, add books, and back up your library. -->
 <h1>Get started</h1>
-<p class="lead">BookCubby has no published release yet. It is not on any app store or on F-Droid. To use it today, build it from the source.</p>
+<p class="lead">There is an early test release for Android and Linux. It is not on an app store or on F-Droid.</p>
 
-<h2>Build the Android app</h2>
-<p>GitHub builds it for you, so you do not need Android tools on your computer.</p>
+<h2>Install on Android</h2>
+<p>You need Android 8.0 or newer. One APK covers 64-bit and 32-bit devices.</p>
+<ol>
+  <li>Open <a href="https://github.com/SarangVehale/bookcubby/releases/tag/bookcubby-0.12.20">the release page</a> on your phone and download the <code>.apk</code> file.</li>
+  <li>Open it. Android asks you to allow installs from your browser or file manager: allow it, install, then switch it off again.</li>
+</ol>
+<p>There is no in-app updater. To update, install a newer APK over this one.</p>
+
+<h2>Install on Linux</h2>
+<p>The same page has an AppImage and a deb package. They are unsigned, and the packages in this release have not been run. Check the download against <code>SHA256SUMS.txt</code>.</p>
+
+<h2>Build it yourself</h2>
 <ol>
   <li>Fork <a href="{repo}">the repository</a> and enable Actions in your fork.</li>
-  <li>Run the workflow <strong>Self-hosted build (Android)</strong> with the <code>store</code> profile. Choose <code>arm64</code> for most phones, or <code>armv7</code> for a 32-bit one.</li>
-  <li>Download the result from the finished run and install the APK on your device.</li>
+  <li>Run the workflow <strong>Self-hosted build (Android)</strong> with the <code>store</code> profile.</li>
+  <li>Download the result from the finished run and install the APK.</li>
 </ol>
-<p>A test build needs no secrets. A test build and a release build are signed with different keys, so one cannot update the other. For your own releases, see <a href="{repo}/blob/bookcubby/selfhosted/store/DEPLOY.md">releasing</a>.</p>
+<p>A test build needs no secrets. It is signed with a different key from the release, so one cannot update the other. See <a href="{repo}/blob/bookcubby/selfhosted/store/DEPLOY.md">releasing</a>.</p>
 
 <h2>Add books</h2>
 <ul>

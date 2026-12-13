@@ -27,7 +27,7 @@ What differs from upstream:
 
 | Platform | State |
 |---|---|
-| Android | Builds a signed AAB and APK. Not published anywhere yet |
+| Android | [Test release](https://github.com/SarangVehale/bookcubby/releases/tag/bookcubby-0.12.20) with a signed APK. Not on an app store |
 | F-Droid | Not submitted. [What is left](selfhosted/fdroid/README.md) |
 | iOS | Not shipped, see below |
 | Linux | Unsigned AppImage and deb. AppImage sync tested between two instances on one machine |
