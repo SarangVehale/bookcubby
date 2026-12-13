@@ -1,0 +1,18 @@
+<!-- title: Troubleshooting · BookCubby docs -->
+<!-- description: When devices do not show up or sync. -->
+<h1>Troubleshooting</h1>
+<h2>A device does not show up</h2>
+<ul>
+  <li>Both devices are awake, with the app open. Android keeps sharing in the background while sharing is on.</li>
+  <li>Both are on the same Wi-Fi network, or both have Tailscale on.</li>
+  <li>Android runs only one VPN at a time. Another VPN app can stop Tailscale and block the local network.</li>
+  <li>After a restart, or a system or WebView update, open the app once so it can share again.</li>
+</ul>
+<h2>It worked before and stopped</h2>
+<p>If the sharing device's Wi-Fi address changed, the others may not find it again. Enter its setup code again. Do the same if its password changed.</p>
+<h2>A server will not connect</h2>
+<p>Check the address starts with <code>https://</code>, and that your server answers <code>401</code> without a login. See <a href="server.html">your own server</a>.</p>
+<h2>An import fails</h2>
+<p>The app you shared from may not have given read access. Save the file first, then use <strong>From Local File</strong>.</p>
+<h2>Still stuck</h2>
+<p><a href="{repo}/issues">Open an issue</a>. Issues are public, so never post a password or setup code.</p>

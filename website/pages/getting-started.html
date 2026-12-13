@@ -1,37 +1,15 @@
-<!-- title: Get started · BookCubby -->
-<!-- description: Build and install BookCubby, add books, and back up your library. -->
-<h1>Get started</h1>
-<p class="lead">There is an early test release for Android and Linux. It is not on an app store or on F-Droid.</p>
-
-<h2>Install on Android</h2>
-<p>You need Android 8.0 or newer. One APK covers 64-bit and 32-bit devices.</p>
+<!-- title: Install on Android · BookCubby docs -->
+<!-- description: Install the BookCubby APK on Android. -->
+<h1>Install on Android</h1>
+<p>You need Android 8.0 or newer. One APK covers 64-bit and 32-bit devices. It is not on an app store or on F-Droid.</p>
+<h2>Install the APK</h2>
 <ol>
-  <li>Open <a href="https://github.com/SarangVehale/bookcubby/releases/tag/bookcubby-0.12.20">the release page</a> on your phone and download the <code>.apk</code> file.</li>
-  <li>Open it. Android asks you to allow installs from your browser or file manager: allow it, install, then switch it off again.</li>
+  <li>On your phone, download <a href="{apk}">the {version} APK</a>.</li>
+  <li>Open the file. Android asks you to allow installs from your browser or file manager. Allow it.</li>
+  <li>Install, then switch that permission off again.</li>
 </ol>
-<p>There is no in-app updater. To update, install a newer APK over this one.</p>
-
-<h2>Install on Linux</h2>
-<p>The same page has an AppImage and a deb package. They are unsigned, and the packages in this release have not been run. Check the download against <code>SHA256SUMS.txt</code>.</p>
-
-<h2>Build it yourself</h2>
-<ol>
-  <li>Fork <a href="{repo}">the repository</a> and enable Actions in your fork.</li>
-  <li>Run the workflow <strong>Self-hosted build (Android)</strong> with the <code>store</code> profile.</li>
-  <li>Download the result from the finished run and install the APK.</li>
-</ol>
-<p>A test build needs no secrets. It is signed with a different key from the release, so one cannot update the other. See <a href="{repo}/blob/bookcubby/selfhosted/store/DEPLOY.md">releasing</a>.</p>
-
-<h2>Add books</h2>
-<ul>
-  <li><strong>From the app:</strong> tap <em>Import Books</em>, then <em>From Local File</em>, <em>From Pasted Text</em>, <em>From Feed URL</em> or <em>Online Library</em>.</li>
-  <li><strong>From another app:</strong> use <em>Share</em> or <em>Open with</em> on a book file.</li>
-  <li><strong>Free books:</strong> open the library menu and choose <em>Free Library</em>.</li>
-</ul>
-
-<h2>Back up</h2>
-<p>Open the library menu, then <em>Backup &amp; Restore</em> (under the advanced settings). Leave the credentials box off unless you need your passwords in the file, and keep the zip somewhere other than the device.</p>
-<p>Sync is not a backup: a deletion on one device reaches the others.</p>
-
-<h2>Next</h2>
-<p><a href="sync.html">Sync your devices</a> or <a href="server.html">set up your own server</a>.</p>
+<h2>Update</h2>
+<p>There is no in-app updater. Download the newer APK and install it over the one you have. Your library stays. <a href="backup.html">Back up</a> first all the same.</p>
+<div class="note warn"><p>A build you make yourself is signed with a different key, so it cannot update a released APK, or be updated by one. Back up, uninstall, install and restore to switch.</p></div>
+<h2>Check the file</h2>
+<p>The <a href="download.html">download page</a> lists the checksum file and the signing certificate.</p>

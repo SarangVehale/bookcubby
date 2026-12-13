@@ -1,0 +1,12 @@
+<!-- title: Install on Linux · BookCubby docs -->
+<!-- description: Install the BookCubby AppImage or deb on Linux. -->
+<h1>Install on Linux</h1>
+<div class="note warn"><p>The Linux packages in {version} are unsigned and have not been run. An earlier AppImage was tested for sync, between two copies on one machine.</p></div>
+<h2>AppImage</h2>
+<p>Download <a href="{appimage}">the AppImage</a>, make it executable and start it.</p>
+<pre><code>chmod +x BookCubby_{version}_amd64.AppImage
+./BookCubby_{version}_amd64.AppImage</code></pre>
+<p>If it does not start, your distribution may need the FUSE 2 library.</p>
+<h2>Debian and Ubuntu</h2>
+<p>Download <a href="{deb}">the deb package</a> and install it.</p>
+<pre><code>sudo apt install ./BookCubby_{version}_amd64.deb</code></pre>

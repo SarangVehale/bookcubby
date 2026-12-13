@@ -1,0 +1,16 @@
+<!-- title: Build from source · BookCubby docs -->
+<!-- description: Build BookCubby with GitHub Actions in your own fork. -->
+<h1>Build from source</h1>
+<p>GitHub Actions can build the app in your own fork, so you need no build tools on your computer.</p>
+<h2>Android</h2>
+<ol>
+  <li>Fork <a href="{repo}">the repository</a> and enable Actions in your fork.</li>
+  <li>Run <strong>Self-hosted build (Android)</strong> with the <code>store</code> profile. It builds one APK for 64-bit and 32-bit.</li>
+  <li>Download the result from the finished run.</li>
+</ol>
+<p>A test build needs no secrets. To sign your own releases, follow <a href="{repo}/blob/bookcubby/selfhosted/store/DEPLOY.md">releasing</a>.</p>
+<h2>Desktop</h2>
+<p>Run <strong>Desktop build (Linux, Windows, macOS)</strong>. The packages are unsigned, so Windows and macOS warn on first start. Neither has been run.</p>
+<h2>With the GitHub command line</h2>
+<pre><code>gh workflow run selfhosted-build.yml -f profile=store
+gh workflow run desktop-build.yml</code></pre>

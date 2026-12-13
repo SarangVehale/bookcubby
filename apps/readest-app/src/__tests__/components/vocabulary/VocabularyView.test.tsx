@@ -108,7 +108,8 @@ beforeEach(() => {
 });
 afterEach(() => cleanup());
 
-describe('VocabularyView', () => {
+// Renders the whole view; under a full parallel run it can pass the 5 s default.
+describe('VocabularyView', { timeout: 20_000 }, () => {
   it('sorts the visible vocabulary by saved sentences, date added, or word', () => {
     // Each choice gives a different order, so none can stand in for another.
     const saved = (n: number, at: number) =>

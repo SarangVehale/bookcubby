@@ -22,6 +22,11 @@ reason has not been established here; read it before starting.
 
 ## To do
 
+- [ ] Decide how F-Droid builds are signed. APKs released on GitHub carry this
+      project's release key, so a build signed with F-Droid's key cannot update
+      them. Either F-Droid ships the developer-signed APK through reproducible
+      builds, or people reinstall.
+
 - [ ] Choose the final name and application id.
 - [ ] Deal with the committed binaries above (rebuild the WebAssembly from
       source; remove the others in the recipe).

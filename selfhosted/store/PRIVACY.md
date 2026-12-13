@@ -1,4 +1,7 @@
-# Privacy policy (draft: add the publisher's name, contact and date before publishing)
+# Privacy policy
+
+Last updated 13 December 2026. Published by SarangVehale on GitHub; questions go to
+<https://github.com/SarangVehale/bookcubby/issues>.
 
 The app has no account system, and this build starts no usage analytics and is
 built without a crash-reporting key.
