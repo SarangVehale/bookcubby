@@ -296,7 +296,7 @@ const DeviceSyncForm: React.FC = () => {
           <p className='text-base-content/70 leading-relaxed'>
             {appService?.isMobileApp
               ? _(
-                  'Other devices can sync only while {{app}} is open on this screen. A computer that stays on works better.',
+                  'Other devices can sync while {{app}} is running. Your phone may pause it in the background, so a computer that stays on works better.',
                   { app },
                 )
               : _('Other devices can sync while {{app}} is open here and this computer is awake.', {
