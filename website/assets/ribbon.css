@@ -1,0 +1,87 @@
+/* The one thing on the site allowed to move. Everything else keeps the app's rules. */
+main.wide {
+  position: relative;
+}
+main.wide > :not(.ribbon):not(.tag) {
+  position: relative;
+  z-index: 1;
+}
+.ribbon {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 0;
+}
+.screens + * {
+  margin-top: 3rem !important;
+}
+.caption {
+  margin-top: 4.25rem !important;
+}
+.ribbon path.silk {
+  fill: none;
+  stroke: #1f6f68;
+  stroke-width: var(--w, 16px);
+  stroke-linejoin: round;
+}
+.ribbon path.fold {
+  fill: none;
+  stroke: #ffffff55;
+  stroke-width: 2px;
+  stroke-linejoin: round;
+}
+.ribbon .tip {
+  fill: #1f6f68;
+}
+.tag {
+  position: absolute;
+  z-index: 2;
+  background: #1f6f68;
+  color: #fff;
+  font: 600 0.75rem var(--ui);
+  padding: 0.3rem 0.7rem 0.55rem;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
+  white-space: nowrap;
+}
+.resume {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 0.75rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-inline-start: 0.6rem solid #1f6f68;
+  border-radius: var(--radius);
+  padding: 0.3rem 0.3rem 0.3rem 0.8rem;
+  font-size: 0.9rem;
+}
+:root[data-eink] .ribbon path.silk {
+  stroke: #000;
+  stroke-width: 1px;
+}
+:root[data-eink] .ribbon path.fold {
+  display: none;
+}
+:root[data-eink] .ribbon .tip {
+  fill: #000;
+}
+:root[data-eink] .tag {
+  background: #000;
+}
+@media (max-width: 40rem) {
+  .ribbon {
+    --w: 7px;
+  }
+  .tag {
+    display: none;
+  }
+}
+.stage #flow {
+  height: clamp(18rem, calc(100vh - 33rem), 27rem);
+}

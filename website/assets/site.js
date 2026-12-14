@@ -203,7 +203,9 @@
     const box = range.getBoundingClientRect();
     const host = book.getBoundingClientRect();
     mark.hidden = false;
-    mark.style.top = `${box.bottom - host.top + 8}px`;
+    // Below the selection, but never down over the page controls.
+    const floor = flow.parentElement.getBoundingClientRect().bottom - mark.offsetHeight - 6;
+    mark.style.top = `${Math.min(box.bottom + 8, floor) - host.top}px`;
     mark.style.left = `${Math.min(Math.max(box.left - host.left, 8), host.width - 130)}px`;
   });
   mark.addEventListener('pointerdown', (e) => e.preventDefault());

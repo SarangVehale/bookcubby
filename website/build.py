@@ -154,6 +154,12 @@ def build():
         name = source.name
         is_doc = name in dict(ORDER)
         main = doc_shell(name, body) if is_doc else f'<main id="main" class="{meta.get("kind", "wide")}">\n{body}</main>\n'
+        # The bookmark ribbon belongs to the home page alone.
+        home = name == "index.html"
+        ribbon_css = '\n<link rel="stylesheet" href="assets/ribbon.css">' if home else ""
+        tail = footer()
+        if home:
+            tail = tail.replace("</body>", '<script src="assets/ribbon.js"></script>\n</body>')
         page = f"""<!doctype html>
 <html lang="en">
 <head>
@@ -164,11 +170,11 @@ def build():
 <title>{meta["title"]}</title>
 <meta name="description" content="{meta["description"]}">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/site.css">{ribbon_css}
 </head>
 <body>
 """
-        (OUT / name).write_text(page + header(name, is_doc) + main + footer(), encoding="utf-8")
+        (OUT / name).write_text(page + header(name, is_doc) + main + tail, encoding="utf-8")
     check()
 
 
