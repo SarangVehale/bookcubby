@@ -74,7 +74,7 @@
     const r = shots.map(rect);
     const narrow = main.clientWidth < 640;
     // The side lanes keep clear of the text: out in the page margin when there is one.
-    const left = narrow ? 7 : main.getBoundingClientRect().left >= 24 ? -8 : 6;
+    const left = narrow ? 7 : main.getBoundingClientRect().left >= 24 ? -8 : 8;
     const right = main.clientWidth - left;
     const spine = book.r - (narrow ? 40 : 110);
     // Across the page just below the screenshots.
@@ -109,7 +109,8 @@
     marks.push([silk.getPointAtLength(length).y, length]);
     hanging = tail - (book.b - 40);
     r.forEach((shot, i) => {
-      tags[i].style.left = `${shot.x + 14}px`;
+      // A tag wider than its picture stays inside the page.
+      tags[i].style.left = `${Math.min(shot.x + 14, main.clientWidth - tags[i].offsetWidth - 4)}px`;
       tags[i].style.top = `${shot.y - 2}px`;
     });
     draw();
