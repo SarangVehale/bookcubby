@@ -178,6 +178,7 @@ jobs:
           pnpm tauri android init
           pnpm tauri icon ../../data/icons/readest-book.png
           git checkout .
+          python3 -I ../../selfhosted/prepare_webview_notice.py
           pnpm tauri android build --debug -t "$TAURI_TARGET"
           # A build can succeed while silently dropping the preconfiguration.
           for marker in smoke-url.invalid smoke-user-marker smoke-pass-marker; do
@@ -218,6 +219,7 @@ jobs:
           # `git checkout .` would also discard nothing we need: .env.local is
           # untracked, and the constants.ts patch is committed.
           git checkout .
+          python3 -I ../../selfhosted/prepare_webview_notice.py
 
           pushd src-tauri/gen/android
           echo "keyAlias=$ANDROID_KEY_ALIAS" > keystore.properties
@@ -267,6 +269,7 @@ jobs:
           # themed-icon layer and the in-app logo.
           cp -r ../../selfhosted/store/overlay/. .
           python3 -I ../../selfhosted/prepare_store_android.py
+          python3 -I ../../selfhosted/prepare_webview_notice.py
 
           if [ -z "$ANDROID_KEY_BASE64" ]; then
             ANDROID_KEY_ALIAS=test
@@ -330,6 +333,9 @@ jobs:
           done
           if find unpacked/apk/lib -name 'libsentry*.so' | grep -q .; then
             fail "the Android crash-reporting SDK is back"
+          fi
+          if unzip -p store-out/store.apk 'classes*.dex' | grep -aiE 'apkmirror|uptodown\.com' > /dev/null; then
+            fail "the third-party WebView download links are back"
           fi
           grep -E "^package:|targetSdkVersion|^application-label:" badging.txt
           cp permissions.txt store-out/
