@@ -584,8 +584,9 @@ const SettingsMenu: React.FC<SettingsMenuProps> = ({ onPullLibrary, setIsDropdow
         <MenuItem label={_('Upgrade to Readest Premium')} onClick={handleUpgrade} />
       )}
       {isWebAppPlatform() && <MenuItem label={_('Download BookCubby')} onClick={downloadReadest} />}
-      {/* Apple requires its own purchase flow for tips inside an iPhone or iPad app. */}
-      {!appService?.isIOSApp && (
+      {/* The app stores limit links to outside payments, and the Android builds
+          share one bundle with Google Play. The website and README carry the link. */}
+      {!appService?.isIOSApp && !appService?.isAndroidApp && (
         <MenuItem label={_('Buy me a coffee')} Icon={PiCoffee} onClick={openSupport} />
       )}
       <MenuItem label={_('About BookCubby')} onClick={showAboutReadest} />

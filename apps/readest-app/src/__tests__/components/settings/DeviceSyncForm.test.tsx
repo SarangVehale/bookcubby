@@ -10,9 +10,23 @@ const { runFileLibrarySyncPass } = vi.hoisted(() => ({
 }));
 const ask = vi.fn<(message: string) => Promise<boolean>>(async () => true);
 let webdav: { enabled: boolean; serverUrl: string } | undefined;
+let android = false;
+const invoke = vi.fn();
+const startHosting = vi.fn();
 
 vi.mock('@/context/EnvContext', () => ({
-  useEnv: () => ({ envConfig: {}, appService: { ask, isIOSApp: true } }),
+  useEnv: () => ({
+    envConfig: {},
+    appService: { ask, isIOSApp: !android, isAndroidApp: android },
+  }),
+}));
+vi.mock('@tauri-apps/api/core', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@tauri-apps/api/core')>()),
+  invoke: (...args: unknown[]) => invoke(...args),
+}));
+vi.mock('@/services/environment', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/services/environment')>()),
+  isTauriAppPlatform: () => android,
 }));
 vi.mock('@/hooks/useTranslation', () => ({
   useTranslation: () => (text: string) => text,
@@ -23,10 +37,14 @@ vi.mock('@/store/settingsStore', () => ({
 vi.mock('@/store/libraryStore', () => ({
   useLibraryStore: { getState: () => ({ library: [] }) },
 }));
+vi.mock('@/services/sync/host/mesh', () => ({ resetMeshBackoff: vi.fn() }));
 vi.mock('@/services/sync/file/runLibrarySync', () => ({ runFileLibrarySyncPass }));
 vi.mock('@/services/sync/host/libraryHost', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/sync/host/libraryHost')>()),
   joinDevice: () => joinDevice(),
+  getHostStatus: async () => ({ running: false }),
+  startHosting: () => startHosting(),
+  reachableUrls: () => [],
 }));
 
 const join = () => {
@@ -40,6 +58,7 @@ afterEach(() => {
   cleanup();
   vi.clearAllMocks();
   webdav = undefined;
+  android = false;
 });
 
 describe('joining a device', () => {
@@ -64,5 +83,37 @@ describe('joining a device', () => {
     await waitFor(() => expect(joinDevice).toHaveBeenCalled());
     expect(runFileLibrarySyncPass).not.toHaveBeenCalled();
     expect(ask).not.toHaveBeenCalled();
+  });
+});
+
+describe('sharing on Android', () => {
+  const start = () => {
+    android = true;
+    startHosting.mockResolvedValue({ running: true, urls: [] });
+    render(<DeviceSyncForm />);
+    fireEvent.click(screen.getByRole('button', { name: 'Start hosting' }));
+  };
+
+  test('asks for the notification, and says so when it is refused', async () => {
+    invoke
+      .mockResolvedValueOnce({ postNotification: 'prompt' })
+      .mockResolvedValueOnce({ postNotification: 'denied' });
+
+    start();
+
+    await waitFor(() => expect(screen.getByText(/Notifications are off/)).toBeTruthy());
+    expect(invoke).toHaveBeenLastCalledWith('plugin:native-tts|requestPermissions', {
+      permissions: ['postNotification'],
+    });
+    expect(startHosting).toHaveBeenCalledTimes(1);
+  });
+
+  test('says nothing when notifications are allowed', async () => {
+    invoke.mockResolvedValue({ postNotification: 'granted' });
+
+    start();
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Stop hosting' })).toBeTruthy());
+    expect(screen.queryByText(/Notifications are off/)).toBeNull();
   });
 });

@@ -18,8 +18,8 @@ RepoType: git
 Repo: https://github.com/SarangVehale/bookcubby.git
 
 Builds:
-  - versionName: 0.12.20
-    versionCode: 12020
+  - versionName: 0.12.21
+    versionCode: 12021
     commit: '@COMMIT@'
     subdir: apps/readest-app
     submodules: true
@@ -107,5 +107,5 @@ Builds:
 
 AutoUpdateMode: None
 UpdateCheckMode: None
-CurrentVersion: 0.12.20
-CurrentVersionCode: 12020
+CurrentVersion: 0.12.21
+CurrentVersionCode: 12021

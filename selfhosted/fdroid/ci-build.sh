@@ -5,7 +5,7 @@
 set -euo pipefail
 commit=${1:?usage: ci-build.sh <full commit hash>}
 app=io.github.sarangvehale.bookcubby
-version=12020
+version=12021
 here=$(cd "$(dirname "$0")" && pwd)
 home=/home/vagrant
 export ANDROID_HOME=/opt/android-sdk

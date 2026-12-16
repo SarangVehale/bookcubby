@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import { invoke, type PermissionState } from '@tauri-apps/api/core';
 import React, { useEffect, useState } from 'react';
 
 import { useEnv } from '@/context/EnvContext';
@@ -59,6 +60,7 @@ const DeviceSyncForm: React.FC = () => {
   const [allowLan, setAllowLan] = useState(!!host?.allowLan);
   const [code, setCode] = useState(() => takePendingPairing() ?? '');
   const [busy, setBusy] = useState(false);
+  const [noNotice, setNoNotice] = useState(false);
 
   // A link that arrives while this screen is already open.
   useEffect(
@@ -131,10 +133,30 @@ const DeviceSyncForm: React.FC = () => {
       syncNow();
     });
 
+  // Android shows the sharing notice only when notifications are allowed, and
+  // nothing else asks before sharing starts. Sharing works either way.
+  const askForNotice = async () => {
+    if (!appService?.isAndroidApp) return;
+    type Permissions = { postNotification: PermissionState };
+    try {
+      let permission = await invoke<Permissions>('plugin:native-tts|checkPermissions');
+      if (permission.postNotification.startsWith('prompt')) {
+        permission = await invoke<Permissions>('plugin:native-tts|requestPermissions', {
+          permissions: ['postNotification'],
+        });
+      }
+      setNoNotice(permission.postNotification !== 'granted');
+    } catch (error) {
+      console.warn('notification permission request failed', error);
+    }
+  };
+
   const handleStart = async () => {
     // Restarting this device's own server replaces nothing.
     const own = isOwnServer(settings.webdav?.serverUrl);
-    if (own || (await mayReplaceServer())) await start({ allowLan });
+    if (!own && !(await mayReplaceServer())) return;
+    await askForNotice();
+    await start({ allowLan });
   };
 
   const handleStop = async () => {
@@ -323,6 +345,13 @@ const DeviceSyncForm: React.FC = () => {
           </p>
           {status?.running ? (
             <div className='space-y-3'>
+              {noNotice && (
+                <p role='status' className='text-warning leading-relaxed'>
+                  {_(
+                    'Notifications are off, so no notice shows while this device is sharing. It keeps sharing until you stop it here.',
+                  )}
+                </p>
+              )}
               {pairingCode ? (
                 <>
                   <p className='leading-relaxed'>

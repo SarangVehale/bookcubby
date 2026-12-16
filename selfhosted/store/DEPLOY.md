@@ -9,6 +9,13 @@ the build uses a throwaway key and must not be published.
 The `store-bundle` artifact has `store.aab` (Google Play), `store.apk`
 (direct install) and the final permission list.
 
+## Release names
+
+Tags follow the Linux kernel: `bookcubby-0.12.21-rc1`, `-rc2` and so on, then
+`bookcubby-0.12.21` for the stable release. A fix to a stable release raises the
+third number. The `bookcubby-` prefix keeps them apart from upstream's `v` tags.
+The version inside the app stays numeric (0.12.21).
+
 ## Direct downloads from GitHub
 
 Create a tag, set the `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` and
@@ -34,8 +41,8 @@ key: updates must be signed with the same one.
 - Create the store developer account (Google Play charges a one-time fee and
   verifies identity; newly created personal accounts must also run a closed
   test before production. Check the current rules in Play Console).
-- Opt in to Play App Signing; the key used here becomes the upload key.
-  Back up the key first.
+- Give Play App Signing the existing release key, so Play and GitHub installs
+  can update each other ([how](ANDROID_GUIDE.md)). Back up the key first.
 - Fill in Data safety, content rating, target audience and ads declarations.
   Answer from what the app does, including the third-party features in
   `PRIVACY.md`.

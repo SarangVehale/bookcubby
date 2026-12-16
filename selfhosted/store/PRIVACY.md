@@ -60,7 +60,7 @@ device, once a day, and the oldest are removed. Nothing leaves the device.
 
 **Support link.** The menu's "Buy me a coffee" item opens the maintainer's Buy Me a
 Coffee page in your browser, under that service's own policy. The app sends
-nothing to it. The item is not shown in the iPhone and iPad app.
+nothing to it. The item is not shown in the Android, iPhone or iPad apps.
 
 **Deletion.** Uninstalling removes the app's local data. Books on your own
 server stay there until you delete them.

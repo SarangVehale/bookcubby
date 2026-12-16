@@ -31,27 +31,26 @@ for apps installed outside Play in some countries. The reports disagree on
 dates; read the current notice in the Console, especially if you will offer a
 direct APK.
 
-## 3. Signing key (do this carefully)
+## 3. Signing key (decide before the first upload)
 
-This is your **upload key**. Create it yourself on your own computer; do not
-paste its password into a chat or commit the file.
+The GitHub releases are already signed with the BookCubby release key
+(certificate SHA-256 `B3:6A:DB:17:…:BC:CB`). Give Play **that same key** as the
+app signing key, so that a copy installed from Play and one installed from
+GitHub can update each other.
 
-```bash
-keytool -genkeypair -v -keystore bookcubby-upload.jks -alias upload \
-  -keyalg RSA -keysize 4096 -validity 10000
-base64 -w0 bookcubby-upload.jks > key.b64
-```
-
-- [ ] Back up `bookcubby-upload.jks` and its password in two places.
-- [ ] Add repository secrets `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` (the
-      store and key password must be the same) and `ANDROID_KEY_BASE64` (the
-      contents of `key.b64`). Then delete `key.b64`.
+- [ ] When you create the app, do not accept a Google-generated signing key.
+      Choose the option to use your own key from a Java keystore. The Console
+      shows how to export it with Google's PEPK tool.
+- [ ] This cannot be changed later. With a Google-generated key, moving between
+      the Play and GitHub copies means uninstalling, which deletes the library.
+- [ ] Keep the key and its password backed up in two places, one of them not on
+      this computer. The repository secrets `ANDROID_KEY_*` already hold it for
+      builds.
 
 ## 4. Privacy policy
 
-- [ ] Fill in publisher, contact and date in `PRIVACY.md`.
-- [ ] Publish it at a public web address (GitHub Pages is enough).
-- [ ] Set the repository variable `STORE_PRIVACY_URL`.
+Already done: <https://sarangvehale.github.io/bookcubby/privacy.html>, set as
+`STORE_PRIVACY_URL`.
 
 ## 5. Build
 
@@ -97,6 +96,35 @@ for new apps and updates since 31 August 2026.
     notification staying. Android 15 limits a data-sync service to six hours in
     24; the app stops it cleanly at the limit and hosting resumes when the app
     is next opened.
+
+## Text you can paste
+
+**Foreground service, media playback:**
+> BookCubby reads books aloud. While it is reading, a media playback service keeps
+> the audio going with the screen off or with another app in front, and shows
+> playback controls. If it is interrupted, reading aloud stops until the person
+> starts it again.
+
+**Foreground service, data sync:**
+> The person can switch on "Let other devices sync with this one". The phone then
+> serves their library to their own paired devices. The service runs only while
+> that is switched on, shows a notification with a Stop button, and stops itself
+> after six hours. If it is interrupted, their other devices cannot sync with this
+> phone until the app is opened again.
+
+Record the videos with notifications **allowed**, or the notification will not
+appear.
+
+**Data safety.** The publisher receives nothing: there is no account, analytics
+or crash reporting. Google exempts data that goes to a third party only because
+the person asked for it, after a clear disclosure, and data the developer never
+receives. On that basis the answer is "no data collected or shared". Check the
+current definitions in the Console, and read `PRIVACY.md` first: translation,
+dictionary, online voices and catalogues contact outside services.
+
+**Versions.** Play accepts each version code once. If the 0.12.21 release
+candidate is uploaded for the closed test, the stable release must be 0.12.22 or
+higher.
 
 ## 7. Closed test (usually the slowest part)
 
