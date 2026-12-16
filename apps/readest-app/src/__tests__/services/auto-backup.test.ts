@@ -78,6 +78,7 @@ describe('which old backups go', () => {
       ...names,
       'holiday-photos.zip',
       'bookcubby-backup-notes.zip',
+      'bookcubby-backup-2020-01-01.zip',
       'readest-backup-2020-01-01.zip',
     ];
     expect(backupsToRemove(mixed, 3)).toEqual([names[0], names[1]]);

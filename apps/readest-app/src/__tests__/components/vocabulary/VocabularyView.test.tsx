@@ -252,7 +252,7 @@ describe('VocabularyView', { timeout: 20_000 }, () => {
       'false',
     );
     const [filename, content] = saveFile.mock.calls[0] as unknown as [string, string];
-    expect(filename).toBe('readest-vocabulary.csv');
+    expect(filename).toBe('bookcubby-vocabulary.csv');
     expect(content).toContain('ball');
     expect(content).not.toContain('sandworm');
   });
@@ -629,7 +629,9 @@ describe('VocabularyView Anki link', () => {
     expect(screen.getByRole('menuitem', { name: /Import Anki Deck/ })).toBeTruthy();
     fireEvent.click(screen.getByRole('menuitem', { name: /Export to Anki/ }));
     await waitFor(() => expect(saveFile).toHaveBeenCalled());
-    expect((saveFile.mock.calls[0] as unknown as [string])[0]).toBe('readest-vocabulary-anki.txt');
+    expect((saveFile.mock.calls[0] as unknown as [string])[0]).toBe(
+      'bookcubby-vocabulary-anki.txt',
+    );
   });
 
   it('gates the Anki file export behind premium', () => {

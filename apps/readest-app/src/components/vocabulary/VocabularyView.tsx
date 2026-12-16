@@ -82,7 +82,8 @@ const VocabularyView: React.FC<VocabularyViewProps> = ({ onOpenBook }) => {
   const exportAs = async (format: 'csv' | 'anki') => {
     if (format === 'anki' && !anki.guardFileExport()) return;
     const content = format === 'csv' ? toCsv(shown) : toAnkiText(shown);
-    const filename = format === 'csv' ? 'readest-vocabulary.csv' : 'readest-vocabulary-anki.txt';
+    const filename =
+      format === 'csv' ? 'bookcubby-vocabulary.csv' : 'bookcubby-vocabulary-anki.txt';
     const saved = await appService?.saveFile(filename, content, {
       mimeType: format === 'csv' ? 'text/csv' : 'text/plain',
     });

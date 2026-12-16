@@ -747,7 +747,11 @@ const IntegrationsPanel: React.FC = () => {
             <NavigationRow
               icon={RiCloudLine}
               title={_('Sync setup')}
-              status={_('Google Drive, your own devices, or your own server')}
+              status={
+                googleAvailable
+                  ? _('Google Drive, your own devices, or your own server')
+                  : _('Your own devices or your own server')
+              }
               onClick={() => setSubPage('sync-setup')}
             />
           </BoxedList>

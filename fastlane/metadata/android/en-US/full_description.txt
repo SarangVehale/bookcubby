@@ -1,13 +1,12 @@
-Read your own books on all your devices, synced through a server you control.
+Read your own books, and keep your place on all your devices.
 
 - Opens EPUB, PDF, MOBI, AZW3, FB2, CBZ and plain text
-- Syncs books, reading position, highlights and notes through your WebDAV server
-- Add a book on one device and download it on another
-- Works offline and catches up when your server is reachable again
-- No account and no subscription
+- Highlights, notes, bookmarks, reading themes and read-aloud
+- Syncs directly between your own devices, or through your own WebDAV server
+- Free Library: free books from Project Gutenberg and from authors who give them away
+- Backups that you keep
+- No account, no subscription and no ads
 
-You need your own WebDAV server. Set it up in the app under
-Settings > Integrations > WebDAV.
+Syncing is optional. Between your own devices, one shares its library and the others join with a setup code, on the same Wi-Fi network or over Tailscale. Without Tailscale, Wi-Fi sync is not encrypted.
 
-This is free software under the GNU AGPL v3, based on the Readest project.
-It is an independent build and is not affiliated with or endorsed by Readest.
+This is free software under the GNU AGPL v3, based on the Readest project. It is an independent build and is not affiliated with or endorsed by Readest.
