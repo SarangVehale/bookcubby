@@ -272,7 +272,7 @@
     "tsx": "4.21.0",
     "typescript": "^7.0.2",
     "vinext": "^0.0.21",
-    "vite": "^7.3.7",
+    "vite": "^7.3.8",
     "vite-tsconfig-paths": "^5.1.4",
     "vitest": "^4.1.12",
     "wrangler": "^4.85.0"
