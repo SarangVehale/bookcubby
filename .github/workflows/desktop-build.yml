@@ -250,6 +250,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          version=${GITHUB_REF_NAME#bookcubby-}
+          for f in pkg/*; do mv "$f" "pkg/$(basename "$f" | sed "s/_[0-9][0-9.]*_/_${version}_/")"; done
           gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS.txt
           (cd pkg && sha256sum -- *) >> SHA256SUMS.txt
           gh release upload "$GITHUB_REF_NAME" pkg/* SHA256SUMS.txt --clobber --repo "$GITHUB_REPOSITORY"

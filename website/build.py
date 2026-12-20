@@ -8,7 +8,7 @@ import shutil
 ROOT = pathlib.Path(__file__).parent
 OUT = ROOT / "_site"
 REPO = "https://github.com/SarangVehale/bookcubby"
-VERSION = "0.12.21-rc2"
+VERSION = "0.12.21-rc3"
 TAG = f"bookcubby-{VERSION}"
 RELEASE = f"{REPO}/releases/tag/{TAG}"
 ASSET = f"{REPO}/releases/download/{TAG}"
@@ -19,6 +19,8 @@ VARS = {
     "apk": f"{ASSET}/BookCubby_{VERSION}_android.apk",
     "appimage": f"{ASSET}/BookCubby_{VERSION}_amd64.AppImage",
     "deb": f"{ASSET}/BookCubby_{VERSION}_amd64.deb",
+    "exe": f"{ASSET}/BookCubby_{VERSION}_x64-setup.exe",
+    "dmg": f"{ASSET}/BookCubby_{VERSION}_universal.dmg",
     "sums": f"{ASSET}/SHA256SUMS.txt",
 }
 
@@ -28,6 +30,7 @@ DOCS = [
     ("Start here", [("walkthrough.html", "A first tour"),
                     ("getting-started.html", "Install on Android"),
                     ("install-linux.html", "Install on Linux"),
+                    ("install-windows-macos.html", "Install on Windows and macOS"),
                     ("build.html", "Build from source")]),
     ("Using BookCubby", [("library.html", "Adding books"),
                          ("reading.html", "Reading and appearance"),

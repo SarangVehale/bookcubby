@@ -10,7 +10,7 @@
 </ol>
 <p>A test build needs no secrets. To sign your own releases, follow <a href="{repo}/blob/bookcubby/selfhosted/store/DEPLOY.md">releasing</a>.</p>
 <h2>Desktop</h2>
-<p>Run <strong>Desktop build (Linux, Windows, macOS)</strong>. The packages are unsigned, so Windows and macOS warn on first start. Neither has been run.</p>
+<p>Run <strong>Desktop build (Linux, Windows, macOS)</strong>. The packages are unsigned, so Windows and macOS warn on first start. The build also starts each one and opens a book.</p>
 <h2>With the GitHub command line</h2>
 <pre><code>gh workflow run selfhosted-build.yml -f profile=store
 gh workflow run desktop-build.yml</code></pre>

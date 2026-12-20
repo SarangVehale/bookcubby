@@ -1,7 +1,24 @@
 <!-- title: Release notes · BookCubby docs -->
 <!-- description: What is in each BookCubby release. -->
 <h1>Release notes</h1>
-<h2>0.12.21-rc2 (beta)</h2>
+<h2>0.12.21-rc3 (beta)</h2>
+<p>21 December 2026. The third release candidate. <a href="{release}">Downloads</a></p>
+<ul>
+  <li>Windows and macOS packages are now published, unsigned. Every desktop package is installed and opened with a book as part of the build.</li>
+  <li>Scripts inside books no longer run, and the "Allow JavaScript" setting is gone.</li>
+  <li>The sharing server turns an address away for a minute after 10 wrong passwords.</li>
+  <li>On Android the setup code is copied as sensitive content.</li>
+  <li>Connecting with a setup code shows the server's address and asks you to confirm.</li>
+  <li>On devices with an old WebView, only a preinstalled or Google-signed replacement is used.</li>
+  <li>The Linux app starts on desktops without a session bus. macOS permission prompts say BookCubby.</li>
+  <li>Everything listed under 0.12.21-rc2.</li>
+</ul>
+<h3>Known limits</h3>
+<ul>
+  <li>Not tested on a real foldable or tablet, and not installed on a 32-bit phone.</li>
+  <li>The desktop apps are tested only as far as opening a book. iOS runs in the simulator only.</li>
+</ul>
+<h2>0.12.21-rc2</h2>
 <p>20 December 2026. The second release candidate. <a href="{release}">Downloads</a></p>
 <ul>
   <li>Adding several free books at once could leave one of them out of the library. All are now kept.</li>
