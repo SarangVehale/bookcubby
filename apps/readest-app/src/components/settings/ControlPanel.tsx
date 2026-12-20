@@ -857,15 +857,17 @@ const ControlPanel: React.FC<SettingsPanelPanelProp> = ({ bookKey, onRegisterRes
         </BoxedList>
       )}
 
-      <BoxedList title={_('Security')} data-setting-id='settings.control.allowJavascript'>
-        <SettingsSwitchRow
-          label={_('Allow JavaScript')}
-          description={_('Enable only if you trust the file.')}
-          checked={allowScript}
-          disabled={bookData?.book?.format !== 'EPUB'}
-          onChange={() => setAllowScript(!allowScript)}
-        />
-      </BoxedList>
+      {!isStandaloneBuild() && (
+        <BoxedList title={_('Security')} data-setting-id='settings.control.allowJavascript'>
+          <SettingsSwitchRow
+            label={_('Allow JavaScript')}
+            description={_('Enable only if you trust the file.')}
+            checked={allowScript}
+            disabled={bookData?.book?.format !== 'EPUB'}
+            onChange={() => setAllowScript(!allowScript)}
+          />
+        </BoxedList>
+      )}
 
       {!isStandaloneBuild() && (
         <BoxedList title={_('Privacy')} data-setting-id='settings.control.telemetry'>

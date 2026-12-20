@@ -6,6 +6,11 @@
 /** Not a Readest-operated build: no Readest Cloud account, no upstream telemetry. */
 export const isStandaloneBuild = () => !!process.env['NEXT_PUBLIC_STANDALONE'];
 
+// A script in a book can reach the app and everything the app can do, so BookCubby
+// builds never run one, whatever a stored or synced setting says.
+export const allowsBookScripts = (settings?: { allowScript?: boolean }) =>
+  !!settings?.allowScript && !isStandaloneBuild();
+
 /** Store build without All Files Access: books come in through the system file picker. */
 export const isScopedStorageBuild = () => !!process.env['NEXT_PUBLIC_SCOPED_STORAGE'];
 

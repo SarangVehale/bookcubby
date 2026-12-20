@@ -1,4 +1,5 @@
 import DOMPurify from 'dompurify';
+import { allowsBookScripts } from '@/utils/forkBuild';
 import type { Transformer } from './types';
 // import { diff } from '@/utils/diff';
 
@@ -67,7 +68,7 @@ export const sanitizerTransformer: Transformer = {
   name: 'sanitizer',
 
   transform: async (ctx) => {
-    const allowScript = ctx.viewSettings.allowScript;
+    const allowScript = allowsBookScripts(ctx.viewSettings);
     if (allowScript) return ctx.content;
 
     // Protect BiDi control characters that XMLSerializer encodes as numeric

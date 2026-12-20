@@ -94,32 +94,39 @@ time for store, sideload and F-Droid builds.
   online dictionaries, text to speech voices, OPDS catalogs and Google Drive where
   a client ID is set. See `selfhosted/store/PRIVACY.md`.
 
+## Changes on 21 December 2026
+
+- The sharing server turns an address away for a minute after 10 wrong passwords
+  in a row (unit-tested and tried against a running server). This replaces the
+  "no lockout" finding.
+- BookCubby builds no longer run scripts inside books, and the setting is gone.
+- On Android the setup code is copied as sensitive content.
+- Connecting with a setup code shows the server's address and asks first, and
+  old-WebView handling is stricter.
+
 ## Open
 
 1. **Plain HTTP on Wi-Fi.** Without Tailscale, the hosting connection is not
    encrypted. The password and books can be read by someone on the same network.
    The screen says so and the Wi-Fi option is off by default. A hosting phone on
    Tailscale does not have this problem.
-2. **No lockout on wrong passwords.** At 104 random bits, guessing is not
-   practical. A lockout would still stop log noise and slow a determined attacker
-   who obtains part of a code.
-3. **A paired phone does not find its peer again after the peer's Wi-Fi address
+2. **A paired phone does not find its peer again after the peer's Wi-Fi address
    changes.** This is a reliability problem, not a security one. Using the pairing
    code again fixes it.
-4. **Sharing from an app that gives no read access.** The import fails and the
+3. **Sharing from an app that gives no read access.** The import fails and the
    app says so. The message names the file by the last part of its address, which
    for some apps is a number and not the file name. Nothing unsafe happens.
-5. **Release signing.** The application ID is now `io.github.sarangvehale.bookcubby` and
+4. **Release signing.** The application ID is now `io.github.sarangvehale.bookcubby` and
    builds are signed with a release key kept outside the repository and in the
    repository's secrets. Whoever holds that key controls updates, and losing it means
    users have to reinstall. Keep an offline copy. Builds before this change used the
    placeholder ID `org.example.bookcubby` and a throwaway key; they cannot be updated
    in place.
-6. **Self-signed certificates.** New OPDS catalogs used to be added with certificate
+5. **Self-signed certificates.** New OPDS catalogs used to be added with certificate
    checks switched off. They now check certificates unless the person turns the
    option on. Servers saved before this change keep their old setting so that a
    working setup is not cut off; the same "on unless turned off" rule still applies
    to KOSync, BookOrbit and Audiobookshelf servers saved without the option.
-7. **iOS** was only compile-checked and launched in a simulator.
-8. **Rust licences** are now checked in CI (see above). This audit has no local
+6. **iOS** was only compile-checked and launched in a simulator.
+7. **Rust licences** are now checked in CI (see above). This audit has no local
    listing of them. Vulnerabilities in Rust crates are covered by osv-scanner.

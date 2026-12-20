@@ -94,6 +94,10 @@ impl<R: Runtime> NativeBridge<R> {
         Ok(())
     }
 
+    pub fn copy_secret(&self, _payload: CopySecretRequest) -> crate::Result<()> {
+        Err(crate::Error::UnsupportedPlatformError)
+    }
+
     pub fn set_multicast_lock(&self, _payload: MulticastLockRequest) -> crate::Result<()> {
         Err(crate::Error::UnsupportedPlatformError)
     }

@@ -71,6 +71,14 @@ pub(crate) async fn set_library_host_service<R: Runtime>(
 }
 
 #[command]
+pub(crate) async fn copy_secret<R: Runtime>(
+    app: AppHandle<R>,
+    payload: CopySecretRequest,
+) -> Result<()> {
+    app.native_bridge().copy_secret(payload)
+}
+
+#[command]
 pub(crate) async fn set_multicast_lock<R: Runtime>(
     app: AppHandle<R>,
     payload: MulticastLockRequest,

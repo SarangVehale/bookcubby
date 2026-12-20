@@ -75,6 +75,11 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.*
 
 @InvokeArg
+class CopySecretArgs {
+    lateinit var text: String
+}
+
+@InvokeArg
 class BackupFolderArgs {
     var treeUri: String? = null
     var action: String? = null
@@ -707,6 +712,24 @@ class NativeBridgePlugin(private val activity: Activity): Plugin(activity) {
             invoke.resolve()
         } catch (e: Exception) {
             invoke.reject(e.message ?: "library host service failed")
+        }
+    }
+
+    /** Copy a password, asking Android to keep it out of previews and suggestions. */
+    @Command
+    fun copy_secret(invoke: Invoke) {
+        val args = invoke.parseArgs(CopySecretArgs::class.java)
+        try {
+            val clip = android.content.ClipData.newPlainText("", args.text)
+            clip.description.extras = android.os.PersistableBundle().apply {
+                putBoolean("android.content.extra.IS_SENSITIVE", true)
+            }
+            val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE)
+                as android.content.ClipboardManager
+            clipboard.setPrimaryClip(clip)
+            invoke.resolve()
+        } catch (e: Exception) {
+            invoke.reject(e.message ?: "copy failed")
         }
     }
 

@@ -1068,3 +1068,8 @@ pub struct AnkiUpdateTagsResponse {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
 }
+
+#[derive(Debug, Deserialize, Serialize)]
+pub struct CopySecretRequest {
+    pub text: String,
+}

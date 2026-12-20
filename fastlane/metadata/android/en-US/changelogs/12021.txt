@@ -3,3 +3,6 @@
 - Asks for notifications before sharing with your other devices
 - Updated a component with a known weakness
 - Adding several free books at once no longer loses one
+- Safer setup links and old-WebView handling
+- Scripts inside books no longer run
+- Sharing slows down password guessing

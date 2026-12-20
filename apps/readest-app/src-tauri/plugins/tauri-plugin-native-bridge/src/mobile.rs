@@ -114,6 +114,20 @@ impl<R: Runtime> NativeBridge<R> {
 impl<R: Runtime> NativeBridge<R> {
     /// The MulticastLock is an Android concept; iOS delivers multicast
     /// without one (entitlements permitting), so this is a no-op there.
+    pub fn copy_secret(&self, payload: CopySecretRequest) -> crate::Result<()> {
+        #[cfg(target_os = "android")]
+        {
+            self.0
+                .run_mobile_plugin("copy_secret", payload)
+                .map_err(Into::into)
+        }
+        #[cfg(not(target_os = "android"))]
+        {
+            let _ = payload;
+            Err(crate::Error::UnsupportedPlatformError)
+        }
+    }
+
     pub fn set_multicast_lock(&self, payload: MulticastLockRequest) -> crate::Result<()> {
         #[cfg(target_os = "android")]
         {

@@ -143,3 +143,111 @@ jobs:
           path: out/
           if-no-files-found: error
           retention-days: 14
+
+  # Install each package as a user would, open it with a book and take a picture.
+  smoke:
+    needs: desktop
+    if: ${{ !cancelled() && !github.event.repository.private }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-22.04, name: linux, package: deb}
+          - {os: ubuntu-24.04, name: linux, package: deb}
+          - {os: ubuntu-24.04, name: linux, package: appimage}
+          - {os: windows-latest, name: windows, package: nsis}
+          - {os: macos-latest, name: macos, package: dmg}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: desktop-${{ matrix.name }}
+          path: pkg
+      - name: open the app on Linux
+        if: matrix.name == 'linux'
+        env:
+          PACKAGE: ${{ matrix.package }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xdotool imagemagick libfuse2 || sudo apt-get install -y xvfb xdotool imagemagick libfuse2t64
+          if [ "$PACKAGE" = deb ]; then
+            sudo apt-get install -y ./pkg/*.deb
+            app=/usr/bin/bookcubby
+          else
+            chmod +x pkg/*.AppImage
+            app=$(ls "$PWD"/pkg/*.AppImage)
+            export APPIMAGE_EXTRACT_AND_RUN=1
+          fi
+          cp apps/readest-app/src/__tests__/fixtures/data/sample-alice.epub "$HOME/alice.epub"
+          export DISPLAY=:97
+          Xvfb :97 -screen 0 1280x800x24 >/dev/null 2>&1 &
+          sleep 2
+          "$app" "$HOME/alice.epub" > app.log 2>&1 &
+          pid=$!
+          sleep 60
+          import -window root shot.png
+          tail -30 app.log
+          kill -0 $pid || { echo "::error::the app exited"; exit 1; }
+          xdotool search --onlyvisible --name . >/dev/null || { echo "::error::no window"; exit 1; }
+      - name: open the app on Windows
+        if: matrix.name == 'windows'
+        shell: pwsh
+        run: |
+          Start-Process (Get-Item pkg/*-setup.exe).FullName -ArgumentList '/S' -Wait
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\BookCubby", "$env:ProgramFiles\BookCubby" -Filter bookcubby.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $exe) { throw 'bookcubby.exe was not installed' }
+          Copy-Item apps/readest-app/src/__tests__/fixtures/data/sample-alice.epub "$env:USERPROFILE\alice.epub"
+          $app = Start-Process $exe.FullName -ArgumentList "`"$env:USERPROFILE\alice.epub`"" -PassThru
+          Start-Sleep 60
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $img = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($img).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $img.Save("$PWD\shot.png")
+          if ($app.HasExited) { throw "the app exited with $($app.ExitCode)" }
+      - name: open the app on macOS
+        if: matrix.name == 'macos'
+        run: |
+          hdiutil attach pkg/*.dmg -mountpoint /tmp/dmg -nobrowse
+          cp -R /tmp/dmg/*.app /Applications/
+          open -a /Applications/BookCubby.app apps/readest-app/src/__tests__/fixtures/data/sample-alice.epub
+          sleep 60
+          screencapture -x shot.png
+          pgrep -x bookcubby || pgrep -if BookCubby.app || { echo "::error::the app is not running"; exit 1; }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: smoke-${{ matrix.os }}-${{ matrix.package }}
+          path: |
+            shot.png
+            app.log
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # Add the packages to the draft release the Android store build made.
+  attach:
+    needs: [desktop, smoke]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: desktop-*
+          path: pkg
+          merge-multiple: true
+      - name: attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS.txt
+          (cd pkg && sha256sum -- *) >> SHA256SUMS.txt
+          gh release upload "$GITHUB_REF_NAME" pkg/* SHA256SUMS.txt --clobber --repo "$GITHUB_REPOSITORY"

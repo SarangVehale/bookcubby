@@ -99,9 +99,15 @@ const DeviceSyncForm: React.FC = () => {
   const confirmed = async (message: string) => !!(await appService?.ask(message));
 
   /** Switching servers replaces the connection, so say what that means first. */
-  const mayReplaceServer = async () => {
+  // `target` is the address inside a setup code, which nobody can read by eye.
+  const mayReplaceServer = async (target?: string) => {
     const webdav = settings.webdav;
-    if (!webdav?.enabled || !webdav.serverUrl) return true;
+    const destination = target
+      ? _('Connect to {{server}}? Your library, notes and reading places will be copied there.', {
+          server: target,
+        })
+      : '';
+    if (!webdav?.enabled || !webdav.serverUrl) return !target || confirmed(destination);
     const question = isOwnServer(webdav.serverUrl)
       ? _(
           'This device will join the other device’s library and keep serving. Devices that joined this one before may need to join again.',
@@ -117,7 +123,7 @@ const DeviceSyncForm: React.FC = () => {
             { count: left },
           )}`
         : '';
-    return confirmed(question + warning);
+    return confirmed((destination ? `${destination}\n\n` : '') + question + warning);
   };
 
   // The library's own sync waits for the library to change, or for sync to be
@@ -188,7 +194,7 @@ const DeviceSyncForm: React.FC = () => {
       toast('error', _('That is not a complete setup code. Copy all of it and try again.'));
       return;
     }
-    if (!(await mayReplaceServer())) return;
+    if (!(await mayReplaceServer(pairing.urls.join(', ')))) return;
     await run(async () => {
       // A device that is serving keeps serving: it syncs with the other one on the side.
       const result = await joinDevice(envConfig, pairing, {
@@ -303,7 +309,10 @@ const DeviceSyncForm: React.FC = () => {
   const copyCode = async () => {
     if (!pairingCode) return;
     try {
-      await navigator.clipboard.writeText(pairingCode);
+      // Android can be told this is a secret; elsewhere it is an ordinary copy.
+      await invoke('plugin:native-bridge|copy_secret', { payload: { text: pairingCode } }).catch(
+        () => navigator.clipboard.writeText(pairingCode),
+      );
       toast('info', _('Code copied. Treat it like a password.'));
     } catch {
       toast('error', _('Could not copy. Select the code and copy it yourself.'));

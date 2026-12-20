@@ -73,7 +73,10 @@ export const diagnoseSync = (input: {
     items.push({
       id: 'no-devices',
       level: 'info',
-      text: 'No other devices are paired yet. Show this device’s code on one and enter it on another.',
+      // A device that joined with this one's code is not listed here.
+      text: hostStatus?.running
+        ? 'No other devices are listed here. Devices that joined with this device’s code can still sync with it.'
+        : 'No other devices are paired yet. Show this device’s code on one and enter it on another.',
     });
   }
 

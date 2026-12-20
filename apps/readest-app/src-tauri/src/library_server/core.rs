@@ -33,7 +33,7 @@ use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 use tokio::sync::{watch, Mutex as AsyncMutex, Semaphore};
@@ -46,6 +46,31 @@ const MAX_CONNECTIONS: usize = 64;
 const HEADER_TIMEOUT: Duration = Duration::from_secs(20);
 // A sleeping or vanished peer must not hold an upload open for ever.
 const BODY_IDLE_TIMEOUT: Duration = Duration::from_secs(60);
+// After this many wrong passwords in a row an address is turned away for a while.
+const MAX_WRONG_PASSWORDS: u32 = 10;
+const LOCKOUT: Duration = Duration::from_secs(60);
+
+/// Wrong passwords per peer address: how many in a row, and when the last was.
+#[derive(Default)]
+struct Guesses(HashMap<IpAddr, (u32, Instant)>);
+
+impl Guesses {
+    fn locked(&self, peer: IpAddr, now: Instant) -> bool {
+        self.0.get(&peer).is_some_and(|(count, last)| {
+            *count >= MAX_WRONG_PASSWORDS && now.duration_since(*last) < LOCKOUT
+        })
+    }
+
+    fn wrong(&mut self, peer: IpAddr, now: Instant) {
+        self.0.retain(|_, (_, last)| now.duration_since(*last) < LOCKOUT);
+        let entry = self.0.entry(peer).or_insert((0, now));
+        *entry = (entry.0.saturating_add(1), now);
+    }
+
+    fn right(&mut self, peer: IpAddr) {
+        self.0.remove(&peer);
+    }
+}
 
 pub struct Config {
     /// The served folder. Created if missing.
@@ -66,6 +91,7 @@ struct Shared {
     /// Held while a finished upload is checked against `If-Match` and moved into
     /// place, so two writers of one file cannot both pass the check.
     commit: AsyncMutex<()>,
+    guesses: Mutex<Guesses>,
 }
 
 /// A running server. Dropping it stops it.
@@ -184,6 +210,7 @@ pub async fn start(config: Config, port: u16) -> io::Result<Handle> {
             .unwrap_or(0),
         next_upload: AtomicU64::new(0),
         commit: AsyncMutex::new(()),
+        guesses: Mutex::new(Guesses::default()),
     });
     let (stop, stopped) = watch::channel(false);
     let slots = Arc::new(Semaphore::new(MAX_CONNECTIONS));
@@ -220,7 +247,7 @@ pub async fn start(config: Config, port: u16) -> io::Result<Handle> {
                 let _slot = slot;
                 let service = service_fn(move |request| {
                     let shared = shared.clone();
-                    async move { Ok::<_, Infallible>(handle(&shared, request).await) }
+                    async move { Ok::<_, Infallible>(handle(&shared, peer.ip(), request).await) }
                 });
                 let connection = http1::Builder::new()
                     .timer(TokioTimer::new())
@@ -356,7 +383,11 @@ fn resolve(root: &Path, segments: &[String]) -> Option<PathBuf> {
     Some(path)
 }
 
-async fn handle(shared: &Shared, request: Request<Incoming>) -> Response<ServerBody> {
+async fn handle(
+    shared: &Shared,
+    peer: IpAddr,
+    request: Request<Incoming>,
+) -> Response<ServerBody> {
     let host_ok = request
         .headers()
         .get(HOST)
@@ -367,8 +398,20 @@ async fn handle(shared: &Shared, request: Request<Incoming>) -> Response<ServerB
     }
     // No `WWW-Authenticate`: it would only make a browser prompt for, and then
     // remember, the password.
-    if !authorized(&request, &shared.config.password) {
-        return status(StatusCode::UNAUTHORIZED);
+    {
+        let mut guesses = shared.guesses.lock().unwrap_or_else(|e| e.into_inner());
+        let now = Instant::now();
+        // Checked first, so that a right guess made while locked out tells nothing.
+        if guesses.locked(peer, now) {
+            return status(StatusCode::TOO_MANY_REQUESTS);
+        }
+        if !authorized(&request, &shared.config.password) {
+            if request.headers().contains_key(AUTHORIZATION) {
+                guesses.wrong(peer, now);
+            }
+            return status(StatusCode::UNAUTHORIZED);
+        }
+        guesses.right(peer);
     }
     let Some(segments) = path_segments(request.uri().path()) else {
         return status(StatusCode::BAD_REQUEST);
@@ -767,6 +810,25 @@ mod tests {
         assert_eq!(network_of(ip("fd7a:115c:a1e0::1")), Network::Vpn);
         assert_eq!(network_of(ip("fd00::1")), Network::Public);
         assert_eq!(network_of(ip("100.128.0.1")), Network::Public);
+    }
+
+    #[test]
+    fn locks_out_an_address_that_keeps_guessing() {
+        let (mut guesses, start) = (Guesses::default(), Instant::now());
+        let (bad, other) = (ip("192.168.1.9"), ip("192.168.1.10"));
+        for _ in 1..MAX_WRONG_PASSWORDS {
+            guesses.wrong(bad, start);
+        }
+        assert!(!guesses.locked(bad, start));
+        guesses.wrong(bad, start);
+        assert!(guesses.locked(bad, start));
+        assert!(!guesses.locked(other, start));
+        assert!(!guesses.locked(bad, start + LOCKOUT));
+        // An old run of mistakes is forgotten, and so is one ended by success.
+        guesses.wrong(bad, start + LOCKOUT);
+        assert!(!guesses.locked(bad, start + LOCKOUT));
+        guesses.right(bad);
+        assert!(guesses.0.is_empty());
     }
 
     #[test]

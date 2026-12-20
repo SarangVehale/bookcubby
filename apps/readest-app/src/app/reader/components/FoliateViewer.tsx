@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import { allowsBookScripts } from '@/utils/forkBuild';
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
 import {
@@ -505,7 +506,7 @@ const FoliateViewer: React.FC<{
               viewSettings.vertical,
               bookData?.isFixedLayout,
             );
-          if (detail.type === 'image/svg+xml' && !viewSettings?.allowScript) {
+          if (detail.type === 'image/svg+xml' && !allowsBookScripts(viewSettings ?? undefined)) {
             return sanitizeSvg(data);
           }
           const isHtml = detail.type === 'application/xhtml+xml' || detail.type === 'text/html';
@@ -623,7 +624,7 @@ const FoliateViewer: React.FC<{
         skipToNextSectionLabel: _('End of this section. Continue to the next.'),
       });
 
-      if (viewSettings.allowScript) {
+      if (allowsBookScripts(viewSettings)) {
         // Book scripts may add media, or a background image, with a path
         // relative to the section long after foliate's load-time URL rewrite.
         const section = bookDoc.sections?.[detail.index];
@@ -631,7 +632,7 @@ const FoliateViewer: React.FC<{
       }
 
       // Inline scripts in tauri platforms are not executed by default
-      if (viewSettings.allowScript && isTauriAppPlatform()) {
+      if (allowsBookScripts(viewSettings) && isTauriAppPlatform()) {
         evalInlineScripts(detail.doc);
       }
 
@@ -1000,7 +1001,7 @@ const FoliateViewer: React.FC<{
           allow?: boolean;
         }>;
         if (detail.isScript) {
-          detail.allow = viewSettings.allowScript ?? false;
+          detail.allow = allowsBookScripts(viewSettings);
         }
         if (isFontType(detail.type) && detail.href?.startsWith('fonts/')) {
           const fontFileName = detail.href.split('/').pop()?.toLowerCase();

@@ -82,7 +82,17 @@ describe('joining a device', () => {
 
     await waitFor(() => expect(joinDevice).toHaveBeenCalled());
     expect(runFileLibrarySyncPass).not.toHaveBeenCalled();
-    expect(ask).not.toHaveBeenCalled();
+  });
+
+  // A code can arrive in a link from anyone.
+  test('names the address and connects only if the reader agrees', async () => {
+    ask.mockResolvedValueOnce(false);
+
+    join();
+
+    await waitFor(() => expect(ask).toHaveBeenCalledTimes(1));
+    expect(ask.mock.calls[0]![0]).toContain('Connect to {{server}}?');
+    expect(joinDevice).not.toHaveBeenCalled();
   });
 });
 

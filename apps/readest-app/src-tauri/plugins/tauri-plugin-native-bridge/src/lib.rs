@@ -119,6 +119,7 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
             commands::uncover_webview_region,
             commands::set_selection_suppressed,
             commands::set_multicast_lock,
+            commands::copy_secret,
             commands::set_library_host_service,
             commands::backup_folder,
             commands::read_share_clip_html,
