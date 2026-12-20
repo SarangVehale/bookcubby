@@ -535,6 +535,17 @@ pub fn run() {
     // starts, which may rewrite the bus address.
     #[cfg(all(feature = "cef", target_os = "linux"))]
     let has_session_bus = zbus::blocking::Connection::session().is_ok();
+    // A bus found at its usual place, with no address in the environment, is
+    // lost when CEF disables the address: name it first.
+    #[cfg(all(feature = "cef", target_os = "linux"))]
+    if has_session_bus && std::env::var_os("DBUS_SESSION_BUS_ADDRESS").is_none() {
+        if let Some(dir) = std::env::var_os("XDG_RUNTIME_DIR") {
+            let socket = std::path::Path::new(&dir).join("bus");
+            if let (true, Some(socket)) = (socket.exists(), socket.to_str()) {
+                std::env::set_var("DBUS_SESSION_BUS_ADDRESS", format!("unix:path={socket}"));
+            }
+        }
+    }
     #[cfg(all(desktop, not(all(feature = "cef", target_os = "linux"))))]
     let has_session_bus = true;
 
