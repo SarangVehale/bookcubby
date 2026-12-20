@@ -154,6 +154,41 @@ describe('adding a classic', () => {
     expect(deleteFile).toHaveBeenCalledTimes(CLASSICS_MIRRORS.length);
   });
 
+  // Found on an emulator: of three quick taps, one book never reached the shelf.
+  it('keeps every book when several are added at once', async () => {
+    const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+    const moby = CLASSICS.find((c) => c.id === 2701)!;
+    const alice = CLASSICS.find((c) => c.title.startsWith('Alice'))!;
+    // [download, import] times that make one add finish inside another.
+    const times = new Map([
+      [moby.id, [0, 30]],
+      [pride.id, [0, 5]],
+      [alice.id, [10, 40]],
+    ]);
+    const idOf = (text: string) => [...times.keys()].find((id) => text.includes(`/${id}/`))!;
+    const fetched = new Map<string, number>();
+    downloadFile.mockImplementation(async (args: { url: string; dst: string }) => {
+      fetched.set(args.dst, idOf(args.url));
+      await wait(times.get(idOf(args.url))![0]!);
+    });
+    importBook.mockImplementation(async (dst: string, books: unknown[]) => {
+      const id = fetched.get(dst)!;
+      await wait(times.get(id)![1]!);
+      const added = { hash: String(id), title: String(id) };
+      books.push(added);
+      return added;
+    });
+    setLibrary.mockImplementation((books: unknown[]) => {
+      library = books as typeof library;
+    });
+
+    await Promise.all([moby, pride, alice].map((c) => addClassic(appService, c)));
+
+    expect(library.map((b) => b.title).sort()).toEqual(
+      [moby.id, pride.id, alice.id].map(String).sort(),
+    );
+  });
+
   it('does not download a book that is already there', async () => {
     library = [{ title: 'Dracula' }];
     expect(await addClassic(appService, dracula)).toEqual({ status: 'exists' });
