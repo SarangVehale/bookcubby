@@ -530,6 +530,14 @@ pub fn run() {
     #[cfg(all(feature = "cef", target_os = "linux"))]
     linux_single_instance::forward_to_running_instance(SINGLE_INSTANCE_DBUS_ID);
 
+    // The single-instance plugin panics where there is no D-Bus session (a bare
+    // X server, some containers), so it is left out there. Asked before CEF
+    // starts, which may rewrite the bus address.
+    #[cfg(all(feature = "cef", target_os = "linux"))]
+    let has_session_bus = zbus::blocking::Connection::session().is_ok();
+    #[cfg(all(desktop, not(all(feature = "cef", target_os = "linux"))))]
+    let has_session_bus = true;
+
     let builder = tauri::Builder::<AppRuntime>::new();
 
     #[cfg(all(feature = "cef", target_os = "linux"))]
@@ -662,22 +670,26 @@ pub fn run() {
     let builder = builder.on_window_event(|window, event| background::on_window_event(window, event));
 
     #[cfg(desktop)]
-    let builder = builder.plugin(
-        tauri_plugin_single_instance::Builder::new()
-            .callback(move |app, argv, cwd| {
-                if let Some(window) = app.get_webview_window("main") {
-                    let _ = window.set_focus();
-                }
-                let files = get_files_from_argv(argv.clone());
-                if !files.is_empty() {
-                    allow_file_in_scopes(app, files.clone());
-                }
-                app.emit("single-instance", SingleInstancePayload { args: argv, cwd })
-                    .unwrap();
-            })
-            .dbus_id(SINGLE_INSTANCE_DBUS_ID.to_owned())
-            .build(),
-    );
+    let builder = if has_session_bus {
+        builder.plugin(
+            tauri_plugin_single_instance::Builder::new()
+                .callback(move |app, argv, cwd| {
+                    if let Some(window) = app.get_webview_window("main") {
+                        let _ = window.set_focus();
+                    }
+                    let files = get_files_from_argv(argv.clone());
+                    if !files.is_empty() {
+                        allow_file_in_scopes(app, files.clone());
+                    }
+                    app.emit("single-instance", SingleInstancePayload { args: argv, cwd })
+                        .unwrap();
+                })
+                .dbus_id(SINGLE_INSTANCE_DBUS_ID.to_owned())
+                .build(),
+        )
+    } else {
+        builder
+    };
 
     let builder = builder.plugin(tauri_plugin_deep_link::init());
 

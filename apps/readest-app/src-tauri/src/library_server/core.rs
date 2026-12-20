@@ -62,7 +62,8 @@ impl Guesses {
     }
 
     fn wrong(&mut self, peer: IpAddr, now: Instant) {
-        self.0.retain(|_, (_, last)| now.duration_since(*last) < LOCKOUT);
+        self.0
+            .retain(|_, (_, last)| now.duration_since(*last) < LOCKOUT);
         let entry = self.0.entry(peer).or_insert((0, now));
         *entry = (entry.0.saturating_add(1), now);
     }
@@ -383,11 +384,7 @@ fn resolve(root: &Path, segments: &[String]) -> Option<PathBuf> {
     Some(path)
 }
 
-async fn handle(
-    shared: &Shared,
-    peer: IpAddr,
-    request: Request<Incoming>,
-) -> Response<ServerBody> {
+async fn handle(shared: &Shared, peer: IpAddr, request: Request<Incoming>) -> Response<ServerBody> {
     let host_ok = request
         .headers()
         .get(HOST)
@@ -581,9 +578,7 @@ async fn put(
         Ok(()) => {
             let _commit = shared.commit.lock().await;
             if let Some(wanted) = &if_match {
-                let current = std::fs::metadata(path)
-                    .ok()
-                    .map(|m| etag(shared, path, &m));
+                let current = std::fs::metadata(path).ok().map(|m| etag(shared, path, &m));
                 if !if_match_allows(wanted, current.as_deref()) {
                     let _ = tokio::fs::remove_file(&upload).await;
                     return status(StatusCode::PRECONDITION_FAILED);

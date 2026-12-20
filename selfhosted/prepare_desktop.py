@@ -8,6 +8,7 @@ ship in this app. Fails loudly if upstream moved something it replaces.
 
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -26,6 +27,17 @@ def replace_exactly(text: str, old: str, new: str, count: int) -> str:
     if found != count:
         sys.exit(f"expected {count} of {old!r} in {LIB}, found {found}")
     return text.replace(old, new)
+
+
+def rename_plist(path: Path) -> None:
+    """Upstream's name in the text people are shown, such as permission prompts."""
+    text = path.read_text()
+    renamed = re.sub(
+        r"<string>[^<]*</string>",
+        lambda m: re.sub(r"\bReadest\b", NAME, m[0]),
+        text,
+    )
+    path.write_text(renamed)
 
 
 def main() -> None:
@@ -51,6 +63,8 @@ def main() -> None:
     # Do not package upstream's File Explorer thumbnail DLL; the app hides
     # that setting in standalone builds.
     WINDOWS_CONF.unlink()
+
+    rename_plist(Path("src-tauri/Info.plist"))
 
     lib = LIB.read_text()
     # Otherwise this app and upstream's would count as one running instance.

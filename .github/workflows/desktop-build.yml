@@ -152,9 +152,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {os: ubuntu-22.04, name: linux, package: deb}
-          - {os: ubuntu-24.04, name: linux, package: deb}
-          - {os: ubuntu-24.04, name: linux, package: appimage}
+          # "bus" is a desktop's D-Bus session; without one is checked too.
+          - {os: ubuntu-22.04, name: linux, package: deb, bus: dbus-run-session}
+          - {os: ubuntu-24.04, name: linux, package: deb, bus: ''}
+          - {os: ubuntu-24.04, name: linux, package: appimage, bus: dbus-run-session}
           - {os: windows-latest, name: windows, package: nsis}
           - {os: macos-latest, name: macos, package: dmg}
     runs-on: ${{ matrix.os }}
@@ -174,9 +175,10 @@ jobs:
         if: matrix.name == 'linux'
         env:
           PACKAGE: ${{ matrix.package }}
+          BUS: ${{ matrix.bus }}
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb xdotool imagemagick libfuse2 || sudo apt-get install -y xvfb xdotool imagemagick libfuse2t64
+          sudo apt-get install -y xvfb xdotool imagemagick dbus libfuse2 || sudo apt-get install -y xvfb xdotool imagemagick dbus libfuse2t64
           if [ "$PACKAGE" = deb ]; then
             sudo apt-get install -y ./pkg/*.deb
             app=/usr/bin/bookcubby
@@ -189,7 +191,7 @@ jobs:
           export DISPLAY=:97
           Xvfb :97 -screen 0 1280x800x24 >/dev/null 2>&1 &
           sleep 2
-          "$app" "$HOME/alice.epub" > app.log 2>&1 &
+          ${BUS:+$BUS --} "$app" "$HOME/alice.epub" > app.log 2>&1 &
           pid=$!
           sleep 60
           import -window root shot.png

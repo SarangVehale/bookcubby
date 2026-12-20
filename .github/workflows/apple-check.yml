@@ -72,6 +72,7 @@ jobs:
           # restore the tracked ones it rewrites.
           pnpm tauri ios init
           git checkout .
+          python3 ../../selfhosted/prepare_ios.py
           # Upstream does not publish the app's hand-written Info.plist. This
           # stand-in is enough to compile; it is not fit for a release.
           python3 - <<'PY'
