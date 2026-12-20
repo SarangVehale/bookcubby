@@ -45,7 +45,7 @@ overrides:
   'minimatch@11': '>=11.0.8 <12'
   'minimatch@10': '>=11.0.8 <12'
   jws: '>=4.0.1'
-  vite: '>=7.3.7 <8'
+  vite: '>=7.3.8 <8'
   '@vitest/browser@4': '>=4.1.12 <5'
   '@vitest/mocker@4': '>=4.1.12 <5'
   esbuild: '>=0.28.1 <0.29'
