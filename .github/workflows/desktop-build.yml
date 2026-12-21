@@ -224,7 +224,8 @@ jobs:
           # Mark it as a browser download would, and keep what the user sees.
           xattr -w com.apple.quarantine "0083;$(printf %x "$(date +%s)");Safari;" /Applications/BookCubby.app
           spctl -a -vv /Applications/BookCubby.app || true
-          open /Applications/BookCubby.app || true
+          # "open" waits while the warning is on screen, so do not wait for it.
+          open /Applications/BookCubby.app >/dev/null 2>&1 &
           sleep 20
           screencapture -x gatekeeper.png
           killall CoreServicesUIAgent bookcubby 2>/dev/null || true
