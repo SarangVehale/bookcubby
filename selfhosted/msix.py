@@ -29,7 +29,7 @@ def store_version(version: str, ref: str) -> str:
     A final release is 99 in the third place, so it updates its candidates.
     Anything that is not a release tag is 0 there, below all of them.
     """
-    major, minor, patch = (int(p) for p in version.split("."))
+    major, minor, patch = (int(p) for p in version.split("-")[0].split("."))
     tag = re.fullmatch(r"bookcubby-[\d.]+(?:-rc(\d+))?", ref)
     build = int(tag[1] or 99) if tag else 0
     return f"{major * 100 + minor}.{patch}.{build}.0"
@@ -87,6 +87,10 @@ def manifest(conf: dict, env: dict) -> str:
         <uap3:Extension Category="windows.appExecutionAlias" Executable="{exe}" EntryPoint="Windows.FullTrustApplication">
           <uap3:AppExecutionAlias><desktop:ExecutionAlias Alias="{exe}"/></uap3:AppExecutionAlias>
         </uap3:Extension>
+        <!-- Off until the person turns it on under Settings, Apps, Startup. -->
+        <desktop:Extension Category="windows.startupTask" Executable="{exe}" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="Startup" Enabled="false" DisplayName={quoteattr(display_name)}/>
+        </desktop:Extension>
       </Extensions>
     </Application>
   </Applications>

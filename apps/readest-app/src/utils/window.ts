@@ -142,7 +142,12 @@ export const tauriHandleOnCloseWindow = async (callback: () => void) => {
       await emitTo('main', 'close-reader-window', { label: currentWindow.label });
       setTimeout(() => currentWindow.destroy(), 300);
     } else if (currentWindow.label === 'main') {
-      await currentWindow.destroy();
+      // A computer set to keep sharing only puts its window away.
+      if (await invoke<boolean>('hides_on_close').catch(() => false)) {
+        await currentWindow.hide();
+      } else {
+        await currentWindow.destroy();
+      }
     }
   });
 };

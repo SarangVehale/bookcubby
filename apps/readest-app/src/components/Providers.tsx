@@ -32,6 +32,7 @@ import {
 import { isStandaloneBuild } from '@/utils/forkBuild';
 import { isTauriAppPlatform } from '@/services/environment';
 import { restoreHosting } from '@/services/sync/host/libraryHost';
+import { invoke } from '@tauri-apps/api/core';
 import { getLibraryViewSettings } from '@/helpers/settings';
 import { SETTINGS_FILENAME } from '@/services/constants';
 import type { AppService } from '@/types/system';
@@ -195,6 +196,14 @@ const Providers = ({ children }: { children: React.ReactNode }) => {
           restoreHosting(settings, {
             saveSettings: (next) => appService.saveSettings(next),
           }).catch((error) => console.warn('library host: could not restart', error));
+          // Started at sign-in: stay out of the way.
+          invoke<{ atLogin: boolean }>('launch_info')
+            .then(async (info) => {
+              if (!info?.atLogin) return;
+              const { getCurrentWindow } = await import('@tauri-apps/api/window');
+              await getCurrentWindow().minimize();
+            })
+            .catch(() => {});
         }
         // Consent is final now, so PostHog may start.
         initPostHog();

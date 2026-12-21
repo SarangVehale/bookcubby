@@ -687,6 +687,8 @@ export interface SystemSettings {
   readestCloud?: ReadestCloudSettings;
   webdav: WebDAVSettings;
   libraryHost?: LibraryHostSettings;
+  /** A computer that shares keeps doing so with its window closed and after a restart. */
+  keepSharing?: boolean;
   /** Which library this device belongs to; see services/sync/host/libraryIdentity.ts. */
   libraryId?: string;
   libraryPeers?: LibraryPeer[];

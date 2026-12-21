@@ -441,10 +441,7 @@ fn updater_disabled() -> bool {
     {
         // A Microsoft Store install is updated by the Store and its folder is
         // read only. It runs the same program as the installer does.
-        let from_store = cfg!(windows)
-            && std::env::current_exe()
-                .is_ok_and(|path| path.to_string_lossy().contains("\\WindowsApps\\"));
-        compute_updater_disabled(env_disable || from_store, false, false, false)
+        compute_updater_disabled(env_disable || background::from_store(), false, false, false)
     }
 }
 
@@ -637,6 +634,8 @@ pub fn run() {
             web_browser::open_web_browser,
             browser_fetch::fetch_web_browser_resource,
             background::set_background_hosting,
+            background::hides_on_close,
+            background::launch_info,
             library_server::library_server_new_password,
             library_server::library_server_start,
             library_server::library_server_stop,
@@ -682,15 +681,23 @@ pub fn run() {
         .register_asynchronous_uri_scheme_protocol(range_file::SCHEME, range_file::handle);
 
     // Closing the window keeps a sharing computer running (see background.rs).
-    #[cfg(target_os = "windows")]
+    #[cfg(any(target_os = "windows", target_os = "linux"))]
     let builder = builder.on_window_event(|window, event| background::on_window_event(window, event));
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_autostart::init(
+        tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+        Some(vec!["--minimized"]),
+    ));
 
     #[cfg(desktop)]
     let builder = if has_session_bus {
         builder.plugin(
             tauri_plugin_single_instance::Builder::new()
                 .callback(move |app, argv, cwd| {
+                    // It may be hidden while sharing, or minimized since sign-in.
                     if let Some(window) = app.get_webview_window("main") {
+                        let _ = window.show();
+                        let _ = window.unminimize();
                         let _ = window.set_focus();
                     }
                     let files = get_files_from_argv(argv.clone());

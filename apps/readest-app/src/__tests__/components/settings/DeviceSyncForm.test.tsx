@@ -11,13 +11,14 @@ const { runFileLibrarySyncPass } = vi.hoisted(() => ({
 const ask = vi.fn<(message: string) => Promise<boolean>>(async () => true);
 let webdav: { enabled: boolean; serverUrl: string } | undefined;
 let android = false;
+let addresses: { ip: string; kind: 'lan' | 'vpn' }[] = [];
 const invoke = vi.fn();
 const startHosting = vi.fn();
 
 vi.mock('@/context/EnvContext', () => ({
   useEnv: () => ({
     envConfig: {},
-    appService: { ask, isIOSApp: !android, isAndroidApp: android },
+    appService: { ask, isIOSApp: !android, isAndroidApp: android, isMobileApp: android },
   }),
 }));
 vi.mock('@tauri-apps/api/core', async (importOriginal) => ({
@@ -42,8 +43,8 @@ vi.mock('@/services/sync/file/runLibrarySync', () => ({ runFileLibrarySyncPass }
 vi.mock('@/services/sync/host/libraryHost', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/sync/host/libraryHost')>()),
   joinDevice: () => joinDevice(),
-  getHostStatus: async () => ({ running: false }),
-  startHosting: () => startHosting(),
+  getHostStatus: async () => ({ running: false, port: null, addresses }),
+  startHosting: (...args: unknown[]) => startHosting(...args),
   reachableUrls: () => [],
 }));
 
@@ -59,6 +60,7 @@ afterEach(() => {
   vi.clearAllMocks();
   webdav = undefined;
   android = false;
+  addresses = [];
 });
 
 describe('joining a device', () => {
@@ -125,5 +127,36 @@ describe('sharing on Android', () => {
 
     await waitFor(() => expect(screen.getByRole('button', { name: 'Stop hosting' })).toBeTruthy());
     expect(screen.queryByText(/Notifications are off/)).toBeNull();
+  });
+});
+
+describe('sharing with one press', () => {
+  const press = () => {
+    android = true;
+    startHosting.mockResolvedValue({ running: true, addresses });
+    invoke.mockResolvedValue({ postNotification: 'granted' });
+    render(<DeviceSyncForm />);
+    fireEvent.click(screen.getByRole('button', { name: 'Start hosting' }));
+  };
+
+  test('asks before sharing over plain Wi-Fi, and stops at a no', async () => {
+    addresses = [{ ip: '10.0.0.2', kind: 'lan' }];
+    ask.mockResolvedValueOnce(false);
+
+    press();
+
+    await waitFor(() => expect(ask).toHaveBeenCalled());
+    expect(ask.mock.calls[0]![0]).toContain('not encrypted');
+    expect(startHosting).not.toHaveBeenCalled();
+  });
+
+  test('starts straight away when Tailscale can carry it', async () => {
+    addresses = [{ ip: '100.64.0.1', kind: 'vpn' }];
+
+    press();
+
+    await waitFor(() => expect(startHosting).toHaveBeenCalledTimes(1));
+    expect(ask).not.toHaveBeenCalled();
+    expect(startHosting.mock.calls[0]![1]).toEqual({ allowLan: false });
   });
 });

@@ -360,6 +360,7 @@ describe('hosting', () => {
   });
 
   test('keeps the server alive in the background while hosting, and stops that when hosting stops', async () => {
+    settings['keepSharing'] = true;
     invoke.mockImplementation(async (command: string) =>
       command === 'library_server_new_password' ? 'generated' : status,
     );

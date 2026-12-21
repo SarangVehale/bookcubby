@@ -57,6 +57,8 @@ fn main() {
             "open_web_browser",
             "fetch_web_browser_resource",
             "set_background_hosting",
+            "hides_on_close",
+            "launch_info",
             "library_server_new_password",
             "library_server_start",
             "library_server_stop",

@@ -5,7 +5,7 @@ import { MdClose, MdHistory, MdManageSearch } from 'react-icons/md';
 import { PiPlus } from 'react-icons/pi';
 import { PiSelectionAll, PiSelectionAllFill } from 'react-icons/pi';
 import { PiDotsThreeCircle } from 'react-icons/pi';
-import { MdOutlineMenu } from 'react-icons/md';
+import { MdDevices, MdOutlineMenu } from 'react-icons/md';
 import { IoMdCloseCircle } from 'react-icons/io';
 
 import { useEnv } from '@/context/EnvContext';
@@ -27,6 +27,9 @@ import {
   removeLibrarySearchHistory,
 } from '../utils/searchHistory';
 import SettingsMenu from './SettingsMenu';
+import { useSettingsStore } from '@/store/settingsStore';
+import { requestShare } from '@/services/sync/host/shareRequest';
+import { isStandaloneBuild } from '@/utils/forkBuild';
 import ImportMenu from './ImportMenu';
 import LibrarySearchOptionsMenu from './LibrarySearchOptionsMenu';
 import ViewMenu from './ViewMenu';
@@ -83,6 +86,15 @@ const LibraryHeader: React.FC<LibraryHeaderProps> = ({
 
   const headerRef = useRef<HTMLDivElement>(null);
   const { isTrafficLightVisible } = useTrafficLight(headerRef);
+  const shareWithDevices = () => {
+    const settingsStore = useSettingsStore.getState();
+    requestShare();
+    settingsStore.setRequestedPanel('Integrations');
+    settingsStore.setRequestedSubPage('devices');
+    settingsStore.setSettingsDialogBookKey('');
+    settingsStore.setSettingsDialogOpen(true);
+  };
+
   const iconSize18 = useResponsiveSize(18);
   const { safeAreaInsets: insets, isIPhoneDuo } = useThemeStore();
 
@@ -416,6 +428,17 @@ const LibraryHeader: React.FC<LibraryHeaderProps> = ({
           </div>
         ) : (
           <div className='flex h-full items-center gap-x-2 sm:gap-x-4'>
+            {isStandaloneBuild() && appService?.isDesktopApp && (
+              <button
+                type='button'
+                className='exclude-title-bar-mousedown btn btn-ghost h-8 min-h-8 w-8 p-0'
+                aria-label={_('Share with my devices')}
+                title={_('Share with my devices')}
+                onClick={shareWithDevices}
+              >
+                <MdDevices role='none' size={iconSize18} />
+              </button>
+            )}
             <Dropdown
               label={_('View Menu')}
               className='exclude-title-bar-mousedown dropdown-bottom dropdown-end'

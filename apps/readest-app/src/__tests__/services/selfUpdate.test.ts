@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { check, ask, relaunch, state } = vi.hoisted(() => ({
+const { check, ask, relaunch, state, system } = vi.hoisted(() => ({
+  system: { os: 'linux', minimized: false },
   check: vi.fn(),
   ask: vi.fn(),
   relaunch: vi.fn(),
@@ -8,6 +9,12 @@ const { check, ask, relaunch, state } = vi.hoisted(() => ({
 }));
 
 vi.mock('@tauri-apps/plugin-updater', () => ({ check }));
+vi.mock('@tauri-apps/plugin-os', () => ({ type: () => system.os }));
+vi.mock('@tauri-apps/api/window', () => ({
+  getAllWindows: async () => [
+    { isVisible: async () => true, isMinimized: async () => system.minimized },
+  ],
+}));
 vi.mock('@tauri-apps/plugin-dialog', () => ({ ask }));
 vi.mock('@tauri-apps/plugin-process', () => ({ relaunch }));
 vi.mock('@/store/settingsStore', () => ({ useSettingsStore: { getState: () => state } }));
@@ -21,6 +28,8 @@ describe('checkSelfUpdate', () => {
     vi.resetModules();
     vi.resetAllMocks();
     state.settings = {};
+    system.os = 'linux';
+    system.minimized = false;
   });
 
   it('installs nothing without a yes', async () => {
@@ -50,6 +59,23 @@ describe('checkSelfUpdate', () => {
     expect(update.downloadAndInstall).toHaveBeenCalledOnce();
     expect(ask).not.toHaveBeenCalled();
     expect(relaunch).not.toHaveBeenCalled();
+  });
+
+  // Installing on Windows closes the app.
+  it('asks on Windows while a window is in front, and not otherwise', async () => {
+    state.settings = { autoInstallUpdates: true };
+    system.os = 'windows';
+    const update = newVersion();
+    check.mockResolvedValue(update);
+    ask.mockResolvedValue(false);
+    await (await load())(_, false);
+    expect(ask).toHaveBeenCalledOnce();
+    expect(update.downloadAndInstall).not.toHaveBeenCalled();
+
+    system.minimized = true;
+    await (await load())(_, false);
+    expect(ask).toHaveBeenCalledOnce();
+    expect(update.downloadAndInstall).toHaveBeenCalledOnce();
   });
 
   it('reports a failure only when the person asked', async () => {

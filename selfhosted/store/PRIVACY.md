@@ -1,6 +1,6 @@
 # Privacy policy
 
-Last updated 13 December 2026. Published by SarangVehale on GitHub; questions go to
+Last updated 21 December 2026. Published by SarangVehale on GitHub; questions go to
 <https://github.com/SarangVehale/bookcubby/issues>.
 
 The app has no account system, and this build starts no usage analytics and is
@@ -57,6 +57,13 @@ devices. Use the app's own backups to keep a copy.
 **Automatic backups.** If you turn them on, a backup zip (books, notes, progress,
 settings without account credentials) is written to a folder you choose on this
 device, once a day, and the oldest are removed. Nothing leaves the device.
+
+**Checking for updates.** The Windows installer, macOS and Linux AppImage
+versions ask GitHub whether a newer release exists, about once a day, and
+download it from there if you agree or have switched on automatic installing.
+GitHub sees what any download shows it, such as your network address. You can
+turn the check off under Settings, Behavior, Update. Store installs are updated
+by the store instead.
 
 **Support link.** The menu's "Buy me a coffee" item opens the maintainer's Buy Me a
 Coffee page in your browser, under that service's own policy. The app sends

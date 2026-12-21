@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { invoke, type PermissionState } from '@tauri-apps/api/core';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 import { useEnv } from '@/context/EnvContext';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -24,12 +24,15 @@ import {
   isOwnServer,
   isPeerUrl,
   joinDevice,
+  keepServing,
   peerPairing,
   reachableUrls,
   startHosting,
   stopHosting,
   type HostStatus,
 } from '@/services/sync/host/libraryHost';
+import { takeShareRequest } from '@/services/sync/host/shareRequest';
+import { saveSysSettings } from '@/helpers/settings';
 import { BoxedList, SettingsSwitchRow } from '../primitives';
 import type { LibraryPeer } from '@/types/settings';
 import { diagnoseSync, HEALTH_CHECKLIST, type HealthLevel } from '@/services/sync/host/health';
@@ -157,13 +160,48 @@ const DeviceSyncForm: React.FC = () => {
     }
   };
 
+  /** One press: over Tailscale straight away, over plain Wi-Fi after asking once. */
   const handleStart = async () => {
     // Restarting this device's own server replaces nothing.
     const own = isOwnServer(settings.webdav?.serverUrl);
     if (!own && !(await mayReplaceServer())) return;
+    const addresses = (await getHostStatus().catch(() => null))?.addresses ?? [];
+    let lan = allowLan;
+    if (!lan && !addresses.some((a) => a.kind === 'vpn') && addresses.length > 0) {
+      lan = await confirmed(
+        _(
+          'Share over this Wi-Fi? The connection is not encrypted: someone watching the network could read the password and your books. Say yes only on a network you trust, such as your home.',
+        ),
+      );
+      if (!lan) return;
+      setAllowLan(true);
+    }
     await askForNotice();
-    await start({ allowLan });
+    await start({ allowLan: lan });
   };
+
+  // The library's Share button lands here and should need no second press.
+  const shareRequested = useRef(false);
+  useEffect(() => {
+    shareRequested.current ||= takeShareRequest();
+    if (!shareRequested.current || !canHost || !status || !settings.version) return;
+    shareRequested.current = false;
+    if (!status.running) void handleStart();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status]);
+
+  const toggleKeepSharing = async () => {
+    await saveSysSettings(envConfig, 'keepSharing', !settings.keepSharing);
+    await keepServing(!!status?.running);
+  };
+
+  const [fromStore, setFromStore] = useState(false);
+  useEffect(() => {
+    if (!canHost || appService?.isMobileApp) return;
+    invoke<{ fromStore: boolean }>('launch_info')
+      .then((info) => setFromStore(!!info?.fromStore))
+      .catch(() => {});
+  }, [canHost, appService?.isMobileApp]);
 
   const handleStop = async () => {
     const message = _(
@@ -188,8 +226,20 @@ const DeviceSyncForm: React.FC = () => {
     if (await confirmed(message)) await start({ allowLan, newPassword: true });
   };
 
-  const handleJoin = async () => {
-    const pairing = decodePairingCode(code);
+  const handlePasteAndConnect = async () => {
+    let pasted = '';
+    try {
+      const { readText } = await import('@tauri-apps/plugin-clipboard-manager');
+      pasted = (await readText()) ?? '';
+    } catch (error) {
+      console.warn('could not read the clipboard', error);
+    }
+    setCode(pasted.trim());
+    await handleJoin(pasted.trim());
+  };
+
+  const handleJoin = async (text: string = code) => {
+    const pairing = decodePairingCode(text);
     if (!pairing) {
       toast('error', _('That is not a complete setup code. Copy all of it and try again.'));
       return;
@@ -352,6 +402,26 @@ const DeviceSyncForm: React.FC = () => {
               'Not needed with Tailscale. On Wi-Fi alone the connection is not encrypted: someone watching the network could read the password and your books. Use only on a network you trust.',
             )}
           </p>
+          {!appService?.isMobileApp && (
+            <BoxedList innerClassName='pe-4'>
+              <SettingsSwitchRow
+                label={_('Keep sharing after I close the window and restart')}
+                description={
+                  fromStore
+                    ? _(
+                        'To start it with Windows, also turn {{app}} on under Settings, Apps, Startup.',
+                        {
+                          app,
+                        },
+                      )
+                    : ''
+                }
+                checked={!!settings.keepSharing}
+                disabled={busy}
+                onChange={() => void toggleKeepSharing()}
+              />
+            </BoxedList>
+          )}
           {status?.running ? (
             <div className='space-y-3'>
               {noNotice && (
@@ -620,10 +690,20 @@ const DeviceSyncForm: React.FC = () => {
           type='button'
           className={clsx(buttonClass, 'btn-primary')}
           disabled={busy || !code.trim()}
-          onClick={handleJoin}
+          onClick={() => handleJoin()}
         >
           {_('Connect')}
         </button>
+        {isTauriAppPlatform() && !code.trim() && (
+          <button
+            type='button'
+            className={buttonClass}
+            disabled={busy}
+            onClick={handlePasteAndConnect}
+          >
+            {_('Paste and connect')}
+          </button>
+        )}
         {settings.webdav?.enabled && !isOwnServer(settings.webdav.serverUrl) && (
           <p role='status' className='text-base-content/70 text-[0.85em]'>
             {_('Connected to {{server}}', { server: settings.webdav.serverUrl })}

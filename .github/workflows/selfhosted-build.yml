@@ -269,6 +269,7 @@ jobs:
           # themed-icon layer and the in-app logo.
           cp -r ../../selfhosted/store/overlay/. .
           python3 -I ../../selfhosted/prepare_store_android.py
+          python3 -I ../../selfhosted/set_version.py "$GITHUB_REF_NAME"
           python3 -I ../../selfhosted/prepare_webview_notice.py
 
           if [ -z "$ANDROID_KEY_BASE64" ]; then

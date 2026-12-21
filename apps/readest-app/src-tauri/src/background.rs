@@ -2,8 +2,9 @@
 //! library with the person's other devices keeps doing so. On Windows the close
 //! button hides the window and a tray icon (Open, Quit) stays. macOS already
 //! keeps the app running when its window is closed. On Linux the runtime does not
-//! offer a tray, so closing the window quits as before. On Android the process
-//! stays after its window is closed while the device is sharing.
+//! offer a tray: the window is hidden, and opening the app again brings it back.
+//! On Android the process stays after its window is closed while the device is
+//! sharing.
 
 #[cfg(target_os = "windows")]
 mod imp {
@@ -62,6 +63,10 @@ mod imp {
         Ok(())
     }
 
+    pub fn keeps_running() -> bool {
+        KEEP_RUNNING.load(Ordering::SeqCst)
+    }
+
     pub fn set<R: Runtime>(app: &AppHandle<R>, enabled: bool) -> Result<(), String> {
         KEEP_RUNNING.store(enabled, Ordering::SeqCst);
         if enabled {
@@ -89,6 +94,62 @@ mod imp {
 #[cfg(target_os = "windows")]
 pub use imp::on_window_event;
 
+#[cfg(target_os = "linux")]
+static LINUX_KEEP_RUNNING: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+#[cfg(target_os = "linux")]
+pub fn on_window_event<R: tauri::Runtime>(window: &tauri::Window<R>, event: &tauri::WindowEvent) {
+    use std::sync::atomic::Ordering;
+    if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+        if LINUX_KEEP_RUNNING.load(Ordering::SeqCst) && window.label() == "main" {
+            api.prevent_close();
+            let _ = window.hide();
+        }
+    }
+}
+
+/// Whether closing the main window only hides it. The page asks before it
+/// destroys a window, which would get past the handlers above.
+#[tauri::command]
+pub fn hides_on_close() -> bool {
+    #[cfg(target_os = "windows")]
+    {
+        imp::keeps_running()
+    }
+    #[cfg(target_os = "linux")]
+    {
+        LINUX_KEEP_RUNNING.load(std::sync::atomic::Ordering::SeqCst)
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "linux")))]
+    {
+        false
+    }
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LaunchInfo {
+    /// Started by the system at sign-in, so it should stay out of the way.
+    at_login: bool,
+    /// A Microsoft Store install, which the app cannot add to start-up itself.
+    from_store: bool,
+}
+
+#[tauri::command]
+pub fn launch_info() -> LaunchInfo {
+    LaunchInfo {
+        at_login: std::env::args().any(|arg| arg == "--minimized"),
+        from_store: from_store(),
+    }
+}
+
+pub fn from_store() -> bool {
+    cfg!(windows)
+        && std::env::current_exe()
+            .is_ok_and(|path| path.to_string_lossy().contains("\\WindowsApps\\"))
+}
+
 #[cfg(target_os = "android")]
 static ANDROID_SHARING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
@@ -110,8 +171,8 @@ pub fn on_run_event(event: &tauri::RunEvent) {
     }
 }
 
-/// Switch on or off keeping the app running with its window closed. Windows and
-/// Android act on it; elsewhere it does nothing.
+/// Switch on or off keeping the app running with its window closed. Windows,
+/// Linux and Android act on it; macOS does so anyway.
 #[tauri::command]
 pub fn set_background_hosting<R: tauri::Runtime>(
     app: tauri::AppHandle<R>,
@@ -127,7 +188,23 @@ pub fn set_background_hosting<R: tauri::Runtime>(
         ANDROID_SHARING.store(enabled, std::sync::atomic::Ordering::SeqCst);
         Ok(())
     }
-    #[cfg(not(any(target_os = "windows", target_os = "android")))]
+    #[cfg(target_os = "linux")]
+    {
+        // Without a session bus a second launch cannot reach this one, and a
+        // hidden window would be lost.
+        #[cfg(feature = "cef")]
+        let reachable = zbus::blocking::Connection::session().is_ok();
+        #[cfg(not(feature = "cef"))]
+        let reachable = true;
+        LINUX_KEEP_RUNNING.store(enabled && reachable, std::sync::atomic::Ordering::SeqCst);
+        if !enabled {
+            if let Some(window) = tauri::Manager::get_webview_window(&app, "main") {
+                let _ = window.show();
+            }
+        }
+        Ok(())
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "android")))]
     {
         let _ = (app, enabled);
         Ok(())

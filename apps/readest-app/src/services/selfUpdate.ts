@@ -36,7 +36,10 @@ export const checkSelfUpdate = async (_: TranslationFunc, manual: boolean): Prom
     if (!update) return false;
     const auto = !!useSettingsStore.getState().settings.autoInstallUpdates;
     const version = update.version;
-    if (!auto || manual) {
+    // Installing on Windows closes the app. Without a question, only do that
+    // while nobody has a window in front of them.
+    const quiet = auto && !manual && !((await isWindows()) && (await isInUse()));
+    if (!quiet) {
       const question = _('{{app}} {{version}} is available. Install it now?', { app, version });
       if (!(await ask(question))) return true;
     }
@@ -44,7 +47,7 @@ export const checkSelfUpdate = async (_: TranslationFunc, manual: boolean): Prom
     // On Windows the installer closes the app and starts it again itself.
     await update.downloadAndInstall();
     installed = version;
-    if (auto && !manual) {
+    if (quiet) {
       toast(
         _('{{app}} {{version}} is installed. It starts the next time you open the app.', {
           app,
@@ -62,6 +65,16 @@ export const checkSelfUpdate = async (_: TranslationFunc, manual: boolean): Prom
   } finally {
     busy = false;
   }
+};
+
+const isWindows = async () => (await import('@tauri-apps/plugin-os')).type() === 'windows';
+
+const isInUse = async () => {
+  const { getAllWindows } = await import('@tauri-apps/api/window');
+  for (const window of await getAllWindows()) {
+    if ((await window.isVisible()) && !(await window.isMinimized())) return true;
+  }
+  return false;
 };
 
 const offerRestart = async (_: TranslationFunc, version: string) => {

@@ -35,15 +35,19 @@ export interface HostStatus {
 export const getHostStatus = () => invoke<HostStatus>('library_server_status');
 
 /**
- * On Android, keep the process alive while serving, so the other devices can
- * still sync when the app is not in front. Other platforms ignore this.
+ * While serving, keep the app alive for the other devices: always on Android,
+ * and on a computer when the person has switched `keepSharing` on.
  */
-const keepServing = async (enabled: boolean): Promise<void> => {
+export const keepServing = async (
+  enabled: boolean,
+  keep: boolean | undefined = useSettingsStore.getState().settings.keepSharing,
+): Promise<void> => {
+  const stay = enabled && !!keep;
   // Two independent helpers, so one failing does not stop the other.
   const attempts: [string, Record<string, unknown>][] = [
     ['plugin:native-bridge|set_library_host_service', { payload: { enabled } }],
-    // On Windows, a tray icon keeps the app running when its window is closed.
-    ['set_background_hosting', { enabled }],
+    // On a computer, closing the window then only hides it. Android decides by itself.
+    ['set_background_hosting', { enabled: isAndroidDevice() ? enabled : stay }],
   ];
   for (const [command, args] of attempts) {
     try {
@@ -51,6 +55,21 @@ const keepServing = async (enabled: boolean): Promise<void> => {
     } catch (error) {
       console.warn('library host: background helper failed', command, error);
     }
+  }
+  await startAtLogin(stay);
+};
+
+const isAndroidDevice = () => /android/i.test(navigator.userAgent);
+
+/** Start the app at sign-in, or stop doing so. Does nothing where it cannot. */
+const startAtLogin = async (enabled: boolean): Promise<void> => {
+  if (/android|iphone|ipad/i.test(navigator.userAgent)) return;
+  try {
+    const autostart = await import('@tauri-apps/plugin-autostart');
+    await (enabled ? autostart.enable() : autostart.disable());
+  } catch (error) {
+    // Switching off something that was never on is an error to the system.
+    if (enabled) console.warn('library host: could not start at sign-in', error);
   }
 };
 
@@ -269,11 +288,11 @@ export const restoreHosting = async (
   }
   // Another window of this app may already be serving.
   if ((await getHostStatus()).running) {
-    void keepServing(true);
+    void keepServing(true, settings.keepSharing);
     return;
   }
   await startServer(host);
-  void keepServing(true);
+  void keepServing(true, settings.keepSharing);
 };
 
 export type JoinResult =

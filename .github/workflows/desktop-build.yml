@@ -122,9 +122,7 @@ jobs:
           UPDATES_TAG: ${{ inputs.updates_tag }}
           VERSION: ${{ inputs.version }}
         run: |
-          if [ -n "$VERSION" ]; then
-            jq --arg v "$VERSION" '.version = $v' package.json > package.tmp && mv package.tmp package.json
-          fi
+          python3 -I ../../selfhosted/set_version.py "${VERSION:-$GITHUB_REF_NAME}"
           python3 ../../selfhosted/prepare_desktop.py
           pnpm tauri icon ../../selfhosted/store/icon.png
 
@@ -182,6 +180,15 @@ jobs:
           ls -la out
           [ -n "$(ls out)" ] || { echo "::error::no package produced"; exit 1; }
 
+      # There is no Rust toolchain to hand everywhere; this is how the lock file
+      # gets back after a dependency changes.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.name == 'linux'
+        with:
+          name: cargo-lock
+          path: Cargo.lock
+          if-no-files-found: error
+          retention-days: 3
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: desktop-${{ matrix.name }}
@@ -364,7 +371,7 @@ jobs:
         run: |
           version=${GITHUB_REF_NAME#bookcubby-}
           for f in pkg/*; do
-            name=$(basename "$f" | sed "s/_[0-9][0-9.]*_/_${version}_/; s/^BookCubby\.app\.tar\.gz/BookCubby_${version}_universal.app.tar.gz/")
+            name=$(basename "$f" | sed "s/_[0-9][^_]*_/_${version}_/; s/^BookCubby\.app\.tar\.gz/BookCubby_${version}_universal.app.tar.gz/")
             [ "pkg/$name" = "$f" ] || mv "$f" "pkg/$name"
           done
           # The Android build of the same tag makes the release; it may be slower.
