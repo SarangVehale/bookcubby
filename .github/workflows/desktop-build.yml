@@ -128,6 +128,27 @@ jobs:
           NODE_OPTIONS: '--max-old-space-size=8192'
         run: pnpm tauri build ${{ matrix.args }}
 
+      # For the Microsoft Store, which signs it. Kept apart from the downloads.
+      - name: pack the Store package
+        if: matrix.name == 'windows'
+        working-directory: apps/readest-app
+        env:
+          MSIX_IDENTITY_NAME: ${{ vars.MSIX_IDENTITY_NAME }}
+          MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
+          MSIX_PUBLISHER_NAME: ${{ vars.MSIX_PUBLISHER_NAME }}
+        run: |
+          python3 ../../selfhosted/msix.py ../../target/x86_64-pc-windows-msvc/release/bookcubby.exe msix-layout
+          makeappx=$(ls -d "/c/Program Files (x86)/Windows Kits/10/bin/"10.*/x64/makeappx.exe | tail -1)
+          mkdir -p ../../msix
+          MSYS_NO_PATHCONV=1 "$makeappx" pack /d msix-layout /p ../../msix/BookCubby_x64.msix /o
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.name == 'windows'
+        with:
+          name: store-msix
+          path: msix/
+          if-no-files-found: error
+          retention-days: 14
+
       - name: collect packages
         run: |
           mkdir -p out
@@ -158,6 +179,7 @@ jobs:
           - {os: ubuntu-24.04, name: linux, package: appimage, bus: dbus-run-session}
           - {os: windows-latest, name: windows, package: nsis}
           - {os: macos-latest, name: macos, package: dmg}
+          - {os: windows-latest, name: windows, package: msix}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     defaults:
@@ -171,6 +193,11 @@ jobs:
         with:
           name: desktop-${{ matrix.name }}
           path: pkg
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: matrix.package == 'msix'
+        with:
+          name: store-msix
+          path: msix
       - name: open the app on Linux
         if: matrix.name == 'linux'
         env:
@@ -199,7 +226,7 @@ jobs:
           kill -0 $pid || { echo "::error::the app exited"; exit 1; }
           xdotool search --onlyvisible --name . >/dev/null || { echo "::error::no window"; exit 1; }
       - name: open the app on Windows
-        if: matrix.name == 'windows'
+        if: matrix.package == 'nsis'
         shell: pwsh
         run: |
           Start-Process (Get-Item pkg/*-setup.exe).FullName -ArgumentList '/S' -Wait
@@ -214,6 +241,27 @@ jobs:
           [System.Drawing.Graphics]::FromImage($img).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
           $img.Save("$PWD\shot.png")
           if ($app.HasExited) { throw "the app exited with $($app.ExitCode)" }
+      # Unsigned, so registered from its unpacked files in developer mode. The
+      # package and its manifest are the ones the Store would sign.
+      - name: open the Store package on Windows
+        if: matrix.package == 'msix'
+        shell: pwsh
+        run: |
+          reg add HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock /t REG_DWORD /f /v AllowDevelopmentWithoutDevLicense /d 1
+          $makeappx = Get-Item 'C:\Program Files (x86)\Windows Kits\10\bin\10.*\x64\makeappx.exe' | Select-Object -Last 1
+          & $makeappx.FullName unpack /p (Get-Item msix\*.msix).FullName /d layout /o
+          Add-AppxPackage -Register "$PWD\layout\AppxManifest.xml"
+          Copy-Item apps/readest-app/src/__tests__/fixtures/data/sample-alice.epub "$env:USERPROFILE\alice.epub"
+          Start-Process "$env:LOCALAPPDATA\Microsoft\WindowsApps\bookcubby.exe" -ArgumentList "`"$env:USERPROFILE\alice.epub`""
+          Start-Sleep 60
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $img = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($img).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $img.Save("$PWD\shot.png")
+          $app = Get-Process bookcubby -ErrorAction SilentlyContinue
+          if (-not $app) { throw 'the packaged app is not running' }
+          $app.Path
       - name: open the app on macOS
         if: matrix.name == 'macos'
         run: |
