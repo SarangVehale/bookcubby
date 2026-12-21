@@ -563,6 +563,8 @@ export interface SystemSettings {
   alwaysOnTop: boolean;
   openBookInNewWindow: boolean;
   autoCheckUpdates: boolean;
+  /** This fork's desktop builds: install a new version without asking. */
+  autoInstallUpdates?: boolean;
   updateChannel: 'stable' | 'nightly';
   screenWakeLock: boolean;
   autohideCursor: boolean;

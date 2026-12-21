@@ -439,7 +439,12 @@ fn updater_disabled() -> bool {
     }
     #[cfg(not(target_os = "linux"))]
     {
-        compute_updater_disabled(env_disable, false, false, false)
+        // A Microsoft Store install is updated by the Store and its folder is
+        // read only. It runs the same program as the installer does.
+        let from_store = cfg!(windows)
+            && std::env::current_exe()
+                .is_ok_and(|path| path.to_string_lossy().contains("\\WindowsApps\\"));
+        compute_updater_disabled(env_disable || from_store, false, false, false)
     }
 }
 

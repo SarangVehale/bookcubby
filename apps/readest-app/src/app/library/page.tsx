@@ -532,6 +532,10 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
       tauriHandleSetAlwaysOnTop(settings.alwaysOnTop);
     }
     doCheckAppUpdates();
+    // A computer left sharing its library may not be restarted for weeks. The
+    // check itself runs at most once a day.
+    const timer = setInterval(() => void doCheckAppUpdates(), 60 * 60 * 1000);
+    return () => clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [appService?.hasUpdater, settings]);
 

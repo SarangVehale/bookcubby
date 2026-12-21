@@ -154,6 +154,13 @@ export const checkForAppUpdates = async (
     return false;
   localStorage.setItem(LAST_CHECK_KEY, now.toString());
 
+  // This fork has one channel and its own manifest: none of what follows.
+  if (isStandaloneBuild()) {
+    // Loaded here: it reads the settings store, which the update window does not need.
+    const { checkSelfUpdate } = await import('@/services/selfUpdate');
+    return checkSelfUpdate(_, !isAutoCheck);
+  }
+
   console.log('Checking for updates', { updateChannel });
   const OS_TYPE = osType();
 

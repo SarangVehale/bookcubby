@@ -46,7 +46,10 @@ def main() -> None:
     conf["mainBinaryName"] = NAME.lower().replace(" ", "-")
     conf["identifier"] = APP_ID
     conf["build"]["beforeBuildCommand"] = "pnpm build"
-    conf["bundle"]["createUpdaterArtifacts"] = False
+    # Signed update files need the private key; a build without it has none.
+    conf["bundle"]["createUpdaterArtifacts"] = bool(
+        os.environ.get("TAURI_SIGNING_PRIVATE_KEY")
+    )
     conf["bundle"]["iOS"].pop("developmentTeam")
     conf["bundle"]["windows"].pop("nsis")
     # Without any signature on the bundle, macOS calls a downloaded app
@@ -61,8 +64,16 @@ def main() -> None:
     scheme = redirect_scheme()
     schemes = [scheme] if scheme else []
     conf["plugins"]["deep-link"] = {"mobile": [], "desktop": {"schemes": schemes}}
-    # The updater is switched off in the app; never point it at upstream.
-    conf["plugins"]["updater"]["endpoints"] = ["https://example.invalid/latest.json"]
+    # This repository's own releases and key; never upstream's. The manifest
+    # sits on one fixed release that each stable release overwrites.
+    repository = os.environ.get("GITHUB_REPOSITORY") or "SarangVehale/bookcubby"
+    updates = os.environ.get("UPDATES_TAG") or "updates"
+    conf["plugins"]["updater"] = {
+        "pubkey": Path(__file__).with_name("updater.pub").read_text().strip(),
+        "endpoints": [
+            f"https://github.com/{repository}/releases/download/{updates}/latest.json"
+        ],
+    }
     CONF.write_text(json.dumps(conf, indent=2) + "\n")
 
     # Do not package upstream's File Explorer thumbnail DLL; the app hides

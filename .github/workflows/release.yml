@@ -1,0 +1,36 @@
+name: Release
+
+# Pushing a version tag releases every platform: bookcubby-X.Y.Z, or
+# bookcubby-X.Y.Z-rcN for a test release. The two build workflows do the work;
+# the desktop one publishes the release once every package has opened a book,
+# and for a stable tag tells the installed desktop apps about it.
+on:
+  push:
+    tags: ['bookcubby-*']
+
+permissions:
+  contents: read
+
+jobs:
+  start:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The apps compare version numbers, so the tag must match the app's.
+      - name: check the version
+        run: |
+          app=$(jq -r .version apps/readest-app/package.json)
+          tag=${GITHUB_REF_NAME#bookcubby-}
+          [ "${tag%-rc*}" = "$app" ] || { echo "::error::tag $tag does not match app version $app"; exit 1; }
+      - name: start the builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run selfhosted-build.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f profile=store
+          gh workflow run desktop-build.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f publish=true
