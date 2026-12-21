@@ -253,6 +253,9 @@ jobs:
           & $makeappx.FullName unpack /p (Get-Item msix\*.msix).FullName /d layout /o
           Add-AppxPackage -Register "$PWD\layout\AppxManifest.xml"
           Copy-Item apps/readest-app/src/__tests__/fixtures/data/sample-alice.epub "$env:USERPROFILE\alice.epub"
+          # The Store wants screenshots of at least 1366x768, without the desktop.
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          (New-Object -ComObject Shell.Application).MinimizeAll()
           Start-Process "$env:LOCALAPPDATA\Microsoft\WindowsApps\bookcubby.exe" -ArgumentList "`"$env:USERPROFILE\alice.epub`""
           Start-Sleep 60
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
@@ -263,6 +266,23 @@ jobs:
           $app = Get-Process bookcubby -ErrorAction SilentlyContinue
           if (-not $app) { throw 'the packaged app is not running' }
           $app.Path
+          Add-Type -Namespace W -Name U -MemberDefinition @'
+          [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
+          [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+          [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out RECT r);
+          [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h, ref POINT p);
+          public struct RECT { public int Left, Top, Right, Bottom; }
+          public struct POINT { public int X, Y; }
+          '@
+          $h = ($app | Where-Object MainWindowHandle -ne 0 | Select-Object -First 1).MainWindowHandle
+          [W.U]::ShowWindow($h, 3) | Out-Null
+          [W.U]::SetForegroundWindow($h) | Out-Null
+          Start-Sleep 8
+          $r = New-Object W.U+RECT; [W.U]::GetClientRect($h, [ref]$r) | Out-Null
+          $p = New-Object W.U+POINT; [W.U]::ClientToScreen($h, [ref]$p) | Out-Null
+          $shot = New-Object System.Drawing.Bitmap $r.Right, $r.Bottom
+          [System.Drawing.Graphics]::FromImage($shot).CopyFromScreen($p.X, $p.Y, 0, 0, $shot.Size)
+          $shot.Save("$PWD\store-screenshot.png")
       - name: open the app on macOS
         if: matrix.name == 'macos'
         run: |
@@ -290,6 +310,7 @@ jobs:
           path: |
             shot.png
             gatekeeper.png
+            store-screenshot.png
             app.log
           retention-days: 7
           if-no-files-found: ignore
