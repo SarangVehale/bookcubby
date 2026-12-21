@@ -398,3 +398,34 @@ jobs:
             || gh release create "$UPDATES_TAG" --repo "$GITHUB_REPOSITORY" --prerelease \
                  --title "Update manifest" --notes "Read by installed apps to find new versions. Nothing to download here."
           gh release upload "$UPDATES_TAG" latest.json --clobber --repo "$GITHUB_REPOSITORY"
+
+  # Send a stable release to the Microsoft Store, once its credentials are set
+  # (the Store must have approved a first submission by hand). Release
+  # candidates stay out: the Store has no testers' channel here.
+  msstore:
+    needs: [desktop, smoke]
+    if: inputs.publish && startsWith(github.ref, 'refs/tags/bookcubby-') && !contains(github.ref_name, '-rc')
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      TENANT_ID: ${{ secrets.PARTNER_CENTER_TENANT_ID }}
+      SELLER_ID: ${{ secrets.PARTNER_CENTER_SELLER_ID }}
+      CLIENT_ID: ${{ secrets.PARTNER_CENTER_CLIENT_ID }}
+      CLIENT_SECRET: ${{ secrets.PARTNER_CENTER_CLIENT_SECRET }}
+      APP_ID: ${{ vars.MSSTORE_APP_ID || '9NP1SJVNW8NJ' }}
+    steps:
+      - uses: microsoft/setup-msstore-cli@cc9910a8d59f2eb55cbb83df0a3800cf3b5300e0 # v1.4
+        if: env.CLIENT_SECRET != ''
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: env.CLIENT_SECRET != ''
+        with:
+          name: store-msix
+          path: msix
+      - name: submit to the Microsoft Store
+        if: env.CLIENT_SECRET != ''
+        shell: bash
+        run: |
+          msstore reconfigure --tenantId "$TENANT_ID" --sellerId "$SELLER_ID" \
+            --clientId "$CLIENT_ID" --clientSecret "$CLIENT_SECRET"
+          msstore publish msix/BookCubby_x64.msix --appId "$APP_ID" --replacePackages
+

@@ -338,6 +338,12 @@ jobs:
           if unzip -p store-out/store.apk 'classes*.dex' | grep -aiE 'apkmirror|uptodown\.com' > /dev/null; then
             fail "the third-party WebView download links are back"
           fi
+          # Play refuses 64-bit libraries that are not aligned to 16 KB pages.
+          for so in unpacked/apk/lib/arm64-v8a/*.so; do
+            if readelf -lW "$so" | awk '$1 == "LOAD" && $NF != "0x4000" && $NF != "0x10000"' | grep -q .; then
+              fail "$(basename "$so") is not aligned to 16 KB pages"
+            fi
+          done
           grep -E "^package:|targetSdkVersion|^application-label:" badging.txt
           cp permissions.txt store-out/
 
@@ -385,3 +391,33 @@ jobs:
           gh release create "$GITHUB_REF_NAME" BookCubby_* SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --draft "${pre[@]}" --verify-tag --title "BookCubby $version" \
             --notes "Android build of BookCubby $version. Source: this tag. Based on Readest (AGPL-3.0)."
+
+  # Send a tagged bundle to Google Play, once the account exists: without the
+  # PLAY_SERVICE_ACCOUNT secret this does nothing. A release candidate goes to
+  # closed testing. PLAY_TRACK and PLAY_STATUS decide where a stable one goes
+  # and whether it goes out by itself; the defaults leave a draft to review.
+  play:
+    needs: android
+    if: inputs.profile == 'store' && startsWith(github.ref, 'refs/tags/bookcubby-')
+    runs-on: ubuntu-latest
+    env:
+      PLAY_SERVICE_ACCOUNT: ${{ secrets.PLAY_SERVICE_ACCOUNT }}
+      STORE_APP_ID: ${{ vars.STORE_APP_ID || 'io.github.sarangvehale.bookcubby' }}
+      PLAY_TRACK: ${{ vars.PLAY_TRACK || 'alpha' }}
+      PLAY_STATUS: ${{ vars.PLAY_STATUS || 'draft' }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: env.PLAY_SERVICE_ACCOUNT != ''
+        with:
+          name: store-bundle
+          path: store-out
+      - name: upload to Google Play
+        if: env.PLAY_SERVICE_ACCOUNT != ''
+        run: |
+          [ ! -e store-out/TEST-SIGNED ] || { echo "::error::throwaway signature"; exit 1; }
+          case "$GITHUB_REF_NAME" in *-rc*) PLAY_TRACK=alpha ;; esac
+          (umask 077; printf '%s' "$PLAY_SERVICE_ACCOUNT" > "$RUNNER_TEMP/play.json")
+          fastlane supply --aab store-out/store.aab --package_name "$STORE_APP_ID" \
+            --json_key "$RUNNER_TEMP/play.json" --track "$PLAY_TRACK" --release_status "$PLAY_STATUS" \
+            --skip_upload_apk true --skip_upload_metadata true --skip_upload_changelogs true \
+            --skip_upload_images true --skip_upload_screenshots true

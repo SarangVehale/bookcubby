@@ -122,9 +122,9 @@ receives. On that basis the answer is "no data collected or shared". Check the
 current definitions in the Console, and read `PRIVACY.md` first: translation,
 dictionary, online voices and catalogues contact outside services.
 
-**Versions.** Play accepts each version code once. If the 0.12.21 release
-candidate is uploaded for the closed test, the stable release must be 0.12.22 or
-higher.
+**Versions.** Play accepts each version code once. A tag gives its build the
+code from `selfhosted/set_version.py` (0.12.21-rc6 is 122106, the stable 0.12.21
+is 122199), so the stable release can follow its candidates.
 
 ## 7. Closed test (usually the slowest part)
 
@@ -145,3 +145,23 @@ a closed test with **at least 12 testers opted in for 14 days in a row**.
 - Tag releases. The tagged workflow creates a draft GitHub release with the APK,
   AAB and checksums.
 - Raise the version before each upload.
+
+## 9. Let GitHub upload new versions
+
+Only after the first bundle has been uploaded by hand.
+
+- [ ] In Google Cloud, create a service account and a JSON key, enable the
+      "Google Play Android Developer API", and invite the account in Play
+      Console under Users and permissions with release permission for this app.
+- [ ] Save the JSON as the repository secret `PLAY_SERVICE_ACCOUNT`.
+- [ ] A tag then uploads its bundle: candidates to closed testing (`alpha`),
+      stable releases to `PLAY_TRACK` (default `alpha`; set `production` once
+      Google grants access). Uploads stay drafts until you set the variable
+      `PLAY_STATUS` to `completed`.
+
+For the Microsoft Store, after it approves the first submission: create an Azure
+AD application, add it to Partner Center with the Manager role, and save
+`PARTNER_CENTER_TENANT_ID`, `PARTNER_CENTER_SELLER_ID`,
+`PARTNER_CENTER_CLIENT_ID` and `PARTNER_CENTER_CLIENT_SECRET` as repository
+secrets. Stable tags are then submitted automatically.
+
