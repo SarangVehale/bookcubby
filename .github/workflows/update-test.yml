@@ -1,0 +1,156 @@
+name: Update test
+
+# Install an older build and check that it updates itself to a newer one.
+# Both are desktop-build runs made with the same updates_tag as given here.
+on:
+  workflow_dispatch:
+    inputs:
+      old_run:
+        description: 'desktop-build run of the older version'
+        required: true
+      new_run:
+        description: 'desktop-build run of the newer version'
+        required: true
+      new_version:
+        description: 'the newer version, for example 0.12.21-rc.2'
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  TAG: updates-test
+  APP_ID: io.github.sarangvehale.bookcubby
+
+jobs:
+  publish:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: desktop-*
+          path: pkg
+          merge-multiple: true
+          run-id: ${{ inputs.new_run }}
+          github-token: ${{ github.token }}
+      - name: publish the newer version where the older one looks
+        env:
+          VERSION: ${{ inputs.new_version }}
+        run: |
+          base="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG"
+          python3 -I selfhosted/update_manifest.py pkg "$base" "$VERSION" > latest.json
+          gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
+          gh release create "$TAG" pkg/* latest.json --repo "$GITHUB_REPOSITORY" --prerelease \
+            --target "$GITHUB_SHA" --title "Update test" --notes "Used by a test run. Removed afterwards."
+
+  update:
+    needs: publish
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-24.04, name: linux}
+          - {os: windows-latest, name: windows}
+          - {os: macos-latest, name: macos}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    defaults:
+      run:
+        shell: bash
+    env:
+      VERSION: ${{ inputs.new_version }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: desktop-${{ matrix.name }}
+          path: pkg
+          run-id: ${{ inputs.old_run }}
+          github-token: ${{ github.token }}
+      - name: update on Linux (AppImage)
+        if: matrix.name == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb imagemagick dbus libfuse2t64
+          mkdir -p "$HOME/.config/$APP_ID"
+          echo '{"autoCheckUpdates":true,"autoInstallUpdates":true}' > "$HOME/.config/$APP_ID/settings.json"
+          app=$(ls "$PWD"/pkg/*.AppImage)
+          chmod +x "$app"
+          before=$(sha256sum "$app" | cut -d' ' -f1)
+          export DISPLAY=:97
+          Xvfb :97 -screen 0 1280x800x24 >/dev/null 2>&1 &
+          sleep 2
+          dbus-run-session -- "$app" > app.log 2>&1 &
+          for _ in $(seq 60); do
+            sleep 5
+            [ "$(sha256sum "$app" | cut -d' ' -f1)" != "$before" ] && break
+          done
+          import -window root shot.png
+          tail -30 app.log
+          [ "$(sha256sum "$app" | cut -d' ' -f1)" != "$before" ] || { echo "::error::the AppImage was not replaced"; exit 1; }
+      # Started as at sign-in, so it is minimised and may install without asking.
+      - name: update on Windows
+        if: matrix.name == 'windows'
+        shell: pwsh
+        run: |
+          Start-Process (Get-Item pkg/*-setup.exe).FullName -ArgumentList '/S' -Wait
+          $exe = (Get-ChildItem "$env:LOCALAPPDATA\BookCubby", "$env:ProgramFiles\BookCubby" -Filter bookcubby.exe -ErrorAction SilentlyContinue | Select-Object -First 1).FullName
+          if (-not $exe) { throw 'bookcubby.exe was not installed' }
+          New-Item -ItemType Directory -Force "$env:APPDATA\$env:APP_ID" | Out-Null
+          Set-Content "$env:APPDATA\$env:APP_ID\settings.json" '{"autoCheckUpdates":true,"autoInstallUpdates":true}'
+          $before = (Get-FileHash $exe).Hash
+          Start-Process $exe -ArgumentList '--minimized'
+          foreach ($i in 1..60) {
+            Start-Sleep 5
+            if ((Test-Path $exe) -and (Get-FileHash $exe -ErrorAction SilentlyContinue).Hash -ne $before) { break }
+          }
+          Start-Sleep 20
+          $now = (Get-Item $exe).VersionInfo.ProductVersion
+          "installed version: $now"
+          if ((Get-FileHash $exe).Hash -eq $before) { throw 'the app was not updated' }
+      - name: update on macOS
+        if: matrix.name == 'macos'
+        run: |
+          hdiutil attach pkg/*.dmg -mountpoint /tmp/dmg -nobrowse
+          cp -R /tmp/dmg/*.app /Applications/
+          conf="$HOME/Library/Application Support/$APP_ID"
+          mkdir -p "$conf"
+          echo '{"autoCheckUpdates":true,"autoInstallUpdates":true}' > "$conf/settings.json"
+          open -a /Applications/BookCubby.app
+          plist=/Applications/BookCubby.app/Contents/Info.plist
+          for _ in $(seq 60); do
+            sleep 5
+            now=$(defaults read "$plist" CFBundleShortVersionString 2>/dev/null || true)
+            [ "$now" = "$VERSION" ] && break
+          done
+          screencapture -x shot.png
+          echo "installed version: $now"
+          [ "$now" = "$VERSION" ] || { echo "::error::the app was not updated"; exit 1; }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: update-${{ matrix.name }}
+          path: shot.png
+          retention-days: 7
+
+  clean:
+    needs: update
+    if: ${{ always() && !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
