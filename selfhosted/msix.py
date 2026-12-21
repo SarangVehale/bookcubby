@@ -34,7 +34,7 @@ def store_version(version: str, ref: str) -> str:
 
 
 def manifest(conf: dict, env: dict) -> str:
-    package_version = json.loads(Path("package.json").read_text())["version"]
+    package_version = json.loads(Path("package.json").read_text(encoding="utf-8"))["version"]
     exe = conf["mainBinaryName"] + ".exe"
     types = sorted(
         {ext for entry in conf["bundle"]["fileAssociations"] for ext in entry["ext"]}
@@ -94,7 +94,7 @@ def manifest(conf: dict, env: dict) -> str:
 
 def main() -> None:
     exe, layout = Path(sys.argv[1]), Path(sys.argv[2])
-    conf = json.loads(Path("src-tauri/tauri.conf.json").read_text())
+    conf = json.loads(Path("src-tauri/tauri.conf.json").read_text(encoding="utf-8"))
     (layout / "Assets").mkdir(parents=True, exist_ok=True)
     shutil.copy(exe, layout / (conf["mainBinaryName"] + ".exe"))
     for logo in ("StoreLogo", "Square150x150Logo", "Square44x44Logo"):
