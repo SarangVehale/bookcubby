@@ -37,7 +37,7 @@ async fn main() {
             root: dir.join("hosted-library"),
             staging: dir.join("hosted-library.partial"),
             password,
-            allow_lan: false,
+            allow_lan: args.next().as_deref() == Some("lan"),
         },
         0,
     )
@@ -57,3 +57,13 @@ port=$(awk '/PORT/ {print $2}' "$work/port")
 cd "$root/apps/readest-app"
 LIBRARY_SERVER_URL=http://127.0.0.1:$port LIBRARY_SERVER_PASSWORD=$password \
   pnpm test src/__tests__/services/sync/file/library-server.live.test.ts
+
+# Attack it, once as hosting starts by default and once with Wi-Fi allowed.
+python3 -I "$root/selfhosted/pentest_library_server.py" "$port" "$password" "$work/data" no-lan
+kill "$server"; wait "$server" 2>/dev/null || true
+"$CARGO_TARGET_DIR/debug/library-server-test" "$work/data" "$password" lan >"$work/port" &
+server=$!
+for _ in $(seq 50); do grep -q PORT "$work/port" && break; sleep 0.1; done
+port=$(awk '/PORT/ {print $2}' "$work/port")
+python3 -I "$root/selfhosted/pentest_library_server.py" "$port" "$password" "$work/data" lan
+kill -0 "$server" || { echo "the server died"; exit 1; }

@@ -46,10 +46,9 @@ def main() -> None:
     conf["mainBinaryName"] = NAME.lower().replace(" ", "-")
     conf["identifier"] = APP_ID
     conf["build"]["beforeBuildCommand"] = "pnpm build"
-    # Signed update files need the private key; a build without it has none.
-    conf["bundle"]["createUpdaterArtifacts"] = bool(
-        os.environ.get("TAURI_SIGNING_PRIVATE_KEY")
-    )
+    # The build never sees the update key: the workflow signs the packages in a
+    # separate job afterwards.
+    conf["bundle"]["createUpdaterArtifacts"] = False
     conf["bundle"]["iOS"].pop("developmentTeam")
     conf["bundle"]["windows"].pop("nsis")
     # Without any signature on the bundle, macOS calls a downloaded app

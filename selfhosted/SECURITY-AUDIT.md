@@ -94,6 +94,51 @@ time for store, sideload and F-Droid builds.
   online dictionaries, text to speech voices, OPDS catalogs and Google Drive where
   a client ID is set. See `selfhosted/store/PRIVACY.md`.
 
+## Assessment of the desktop builds and release pipeline, 21 and 22 December 2026
+
+Run by the project itself. It is not an independent penetration test or a
+certification.
+
+### Found and fixed
+
+| Finding | Fix | Evidence |
+| --- | --- | --- |
+| The update key and the Android key were readable by every build script of every dependency | Builds hold no key; separate `sign` jobs run no third-party build code | Signed in the new jobs; installed Linux and Windows apps accepted an update signed this way (Update test) |
+| A device without the password could hold all 64 sharing connections | 16 per device, and a refused request closes its connection | Penetration tests |
+| Release tags could be moved or deleted; any third-party Action could run | Tag rulesets; Actions limited to a list and pinned to commits | Repository settings |
+| The Linux build's lock file was never scanned, and it shipped an old Chromium | Linux uses the system's web engine, so that lock file is no longer shipped | Security checks; package tests; a run on an Arch laptop |
+
+### Sharing server, attacked in CI
+
+`selfhosted/pentest_library_server.py`: requests without a login, wrong logins,
+path traversal in thirteen forms, symlinks, `Host` rebinding, unused methods,
+overlong and smuggled requests, Wi-Fi off and on, a flood of 80 connections,
+password guessing, and 5000 randomly damaged requests per run. It passed. The
+Windows firewall prompt and hosting after a restart were not tested.
+
+### ATT&CK mapping of the new surfaces
+
+| Technique | Where | Control | Left over |
+| --- | --- | --- | --- |
+| T1195 Supply chain compromise | dependencies, CI, updates | locked versions, scans, pinned Actions, keyless builds, signed updates, build attestations | a malicious dependency can still alter a build before it is signed |
+| T1557 Adversary in the middle | sharing over Wi-Fi | Wi-Fi off by default, warning, VPN | plain HTTP; a saved LAN address can be another machine on another network |
+| T1110 Brute force | sharing login | 104-bit password, lockout | none known |
+| T1499 Endpoint denial of service | sharing server | per-device and total connection limits | several devices together can still fill them |
+| T1547 Boot or logon autostart | "Keep sharing" | off by default, a visible switch | with Wi-Fi also allowed, it serves on any private network the computer joins |
+| T1204 User execution | unsigned installers | checksums, attestations, warning beforehand | no paid code-signing identity |
+
+### Open
+
+1. **Fixed during this assessment:** Linux builds bundled Chromium 151, months
+   behind Chrome's security releases, and their lock file had 40 known
+   advisories. They now use the system's WebKitGTK, like upstream before it.
+   The `.deb` takes it from the distribution; the AppImage packs the version of
+   the machine that built it, so it is only as fresh as the latest release.
+2. Plain HTTP on Wi-Fi, as above. Closing it needs a login that does not send the
+   password, or TLS with a pinned certificate.
+3. Book file parsers are not fuzzed.
+4. macOS packages from the new signing job have not been built and tried.
+
 ## Changes on 21 December 2026
 
 - The sharing server turns an address away for a minute after 10 wrong passwords

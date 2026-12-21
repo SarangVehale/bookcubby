@@ -43,6 +43,8 @@ type ServerBody = BoxBody<Bytes, io::Error>;
 pub const USERNAME: &str = "bookcubby";
 const MAX_FILE_BYTES: u64 = 4 * 1024 * 1024 * 1024;
 const MAX_CONNECTIONS: usize = 64;
+// One other device may not take them all, with or without a password.
+const MAX_CONNECTIONS_PER_PEER: usize = 16;
 const HEADER_TIMEOUT: Duration = Duration::from_secs(20);
 // A sleeping or vanished peer must not hold an upload open for ever.
 const BODY_IDLE_TIMEOUT: Duration = Duration::from_secs(60);
@@ -70,6 +72,38 @@ impl Guesses {
 
     fn right(&mut self, peer: IpAddr) {
         self.0.remove(&peer);
+    }
+}
+
+/// Connections open per peer address. A `Seat` is given back when dropped.
+#[derive(Default)]
+struct Seats(Mutex<HashMap<IpAddr, usize>>);
+
+struct Seat(Arc<Seats>, IpAddr);
+
+impl Seats {
+    /// `None` when this peer already has its share. The app's own requests
+    /// arrive over loopback and are not limited.
+    fn take(self: &Arc<Self>, peer: IpAddr) -> Option<Seat> {
+        let mut open = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        let count = open.entry(peer).or_insert(0);
+        if *count >= MAX_CONNECTIONS_PER_PEER && network_of(peer) != Network::Loopback {
+            return None;
+        }
+        *count += 1;
+        Some(Seat(self.clone(), peer))
+    }
+}
+
+impl Drop for Seat {
+    fn drop(&mut self) {
+        let mut open = self.0 .0.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(count) = open.get_mut(&self.1) {
+            *count -= 1;
+            if *count == 0 {
+                open.remove(&self.1);
+            }
+        }
     }
 }
 
@@ -215,6 +249,7 @@ pub async fn start(config: Config, port: u16) -> io::Result<Handle> {
     });
     let (stop, stopped) = watch::channel(false);
     let slots = Arc::new(Semaphore::new(MAX_CONNECTIONS));
+    let seats = Arc::new(Seats::default());
 
     tokio::spawn(async move {
         let mut stopping = stopped.clone();
@@ -242,10 +277,14 @@ pub async fn start(config: Config, port: u16) -> io::Result<Handle> {
             if !permitted {
                 continue;
             }
+            let Some(seat) = seats.take(peer.ip()) else {
+                continue;
+            };
             let shared = shared.clone();
             let mut stopping = stopped.clone();
             tokio::spawn(async move {
                 let _slot = slot;
+                let _seat = seat;
                 let service = service_fn(move |request| {
                     let shared = shared.clone();
                     async move { Ok::<_, Infallible>(handle(&shared, peer.ip(), request).await) }
@@ -384,6 +423,17 @@ fn resolve(root: &Path, segments: &[String]) -> Option<PathBuf> {
     Some(path)
 }
 
+/// A refusal that also ends the connection, so that someone without the
+/// password cannot keep one open by asking again and again.
+fn refuse(code: StatusCode) -> Response<ServerBody> {
+    let mut response = status(code);
+    response.headers_mut().insert(
+        hyper::header::CONNECTION,
+        hyper::header::HeaderValue::from_static("close"),
+    );
+    response
+}
+
 async fn handle(shared: &Shared, peer: IpAddr, request: Request<Incoming>) -> Response<ServerBody> {
     let host_ok = request
         .headers()
@@ -391,7 +441,7 @@ async fn handle(shared: &Shared, peer: IpAddr, request: Request<Incoming>) -> Re
         .and_then(|h| h.to_str().ok())
         .is_some_and(host_allowed);
     if !host_ok {
-        return status(StatusCode::BAD_REQUEST);
+        return refuse(StatusCode::BAD_REQUEST);
     }
     // No `WWW-Authenticate`: it would only make a browser prompt for, and then
     // remember, the password.
@@ -400,13 +450,13 @@ async fn handle(shared: &Shared, peer: IpAddr, request: Request<Incoming>) -> Re
         let now = Instant::now();
         // Checked first, so that a right guess made while locked out tells nothing.
         if guesses.locked(peer, now) {
-            return status(StatusCode::TOO_MANY_REQUESTS);
+            return refuse(StatusCode::TOO_MANY_REQUESTS);
         }
         if !authorized(&request, &shared.config.password) {
             if request.headers().contains_key(AUTHORIZATION) {
                 guesses.wrong(peer, now);
             }
-            return status(StatusCode::UNAUTHORIZED);
+            return refuse(StatusCode::UNAUTHORIZED);
         }
         guesses.right(peer);
     }
