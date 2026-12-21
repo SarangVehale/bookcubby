@@ -118,7 +118,9 @@
 
   const draw = () => {
     let shown = length;
-    if (!calm) {
+    // The ribbon moves only as far as the reader scrolls, so it follows even where the system
+    // asks for less motion. E-ink mode shows it whole.
+    if (!document.documentElement.hasAttribute('data-eink')) {
       const eye = innerHeight * 0.72 - main.getBoundingClientRect().top;
       const hit = marks.find(([y]) => y > eye);
       shown = hit ? Math.max(hit[1], hanging) : length;
