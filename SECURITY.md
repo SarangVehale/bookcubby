@@ -39,6 +39,11 @@ person's devices reach each other; and any account the person adds themselves.
 - **One password per device.** Anyone who has it can also reach the devices it
   knows about. "New code" locks a lost device out.
 - **A setup code contains the password.** Treat it like one.
+- **A saved Wi-Fi address can belong to another machine** on a different
+  network. A paired device that tries it sends the password to that machine.
+  Use a VPN, or leave the Wi-Fi switch off.
+- **Windows and macOS packages are not signed** with a paid identity, so users
+  are asked to get past a system warning. Check the download first.
 - **Other apps on an Android phone can connect to the media playback service**,
   which lets them list recently read titles and control read-aloud.
 - **The app is not a parental control.** It ships without explicit content, but
