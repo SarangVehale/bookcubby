@@ -8,7 +8,8 @@ folder into the package. It is not signed here: the Store signs it, and
 Windows will not install it from a download.
 
 The identity must match Partner Center (Product identity) before uploading:
-MSIX_IDENTITY_NAME, MSIX_PUBLISHER and MSIX_PUBLISHER_NAME.
+MSIX_IDENTITY_NAME, MSIX_PUBLISHER and MSIX_PUBLISHER_NAME. The Store also
+wants MSIX_DISPLAY_NAME to be a name reserved for the product.
 """
 
 import json
@@ -50,6 +51,7 @@ def manifest(conf: dict, env: dict) -> str:
     identity = quoteattr(env.get("MSIX_IDENTITY_NAME") or f"Test.{NAME}")
     publisher = quoteattr(env.get("MSIX_PUBLISHER") or "CN=Test")
     publisher_name = env.get("MSIX_PUBLISHER_NAME") or "Test"
+    display_name = env.get("MSIX_DISPLAY_NAME") or NAME
     version = store_version(package_version, env.get("GITHUB_REF_NAME", ""))
     return f"""<?xml version="1.0" encoding="utf-8"?>
 <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
@@ -60,7 +62,7 @@ def manifest(conf: dict, env: dict) -> str:
   IgnorableNamespaces="uap uap3 desktop rescap">
   <Identity Name={identity} Publisher={publisher} Version="{version}" ProcessorArchitecture="x64"/>
   <Properties>
-    <DisplayName>{NAME}</DisplayName>
+    <DisplayName>{display_name}</DisplayName>
     <PublisherDisplayName>{publisher_name}</PublisherDisplayName>
     <Logo>Assets\\StoreLogo.png</Logo>
   </Properties>
@@ -70,7 +72,7 @@ def manifest(conf: dict, env: dict) -> str:
   <Resources><Resource Language="en-us"/></Resources>
   <Applications>
     <Application Id="App" Executable="{exe}" EntryPoint="Windows.FullTrustApplication">
-      <uap:VisualElements DisplayName="{NAME}" Description="E-book reader"
+      <uap:VisualElements DisplayName="{display_name}" Description="E-book reader"
         BackgroundColor="transparent"
         Square150x150Logo="Assets\\Square150x150Logo.png"
         Square44x44Logo="Assets\\Square44x44Logo.png"/>
