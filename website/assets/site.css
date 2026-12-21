@@ -490,6 +490,10 @@ main.wide {
   column-gap: 3rem;
   column-fill: auto;
 }
+/* Up and down scrolls the page; sideways is left for turning it. */
+.paged .flow {
+  touch-action: pan-y pinch-zoom;
+}
 .paged .flow:focus-visible {
   outline-offset: 6px;
 }
@@ -962,10 +966,17 @@ footer {
     font-size: 0.82rem;
     gap: 0.3rem;
   }
-  .brand span {
-    display: none;
+  .brand {
+    font-size: 0.92rem;
+    gap: 0.35rem;
   }
   .intro {
     padding-top: 1.25rem;
+  }
+}
+/* One row on a phone; the footer carries the source link as well. */
+@media (max-width: 26rem) {
+  .top nav a[href^='https://github.com'] {
+    display: none;
   }
 }

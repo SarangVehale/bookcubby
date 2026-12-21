@@ -107,7 +107,9 @@
   stage.classList.add('live', 'paged');
   for (const el of stage.querySelectorAll('[hidden]')) if (el !== mark) el.hidden = false;
 
-  const step = (box) => box.clientWidth + parseFloat(getComputedStyle(box).columnGap || '0');
+  // The exact width: a rounded one drifts a little further on every page.
+  const step = (box) =>
+    box.getBoundingClientRect().width + parseFloat(getComputedStyle(box).columnGap || '0');
   const pages = (box) =>
     Math.max(1, Math.round((box.scrollWidth - box.clientWidth) / step(box)) + 1);
   const pageOf = (box, word) =>
@@ -118,8 +120,10 @@
   let page = 0;
   let anchor = 0;
 
-  const showMirror = () => {
-    const p = Math.max(0, pageOf(mirror, copies[anchor]));
+  let mirrored = 0; // the word the phone was last opened at
+  const showMirror = (at = anchor) => {
+    mirrored = at;
+    const p = Math.max(0, pageOf(mirror, copies[at]));
     mirror.scrollLeft = p * step(mirror);
     folio2.textContent = `Page ${p + 1} of ${pages(mirror)}`;
   };
@@ -155,6 +159,9 @@
   let startX = null;
   flow.addEventListener('pointerdown', (e) => {
     startX = e.pointerType === 'touch' ? e.clientX : null;
+  });
+  flow.addEventListener('pointercancel', () => {
+    startX = null;
   });
   flow.addEventListener('pointerup', (e) => {
     if (startX !== null && Math.abs(e.clientX - startX) > 40) turn(e.clientX < startX ? 1 : -1);
@@ -223,5 +230,7 @@
     if (sync.checked) showMirror();
   });
   new ResizeObserver(relayout).observe(flow);
+  // With sync off the phone keeps its own place, also when its size changes.
+  new ResizeObserver(() => showMirror(mirrored)).observe(mirror);
   document.fonts.ready.then(relayout);
 })();
