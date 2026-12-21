@@ -27,10 +27,11 @@ def store_version(version: str, ref: str) -> str:
     """The Store wants a.b.c.0 with a above zero: 0.12.21-rc4 is 12.21.4.0.
 
     A final release is 99 in the third place, so it updates its candidates.
+    Anything that is not a release tag is 0 there, below all of them.
     """
     major, minor, patch = (int(p) for p in version.split("."))
-    candidate = re.search(r"-rc(\d+)$", ref)
-    build = int(candidate[1]) if candidate else 99
+    tag = re.fullmatch(r"bookcubby-[\d.]+(?:-rc(\d+))?", ref)
+    build = int(tag[1] or 99) if tag else 0
     return f"{major * 100 + minor}.{patch}.{build}.0"
 
 
