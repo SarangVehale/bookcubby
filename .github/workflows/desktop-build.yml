@@ -144,8 +144,6 @@ jobs:
           TAURI_CEF_CARGO: '1'
           STRACE_MODE: '0'
           NODE_OPTIONS: '--max-old-space-size=8192'
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: pnpm tauri build ${{ matrix.args }}
 
       # For the Microsoft Store, which signs it. Kept apart from the downloads.
@@ -170,12 +168,21 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      # What the updater installs on macOS. The other two update from the
+      # installer and the AppImage themselves.
+      - name: pack the macOS update archive
+        if: matrix.name == 'macos'
+        run: |
+          app=$(find target -path '*/release/bundle/macos/*.app' -maxdepth 6 -type d | head -1)
+          [ -n "$app" ] || { echo "::error::no app bundle"; exit 1; }
+          COPYFILE_DISABLE=1 tar -czf "$app.tar.gz" -C "$(dirname "$app")" "$(basename "$app")"
+
       - name: collect packages
         run: |
           mkdir -p out
           find target -path '*/release/bundle/*' -type f \
             \( -name '*.AppImage' -o -name '*.deb' -o -name '*-setup.exe' -o -name '*.dmg' \
-               -o -name '*.app.tar.gz' -o -name '*.sig' \) \
+               -o -name '*.app.tar.gz' \) \
             -exec cp {} out/ \;
           ls -la out
           [ -n "$(ls out)" ] || { echo "::error::no package produced"; exit 1; }
@@ -194,6 +201,62 @@ jobs:
         with:
           name: desktop-${{ matrix.name }}
           path: out/
+          if-no-files-found: error
+          retention-days: 14
+
+  # Sign what installed apps will accept as an update. This job runs none of the
+  # app's dependencies: only the signing tool, checked against the lock file.
+  sign:
+    needs: desktop
+    if: ${{ !cancelled() && !github.event.repository.private }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: desktop-*
+          path: pkg
+          merge-multiple: true
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: fetch the signing tool
+        run: |
+          mkdir -p "$RUNNER_TEMP/signer" && cd "$RUNNER_TEMP/signer"
+          version=$(jq -r '.devDependencies["@tauri-apps/cli"]' "$GITHUB_WORKSPACE/apps/readest-app/package.json")
+          for name in cli cli-linux-x64-gnu; do
+            tgz=$(npm pack --silent "@tauri-apps/$name@$version")
+            want=$(grep -A1 -F "  '@tauri-apps/$name@$version':" "$GITHUB_WORKSPACE/pnpm-lock.yaml" | grep -m1 -oE 'sha512-[A-Za-z0-9+/=]+')
+            got="sha512-$(openssl dgst -sha512 -binary "$tgz" | base64 -w0)"
+            [ -n "$want" ] && [ "$want" = "$got" ] || { echo "::error::$name does not match the lock file"; exit 1; }
+            mkdir -p "node_modules/@tauri-apps/$name"
+            tar -xzf "$tgz" -C "node_modules/@tauri-apps/$name" --strip-components=1
+          done
+      - name: sign the update files
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          mkdir sig
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo "::warning::no update key: nothing is signed"
+            echo "installed apps cannot update from this build" > sig/UNSIGNED
+            exit 0
+          fi
+          for f in pkg/*-setup.exe pkg/*.app.tar.gz pkg/*.AppImage; do
+            [ -f "$f" ] || continue
+            node "$RUNNER_TEMP/signer/node_modules/@tauri-apps/cli/tauri.js" signer sign "$f" >/dev/null
+            mv "$f.sig" sig/
+          done
+          ls sig
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-signatures
+          path: sig/
           if-no-files-found: error
           retention-days: 14
 
@@ -349,12 +412,14 @@ jobs:
   # Add the packages to the draft release the Android store build made, and,
   # when asked, publish it and announce a stable one to the installed apps.
   attach:
-    needs: [desktop, smoke]
+    needs: [desktop, sign, smoke]
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     timeout-minutes: 90
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     env:
       GH_TOKEN: ${{ github.token }}
       PUBLISH: ${{ inputs.publish }}
@@ -368,9 +433,29 @@ jobs:
           pattern: desktop-*
           path: pkg
           merge-multiple: true
+      - name: attest where the packages came from
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            pkg/*.AppImage
+            pkg/*.deb
+            pkg/*-setup.exe
+            pkg/*.dmg
+            pkg/*.app.tar.gz
+      # What went into them, from the lock files of this tag.
+      - name: list the components
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/osv-scanner" https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64
+          echo "fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8  $RUNNER_TEMP/osv-scanner" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/osv-scanner"
+          "$RUNNER_TEMP/osv-scanner" scan source --config osv-scanner.toml --all-packages --format spdx-2-3 \
+            --lockfile pnpm-lock.yaml --lockfile Cargo.lock --lockfile Cargo.lock:Cargo.cef.lock > sbom.spdx.json || [ $? -eq 1 ]
+          jq -e '.packages | length > 100' sbom.spdx.json >/dev/null
+          cp sbom.spdx.json "pkg/BookCubby_${GITHUB_REF_NAME#bookcubby-}_sbom.spdx.json"
       - name: attach to the release
         run: |
           version=${GITHUB_REF_NAME#bookcubby-}
+          rm -f pkg/UNSIGNED
           for f in pkg/*; do
             name=$(basename "$f" | sed "s/_[0-9][^_]*_/_${version}_/; s/^BookCubby\.app\.tar\.gz/BookCubby_${version}_universal.app.tar.gz/")
             [ "pkg/$name" = "$f" ] || mv "$f" "pkg/$name"

@@ -4,32 +4,32 @@
 [[IgnoredVulns]]
 id = "RUSTSEC-2026-0367"
 ignoreUntil = 2027-03-01T00:00:00Z
-reason = "Only in the desktop self-updater, which unpacks update packages after checking their signature. Books and backups are read with zip 9.0.5."
+reason = "Only in the desktop self-updater. Checked on 2026-12-21 in tauri-plugin-updater 2.10.1 and 2.11.0: download() verifies the signature before anything is unpacked. Books and backups are read with zip 9.0.5."
 
 [[IgnoredVulns]]
 id = "RUSTSEC-2026-0368"
 ignoreUntil = 2027-03-01T00:00:00Z
-reason = "Only in the desktop self-updater, which unpacks update packages after checking their signature. Books and backups are read with zip 9.0.5."
+reason = "Only in the desktop self-updater. Checked on 2026-12-21 in tauri-plugin-updater 2.10.1 and 2.11.0: download() verifies the signature before anything is unpacked. Books and backups are read with zip 9.0.5."
 
 [[IgnoredVulns]]
 id = "RUSTSEC-2026-0369"
 ignoreUntil = 2027-03-01T00:00:00Z
-reason = "Only in the desktop self-updater, which unpacks update packages after checking their signature. Books and backups are read with zip 9.0.5."
+reason = "Only in the desktop self-updater. Checked on 2026-12-21 in tauri-plugin-updater 2.10.1 and 2.11.0: download() verifies the signature before anything is unpacked. Books and backups are read with zip 9.0.5."
 
 [[IgnoredVulns]]
 id = "RUSTSEC-2026-0429"
 ignoreUntil = 2027-03-01T00:00:00Z
-reason = "Only in the desktop self-updater, which unpacks update packages after checking their signature. Books and backups are read with zip 9.0.5."
+reason = "Only in the desktop self-updater. Checked on 2026-12-21 in tauri-plugin-updater 2.10.1 and 2.11.0: download() verifies the signature before anything is unpacked. Books and backups are read with zip 9.0.5."
 
 [[IgnoredVulns]]
 id = "RUSTSEC-2026-0545"
 ignoreUntil = 2027-03-01T00:00:00Z
-reason = "Only in the desktop self-updater, which unpacks update packages after checking their signature. Books and backups are read with zip 9.0.5."
+reason = "Only in the desktop self-updater. Checked on 2026-12-21 in tauri-plugin-updater 2.10.1 and 2.11.0: download() verifies the signature before anything is unpacked. Books and backups are read with zip 9.0.5."
 
 [[IgnoredVulns]]
 id = "RUSTSEC-2026-0548"
 ignoreUntil = 2027-03-01T00:00:00Z
-reason = "Only in the desktop self-updater, which unpacks update packages after checking their signature. Books and backups are read with zip 9.0.5."
+reason = "Only in the desktop self-updater. Checked on 2026-12-21 in tauri-plugin-updater 2.10.1 and 2.11.0: download() verifies the signature before anything is unpacked. Books and backups are read with zip 9.0.5."
 
 [[IgnoredVulns]]
 id = "RUSTSEC-2023-0071"
