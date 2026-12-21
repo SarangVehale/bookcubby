@@ -8,7 +8,7 @@ import shutil
 ROOT = pathlib.Path(__file__).parent
 OUT = ROOT / "_site"
 REPO = "https://github.com/SarangVehale/bookcubby"
-VERSION = "0.12.21-rc3"
+VERSION = "0.12.21-rc4"
 TAG = f"bookcubby-{VERSION}"
 RELEASE = f"{REPO}/releases/tag/{TAG}"
 ASSET = f"{REPO}/releases/download/{TAG}"

@@ -27,11 +27,11 @@ What differs from upstream:
 
 | Platform | State |
 |---|---|
-| Android | [Test release](https://github.com/SarangVehale/bookcubby/releases/tag/bookcubby-0.12.20) with a signed APK. Not on an app store |
+| Android | [Releases](https://github.com/SarangVehale/bookcubby/releases) with a signed APK. Not on an app store |
 | F-Droid | Not submitted. [What is left](selfhosted/fdroid/README.md) |
 | iOS | Not shipped, see below |
 | Linux | Unsigned AppImage and deb. AppImage sync tested between two instances on one machine |
-| Windows, macOS | Unsigned packages compile; never run |
+| Windows, macOS | Unsigned packages, tested only as far as opening a book. [Both systems warn first](https://sarangvehale.github.io/bookcubby/install-windows-macos.html): there is no paid developer membership or signing certificate |
 
 ## Set up sync
 

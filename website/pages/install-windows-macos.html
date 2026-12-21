@@ -1,12 +1,27 @@
 <!-- title: Install on Windows and macOS · BookCubby docs -->
 <!-- description: Install the unsigned BookCubby packages on Windows and macOS. -->
 <h1>Install on Windows and macOS</h1>
-<div class="note warn"><p>The packages in {version} are unsigned, because signing needs a paid developer account. Your system will warn you the first time. Check the download against <a href="{sums}">SHA256SUMS.txt</a> first. Each package was installed on a clean machine and opened a book; nothing further is tested.</p></div>
+<div class="note warn"><p><b>Your system will warn you before it opens BookCubby. That is expected.</b> The packages in {version} are not signed with a paid identity. The warning is about who signed the file, not the result of a scan. Each package was installed on a clean machine and opened a book; nothing further is tested.</p></div>
+<h2>Why the warning appears</h2>
+<ul>
+  <li><b>macOS</b> opens downloaded apps freely only when Apple has notarised them, which needs a yearly Apple Developer Program membership (US$99).</li>
+  <li><b>Windows</b> SmartScreen looks for a publisher identified by a code-signing certificate, bought from a certificate authority after an identity check. It also weighs how many people have already run a file.</li>
+  <li>BookCubby is free, made by one person, and has neither yet. The source is public, and the packages are built from it by GitHub's build service.</li>
+</ul>
+<p>Before you override a warning, download only from this site or the release page, and check the file against <a href="{sums}">SHA256SUMS.txt</a>. If it does not match, delete it.</p>
 <h2>Windows</h2>
-<p>Windows 10 or newer, 64-bit. Download <a href="{exe}">the installer</a> and run it. If SmartScreen says it protected your PC, choose <b>More info</b>, then <b>Run anyway</b>.</p>
+<p>Windows 10 or newer, 64-bit. Download <a href="{exe}">the installer</a> and check it:</p>
 <pre><code>certutil -hashfile BookCubby_{version}_x64-setup.exe SHA256</code></pre>
+<p>Run it. When SmartScreen says <b>Windows protected your PC</b>, choose <b>More info</b>, then <b>Run anyway</b>.</p>
+<p>On Windows 11 with <b>Smart App Control</b> turned on there is no Run anyway: Windows blocks unsigned apps and offers no exception for one app. We do not suggest turning that protection off for this; wait for a signed build.</p>
 <h2>macOS</h2>
-<p>Apple silicon and Intel. Download <a href="{dmg}">the dmg</a>, open it and drag BookCubby to Applications. The first time, right-click the app and choose <b>Open</b>, then <b>Open</b> again. If macOS still refuses, open System Settings, then Privacy and Security, and choose <b>Open Anyway</b>.</p>
+<p>Apple silicon and Intel. Download <a href="{dmg}">the dmg</a> and check it:</p>
 <pre><code>shasum -a 256 BookCubby_{version}_universal.dmg</code></pre>
+<p>Open it and drag BookCubby to Applications, then open the app. macOS says <b>"BookCubby" Not Opened</b>: Apple could not verify it is free of malware. That is the wording for any app Apple has not notarised. Choose <b>Done</b>, not Move to Trash.</p>
+<ul>
+  <li><b>macOS 15 or newer:</b> after Done, open System Settings, then Privacy and Security, scroll to Security and choose <b>Open Anyway</b>.</li>
+  <li><b>macOS 12 to 14:</b> the wording differs; right-click the app, choose <b>Open</b>, then <b>Open</b> again.</li>
+</ul>
+<p>You only do this once for each version.</p>
 <h2>Updating</h2>
 <p>There is no automatic update. Install the next version over this one; your library stays.</p>
