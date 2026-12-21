@@ -49,6 +49,11 @@ def main() -> None:
     conf["bundle"]["createUpdaterArtifacts"] = False
     conf["bundle"]["iOS"].pop("developmentTeam")
     conf["bundle"]["windows"].pop("nsis")
+    # Without any signature on the bundle, macOS calls a downloaded app
+    # "damaged" on Apple silicon. An ad-hoc signature costs nothing and leaves
+    # the ordinary unidentified-developer prompt. It is not notarisation.
+    conf["bundle"]["macOS"]["signingIdentity"] = "-"
+    conf["bundle"]["macOS"]["hardenedRuntime"] = False
     for entry in conf["bundle"]["fileAssociations"]:
         if entry["name"] == "Readest Book Package":
             entry["name"] = entry["description"] = f"{NAME} Book Package"

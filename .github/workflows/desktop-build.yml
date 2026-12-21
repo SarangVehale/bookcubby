@@ -219,6 +219,16 @@ jobs:
         run: |
           hdiutil attach pkg/*.dmg -mountpoint /tmp/dmg -nobrowse
           cp -R /tmp/dmg/*.app /Applications/
+          # The bundle's signature must be intact, or a download is "damaged".
+          codesign --verify --deep --strict --verbose=2 /Applications/BookCubby.app
+          # Mark it as a browser download would, and keep what the user sees.
+          xattr -w com.apple.quarantine "0083;$(printf %x "$(date +%s)");Safari;" /Applications/BookCubby.app
+          spctl -a -vv /Applications/BookCubby.app || true
+          open /Applications/BookCubby.app || true
+          sleep 20
+          screencapture -x gatekeeper.png
+          killall CoreServicesUIAgent bookcubby 2>/dev/null || true
+          xattr -dr com.apple.quarantine /Applications/BookCubby.app
           open -a /Applications/BookCubby.app apps/readest-app/src/__tests__/fixtures/data/sample-alice.epub
           sleep 60
           screencapture -x shot.png
@@ -229,6 +239,7 @@ jobs:
           name: smoke-${{ matrix.os }}-${{ matrix.package }}
           path: |
             shot.png
+            gatekeeper.png
             app.log
           retention-days: 7
           if-no-files-found: ignore
