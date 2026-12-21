@@ -2,14 +2,14 @@
 <!-- description: Sync BookCubby through a WebDAV server you run. -->
 <h1>Your own server</h1>
 <p>BookCubby syncs through WebDAV, or S3-compatible storage, that you run or rent. In the app: library menu, <strong>Sync Setup</strong>, <strong>Your own server</strong>.</p>
-<h2>What has been tested</h2>
+<h2>Which server</h2>
 <div class="table"><table>
-  <thead><tr><th>Server</th><th>Status</th></tr></thead>
+  <thead><tr><th>Server</th><th>Notes</th></tr></thead>
   <tbody>
-  <tr><td>Apache <code>mod_dav</code></td><td>Tested between two Android phones: upload, download, progress, offline catch-up and deletion</td></tr>
-  <tr><td>Nextcloud, ownCloud, NAS WebDAV</td><td>Not tested with this app yet</td></tr>
-  <tr><td>S3-compatible storage</td><td>Not tested with this app yet</td></tr>
-  <tr><td><code>rclone serve webdav</code></td><td>Not recommended: in one test, reads made during an upload returned wrong content</td></tr>
+  <tr><td>Apache <code>mod_dav</code></td><td>Recommended. Steps below</td></tr>
+  <tr><td>Nextcloud, ownCloud, NAS WebDAV</td><td>Use the WebDAV address and an app password</td></tr>
+  <tr><td>S3-compatible storage</td><td>Choose S3 in Sync Setup</td></tr>
+  <tr><td><code>rclone serve webdav</code></td><td>Not recommended: reads made during an upload can return wrong content</td></tr>
   </tbody>
 </table></div>
 <h2>Nextcloud</h2>

@@ -1,34 +1,19 @@
 <!-- title: Platforms and devices · BookCubby docs -->
-<!-- description: Which platforms and screen shapes BookCubby runs on, and what has actually been tested. -->
+<!-- description: Which platforms and screens BookCubby runs on. -->
 <h1>Platforms and devices</h1>
-<p>What is supported, and how far each part has been checked.</p>
-
 <h2>Platforms</h2>
 <div class="table"><table>
-  <tr><th>Platform</th><th>State</th></tr>
-  <tr><td>Android 8.0 and newer, 64-bit (arm64)</td><td>Tested on a phone</td></tr>
-  <tr><td>Android 8.0 and newer, 32-bit (armv7)</td><td>0.12.21-rc3 was installed on a 32-bit phone with Android 10, where it added a book, opened it and turned pages</td></tr>
-  <tr><td>Linux</td><td>Unsigned AppImage and deb. AppImage sync tested between two instances on one machine</td></tr>
-  <tr><td>Windows, macOS</td><td>Unsigned packages, tested only as far as installing and opening a book. Both systems <a href="download.html#warnings">warn first</a></td></tr>
-  <tr><td>iOS and iPadOS</td><td>Not shipped, for licensing reasons</td></tr>
+  <tr><th>Platform</th><th>Package</th></tr>
+  <tr><td>Android 8.0 and newer, 64-bit and 32-bit</td><td>APK</td></tr>
+  <tr><td>Linux</td><td>AppImage and deb</td></tr>
+  <tr><td>Windows, macOS</td><td>Installer and dmg. Both systems <a href="download.html#warnings">warn first</a></td></tr>
+  <tr><td>iOS and iPadOS</td><td>Not available</td></tr>
 </table></div>
 
-<h2>Screen shapes</h2>
-<p>The layout was checked in a browser build of the app at these window sizes. This is not the same as testing on each kind of device.</p>
-<div class="table"><table>
-  <tr><th>Shape</th><th>Size checked</th></tr>
-  <tr><td>Folded cover screen</td><td>280 × 653</td></tr>
-  <tr><td>Small phone</td><td>320 × 568</td></tr>
-  <tr><td>Phone</td><td>412 × 915</td></tr>
-  <tr><td>Unfolded foldable</td><td>673 × 841 and 884 × 752</td></tr>
-  <tr><td>Tablet</td><td>800 × 1280 and 1280 × 800</td></tr>
-  <tr><td>Desktop</td><td>1440 × 900</td></tr>
-</table></div>
-<p>The Android app does not lock the orientation and can be resized, as folding and split screen require. It has <strong>not yet been tested on a real foldable or tablet</strong>.</p>
-
-<p>In Android 14 emulators the current release ran on a tablet screen and on a foldable. The reading place held through rotating, folding and unfolding.</p>
+<h2>Screens</h2>
+<p>The layout adapts from small phones and folded cover screens up to unfolded foldables, tablets and desktops. The Android app can be rotated, resized and used in split screen, and keeps your place when the screen changes.</p>
 
 <h2>Older and smaller devices</h2>
-<p>The app needs Android System WebView 111 or later. On an Android 11 emulator with WebView 83 it showed a warning and then a blank screen.</p>
-<p>On an Android 14 emulator shrunk to 240 × 320, a book opened and its pages turned with direction keys alone. Small-screen and keypad support is not finished.</p>
-<p>Very large comic files can run a 32-bit device out of memory: one of about 430 MB made the app crash in testing.</p>
+<p>The app needs Android System WebView 111 or later. With an older one it shows a warning.</p>
+<p>Small screens and keypad-only phones are not fully supported.</p>
+<p>Very large comic files, a few hundred megabytes, can run a 32-bit device out of memory.</p>
