@@ -175,3 +175,9 @@ Windows firewall prompt and hosting after a restart were not tested.
 6. **iOS** was only compile-checked and launched in a simulator.
 7. **Rust licences** are now checked in CI (see above). This audit has no local
    listing of them. Vulnerabilities in Rust crates are covered by osv-scanner.
+
+## Decision, 22 December 2026
+
+Closing the plain-HTTP-on-Wi-Fi gap (TLS with a pinned certificate in the setup
+code) is a later feature, not part of 0.12.21. Until then sharing stays off by
+default, the screen warns, and Tailscale is the encrypted route.
