@@ -1,8 +1,22 @@
 <!-- title: Release notes · BookCubby docs -->
 <!-- description: What is in each BookCubby release. -->
 <h1>Release notes</h1>
-<h2>0.12.21-rc4 (beta)</h2>
-<p>21 December 2026. The fourth release candidate. <a href="{release}">Downloads</a></p>
+<h2>0.12.21-rc7 (beta)</h2>
+<p>22 December 2026. <a href="{release}">Downloads</a></p>
+<ul>
+  <li>Linux now uses the system's own web engine instead of a bundled copy of Chromium, so the distribution's security updates apply. The deb takes it from the distribution; the AppImage packs the build machine's.</li>
+  <li>A device that cannot sign in can no longer use up every connection the sharing server allows.</li>
+  <li>Updated two libraries for newly disclosed denial-of-service problems (Word and HTML parsing).</li>
+  <li>Everything in the list below.</li>
+</ul>
+<h2>0.12.21-rc6</h2>
+<ul>
+  <li>On a computer, a <b>Share with my devices</b> button on the library screen starts sharing in one press.</li>
+  <li>A new switch keeps a computer sharing after you close the window and after a restart. Windows no longer stays in the tray just because it is sharing.</li>
+  <li>The Windows installer, macOS app and Linux AppImage can update themselves to new stable releases.</li>
+</ul>
+<h2>0.12.21-rc4</h2>
+<p>21 December 2026. The fourth release candidate. <a href="https://github.com/SarangVehale/bookcubby/releases/tag/bookcubby-0.12.21-rc4">Downloads</a></p>
 <ul>
   <li>The macOS app is now signed ad hoc. The rc3 app had no signature on the bundle, which macOS on Apple silicon can report as "damaged".</li>
   <li>The download page says beforehand that Windows and macOS will warn, and why.</li>
