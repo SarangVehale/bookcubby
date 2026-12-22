@@ -7,6 +7,6 @@ Read your own books, and keep your place on all your devices.
 - Backups that you keep
 - No account, no subscription and no ads
 
-Syncing is optional. Between your own devices, one shares its library and the others join with a setup code, on the same Wi-Fi network or over Tailscale. Without Tailscale, Wi-Fi sync is not encrypted.
+Syncing is optional and stays between your own devices: one shares its library and the others join with a setup code. Over Tailscale the connection is encrypted; on a home Wi-Fi network you choose to trust, it works with nothing else to install.
 
 This is free software under the GNU AGPL v3, based on the Readest project. It is an independent build and is not affiliated with or endorsed by Readest.
